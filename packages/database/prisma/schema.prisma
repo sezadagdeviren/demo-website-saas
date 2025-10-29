@@ -1,0 +1,314 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Users and authentication
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String?
+  password          String
+  role              UserRole  @default(USER)
+  isEmailVerified   Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  
+  // Relations
+  organizationUsers OrganizationUser[]
+  sessions          Session[]
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Organizations and tenants
+model Organization {
+  id                String    @id @default(cuid())
+  name              String
+  slug              String    @unique
+  schemaName        String    @unique // For PostgreSQL schema isolation
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  
+  // Relations
+  organizationUsers OrganizationUser[]
+  subscriptions     Subscription[]
+  sites             Site[]
+  domains           Domain[]
+  paymentIntegrations PaymentIntegration[]
+  tenantSettings    TenantSettings?
+  usageQuotas       UsageQuota[]
+  featureFlags      FeatureFlag[]
+  auditLogs         AuditLog[]
+}
+
+model OrganizationUser {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  
+  // Relations
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([organizationId, userId])
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+// Subscriptions and billing
+model Subscription {
+  id             String           @id @default(cuid())
+  organizationId String
+  planId         String
+  status         SubscriptionStatus
+  startDate      DateTime
+  endDate        DateTime?
+  trialEndsAt    DateTime?
+  canceledAt     DateTime?
+  stripeCustomerId String?
+  stripeSubscriptionId String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  
+  // Relations
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan           Plan             @relation(fields: [planId], references: [id])
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+  UNPAID
+}
+
+model Plan {
+  id             String    @id @default(cuid())
+  name           String
+  description    String?
+  price          Float
+  currency       String    @default("USD")
+  interval       PlanInterval
+  features       Json
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  subscriptions  Subscription[]
+}
+
+enum PlanInterval {
+  MONTHLY
+  YEARLY
+}
+
+// Sites and templates
+model Template {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  type        TemplateType
+  thumbnailUrl String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  sites       Site[]
+}
+
+enum TemplateType {
+  ECOMMERCE
+  PORTFOLIO
+  BLOG
+  LANDING
+}
+
+model Site {
+  id             String    @id @default(cuid())
+  organizationId String
+  templateId     String
+  name           String
+  slug           String
+  environment    Environment @default(DEMO)
+  configurationId String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template       Template     @relation(fields: [templateId], references: [id])
+  configuration  SiteConfiguration? @relation(fields: [configurationId], references: [id])
+  domains        Domain[]
+  
+  @@unique([organizationId, slug, environment])
+}
+
+enum Environment {
+  DEMO
+  PRODUCTION
+}
+
+model Domain {
+  id             String    @id @default(cuid())
+  organizationId String
+  siteId         String
+  domain         String    @unique
+  isVerified     Boolean   @default(false)
+  verificationToken String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  site           Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model Theme {
+  id             String    @id @default(cuid())
+  name           String
+  description    String?
+  config         Json
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  siteConfigurations SiteConfiguration[]
+}
+
+// Site configuration
+model SiteConfiguration {
+  id             String    @id @default(cuid())
+  themeId        String?
+  config         Json
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  theme          Theme?     @relation(fields: [themeId], references: [id])
+  sites          Site[]
+}
+
+// Payment integrations
+model PaymentIntegration {
+  id             String    @id @default(cuid())
+  organizationId String
+  type           PaymentIntegrationType
+  name           String
+  config         Json
+  isActive       Boolean   @default(true)
+  environment    Environment @default(DEMO)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+enum PaymentIntegrationType {
+  STRIPE
+  PAYPAL
+  IYZICO
+  PAYTR
+}
+
+// Tenant management
+model TenantSettings {
+  id             String    @id @default(cuid())
+  organizationId String    @unique
+  status         TenantStatus @default(ACTIVE)
+  onboardingCompleted Boolean @default(false)
+  offboardingReason String?
+  offboardingDate DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+model UsageQuota {
+  id             String    @id @default(cuid())
+  organizationId String
+  quotaType      QuotaType
+  limit          Int
+  used           Int       @default(0)
+  resetAt        DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@unique([organizationId, quotaType])
+}
+
+enum QuotaType {
+  API_CALLS
+  STORAGE
+  BANDWIDTH
+  TRANSACTIONS
+}
+
+model FeatureFlag {
+  id             String    @id @default(cuid())
+  organizationId String
+  name           String
+  isEnabled      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@unique([organizationId, name])
+}
+
+model AuditLog {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String?
+  action         String
+  resource       String
+  resourceId     String?
+  metadata       Json?
+  createdAt      DateTime  @default(now())
+  
+  // Relations
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
