@@ -1,0 +1,33 @@
+
+> @demo-saas/api@0.1.0 dev /Users/seza/Desktop/demo-website-saas/apps/api
+> TS_NODE_TRANSPILE_ONLY=true nodemon src/index.ts
+
+[33m[nodemon] 3.1.10[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: ts,json[39m
+[32m[nodemon] starting `ts-node src/index.ts`[39m
+2025-12-05 19:43:00 [[33mwarn[39m]: PayTR credentials are missing. PayTR integration will not work. {"service":"api"}
+Multer import: [Function: multer] {
+  diskStorage: [Function (anonymous)],
+  memoryStorage: [Function (anonymous)],
+  MulterError: [Function: MulterError]
+}
+/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:462
+    throw new TypeError('Router.use() requires a middleware function')
+          ^
+TypeError: Router.use() requires a middleware function
+    at Function.use (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:462:11)
+    at Object.<anonymous> (/Users/seza/Desktop/demo-website-saas/apps/api/src/routes/fileRoutes.ts:17:8)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Module.m._compile (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/ts-node@10.9.2_@types+node@20.19.22_typescript@5.9.3/node_modules/ts-node/src/index.ts:1618:23)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+    at Object.require.extensions.<computed> [as .ts] (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/ts-node@10.9.2_@types+node@20.19.22_typescript@5.9.3/node_modules/ts-node/src/index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1266:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:1091:12)
+    at Module.require (node:internal/modules/cjs/loader:1289:19)
+    at require (node:internal/modules/helpers:182:18)
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+/Users/seza/Desktop/demo-website-saas/apps/api:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @demo-saas/api@0.1.0 dev: `TS_NODE_TRANSPILE_ONLY=true nodemon src/index.ts`
+Command failed with signal "SIGINT"

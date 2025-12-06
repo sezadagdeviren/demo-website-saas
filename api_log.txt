@@ -1,0 +1,45 @@
+
+> @demo-saas/api@0.1.0 dev /Users/seza/Desktop/demo-website-saas/apps/api
+> TS_NODE_TRANSPILE_ONLY=true nodemon src/index.ts
+
+[33m[nodemon] 3.1.10[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: ts,json[39m
+[32m[nodemon] starting `ts-node src/index.ts`[39m
+2025-12-05 19:39:46 [[33mwarn[39m]: PayTR credentials are missing. PayTR integration will not work. {"service":"api"}
+/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/sharp@0.32.6/node_modules/sharp/lib/sharp.js:37
+  throw new Error(help.join('\n'));
+        ^
+Error: 
+Something went wrong installing the "sharp" module
+
+Cannot find module '../build/Release/sharp-darwin-arm64v8.node'
+Require stack:
+- /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/sharp@0.32.6/node_modules/sharp/lib/sharp.js
+- /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/sharp@0.32.6/node_modules/sharp/lib/constructor.js
+- /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/sharp@0.32.6/node_modules/sharp/lib/index.js
+- /Users/seza/Desktop/demo-website-saas/apps/api/src/services/fileService.ts
+- /Users/seza/Desktop/demo-website-saas/apps/api/src/controllers/fileController.ts
+- /Users/seza/Desktop/demo-website-saas/apps/api/src/routes/fileRoutes.ts
+- /Users/seza/Desktop/demo-website-saas/apps/api/src/routes/index.ts
+- /Users/seza/Desktop/demo-website-saas/apps/api/src/index.ts
+
+Possible solutions:
+- Install with verbose logging and look for errors: "npm install --ignore-scripts=false --foreground-scripts --verbose sharp"
+- Install for the current darwin-arm64v8 runtime: "npm install --platform=darwin --arch=arm64v8 sharp"
+- Consult the installation documentation: https://sharp.pixelplumbing.com/install
+    at Object.<anonymous> (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/sharp@0.32.6/node_modules/sharp/lib/sharp.js:37:9)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+    at Object.require.extensions.<computed> [as .js] (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/ts-node@10.9.2_@types+node@20.19.22_typescript@5.9.3/node_modules/ts-node/src/index.ts:1608:43)
+    at Module.load (node:internal/modules/cjs/loader:1266:32)
+    at Function.Module._load (node:internal/modules/cjs/loader:1091:12)
+    at Module.require (node:internal/modules/cjs/loader:1289:19)
+    at require (node:internal/modules/helpers:182:18)
+    at Object.<anonymous> (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/sharp@0.32.6/node_modules/sharp/lib/constructor.js:11:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+/Users/seza/Desktop/demo-website-saas/apps/api:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @demo-saas/api@0.1.0 dev: `TS_NODE_TRANSPILE_ONLY=true nodemon src/index.ts`
+Command failed with signal "SIGINT"

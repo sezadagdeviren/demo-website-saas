@@ -6,10 +6,9 @@ import { Button } from '@demo-saas/ui';
 import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
 
 const navigation = [
-  { name: 'Home', href: '/' },
-  { name: 'Templates', href: '/templates' },
-  { name: 'Pricing', href: '/pricing' },
-  { name: 'Features', href: '/features' },
+  { name: 'Ana Sayfa', href: '/' },
+  { name: 'Şablonlar', href: '/templates' },
+  { name: 'Fiyatlandırma', href: '/pricing' },
 ];
 
 export function Navbar() {
@@ -47,14 +46,14 @@ export function Navbar() {
         </div>
         <div className="hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4">
           <Link href="/login">
-            <Button variant="outline">Log in</Button>
+            <Button variant="outline">Giriş Yap</Button>
           </Link>
           <Link href="/register">
-            <Button>Sign up</Button>
+            <Button>Kayıt Ol</Button>
           </Link>
         </div>
       </nav>
-      
+
       {/* Mobile menu */}
       <div className={`lg:hidden ${mobileMenuOpen ? 'block' : 'hidden'}`}>
         <div className="fixed inset-0 z-50" />
@@ -93,14 +92,14 @@ export function Navbar() {
                   className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Log in
+                  Giriş Yap
                 </Link>
                 <Link
                   href="/register"
                   className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 bg-primary text-white hover:bg-primary/90"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Sign up
+                  Kayıt Ol
                 </Link>
               </div>
             </div>

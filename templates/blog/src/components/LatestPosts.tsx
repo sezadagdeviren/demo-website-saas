@@ -23,7 +23,7 @@ interface Post {
 const latestPosts: Post[] = [
   {
     id: '4',
-    title: 'Mindfulness Meditation: A Beginner's Guide',
+    title: "Mindfulness Meditation: A Beginner's Guide",
     excerpt: 'Learn the basics of mindfulness meditation and how to incorporate it into your daily routine for improved mental well-being.',
     slug: 'mindfulness-meditation-beginners-guide',
     coverImage: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=1000',
@@ -112,7 +112,7 @@ const LatestPosts = () => {
     <section className="section">
       <div className="container">
         <h2 className="section-title">Latest Articles</h2>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {latestPosts.map((post, index) => (
             <motion.article
@@ -161,7 +161,7 @@ const LatestPosts = () => {
             </motion.article>
           ))}
         </div>
-        
+
         <div className="mt-12 text-center">
           <Link href="/articles" className="btn-primary">
             View All Articles

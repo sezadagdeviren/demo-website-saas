@@ -17,16 +17,16 @@ const handler = NextAuth({
 
         try {
           const response = await api.auth.login(credentials.email, credentials.password);
-          
-          if (response.data.success) {
+
+          if (response.data.status === 'success') {
             return {
-              id: response.data.data.user.id,
-              email: response.data.data.user.email,
-              name: response.data.data.user.name,
-              accessToken: response.data.data.accessToken,
+              id: response.data.data.userId,
+              email: response.data.data.email,
+              name: response.data.data.name,
+              accessToken: response.data.data.token,
             };
           }
-          
+
           return null;
         } catch (error) {
           console.error('Auth error:', error);

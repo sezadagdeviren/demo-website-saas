@@ -1,6 +1,6 @@
-import { 
-  S3Client, 
-  PutBucketPolicyCommand, 
+import {
+  S3Client,
+  PutBucketPolicyCommand,
   PutBucketCorsCommand,
   PutPublicAccessBlockCommand,
   PutBucketEncryptionCommand,
@@ -24,34 +24,42 @@ import { logger } from './logger';
  * - Lifecycle rules
  */
 export class S3ProductionSecurity {
-  private s3Client: S3Client;
-  private bucketName: string;
+  private s3Client?: S3Client;
+  private bucketName?: string;
 
   constructor() {
-    this.s3Client = new S3Client({
-      region: env.AWS_REGION,
-      credentials: {
-        accessKeyId: env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
-      },
-    });
-    this.bucketName = env.S3_BUCKET;
+    // Only initialize S3 client if AWS credentials are provided
+    if (env.AWS_REGION && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY && env.S3_BUCKET) {
+      this.s3Client = new S3Client({
+        region: env.AWS_REGION,
+        credentials: {
+          accessKeyId: env.AWS_ACCESS_KEY_ID,
+          secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+        },
+      });
+      this.bucketName = env.S3_BUCKET;
+    }
   }
 
   /**
    * Apply all production security configurations to the S3 bucket
    */
   async applyProductionSecurityConfig() {
+    if (!this.s3Client || !this.bucketName) {
+      logger.warn('AWS credentials not configured. Skipping S3 security configuration.');
+      return false;
+    }
+
     try {
       logger.info(`Applying production security configurations to bucket: ${this.bucketName}`);
-      
+
       await this.configureBucketPolicy();
       await this.configureCors();
       await this.blockPublicAccess();
       await this.enableEncryption();
       await this.enableVersioning();
       await this.configureLifecycleRules();
-      
+
       logger.info(`Successfully applied production security configurations to bucket: ${this.bucketName}`);
       return true;
     } catch (error) {
@@ -64,6 +72,8 @@ export class S3ProductionSecurity {
    * Configure bucket policy to restrict access
    */
   async configureBucketPolicy() {
+    if (!this.s3Client || !this.bucketName) return;
+
     try {
       // Create a bucket policy that:
       // 1. Denies non-HTTPS access
@@ -133,6 +143,8 @@ export class S3ProductionSecurity {
    * Configure CORS to restrict origins
    */
   async configureCors() {
+    if (!this.s3Client || !this.bucketName) return;
+
     try {
       const command = new PutBucketCorsCommand({
         Bucket: this.bucketName,
@@ -169,6 +181,8 @@ export class S3ProductionSecurity {
    * Block public access to the bucket
    */
   async blockPublicAccess() {
+    if (!this.s3Client || !this.bucketName) return;
+
     try {
       const command = new PutPublicAccessBlockCommand({
         Bucket: this.bucketName,
@@ -192,6 +206,8 @@ export class S3ProductionSecurity {
    * Enable server-side encryption
    */
   async enableEncryption() {
+    if (!this.s3Client || !this.bucketName) return;
+
     try {
       const command = new PutBucketEncryptionCommand({
         Bucket: this.bucketName,
@@ -219,6 +235,8 @@ export class S3ProductionSecurity {
    * Enable versioning for the bucket
    */
   async enableVersioning() {
+    if (!this.s3Client || !this.bucketName) return;
+
     try {
       const command = new PutBucketVersioningCommand({
         Bucket: this.bucketName,
@@ -239,6 +257,8 @@ export class S3ProductionSecurity {
    * Configure lifecycle rules for the bucket
    */
   async configureLifecycleRules() {
+    if (!this.s3Client || !this.bucketName) return;
+
     try {
       const command = new PutBucketLifecycleConfigurationCommand({
         Bucket: this.bucketName,

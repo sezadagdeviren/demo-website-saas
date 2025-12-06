@@ -1,3 +1,5 @@
+'use client';
+
 import React, { createContext, useContext, ReactNode } from 'react';
 import { ThemeConfig } from '../types';
 import { lightTheme } from '../themes/light';
@@ -51,9 +53,9 @@ const generateCssVariables = (theme: ThemeConfig): React.CSSProperties => {
 };
 
 // Theme provider component
-export const ThemeProvider: React.FC<ThemeProviderProps> = ({ 
-  theme = lightTheme, 
-  children 
+export const ThemeProvider: React.FC<ThemeProviderProps> = ({
+  theme = lightTheme,
+  children
 }) => {
   const [currentTheme, setCurrentTheme] = React.useState<ThemeConfig>(theme);
 
@@ -69,10 +71,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 // Hook to use theme
 export const useTheme = (): ThemeContextType => {
   const context = useContext(ThemeContext);
-  
+
   if (context === undefined) {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
-  
+
   return context;
 };

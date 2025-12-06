@@ -1,47 +1,41 @@
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
+import { useSites } from '@/hooks/useSites';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Eye, Edit, Trash2, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// Mock data - gerçek uygulamada API'den gelecek
-const mockSites = [
-  {
-    id: '1',
-    name: 'E-ticaret Sitem',
-    url: 'https://eticaret-demo.vercel.app',
-    template: 'E-ticaret Pro',
-    status: 'active',
-    lastUpdated: '2024-01-15',
-    visitors: 1250,
-  },
-  {
-    id: '2',
-    name: 'Portfolio Sitem',
-    url: 'https://portfolio-demo.vercel.app',
-    template: 'Portfolio Modern',
-    status: 'draft',
-    lastUpdated: '2024-01-10',
-    visitors: 340,
-  },
-];
-
 export default function DashboardPage() {
-  const { user, isAuthenticated, isLoading, requireAuth } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { sites, stats, loading: sitesLoading, error, deleteSite } = useSites();
   const router = useRouter();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!authLoading && !isAuthenticated) {
       router.push('/login');
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, authLoading, router]);
 
-  if (isLoading) {
+  const handleDelete = async (id: string) => {
+    if (!confirm('Bu siteyi silmek istediğinizden emin misiniz?')) return;
+
+    try {
+      setDeletingId(id);
+      await deleteSite(id);
+    } catch (err) {
+      alert('Site silinirken bir hata oluştu');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  if (authLoading || sitesLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -69,6 +63,13 @@ export default function DashboardPage() {
           </p>
         </div>
 
+        {error && (
+          <div className="mb-6 bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-md">
+            <p className="text-sm">{error}</p>
+            <p className="text-xs mt-1">Veriler yüklenemediği için boş liste gösteriliyor.</p>
+          </div>
+        )}
+
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
@@ -77,9 +78,9 @@ export default function DashboardPage() {
               <span className="text-2xl">📊</span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{mockSites.length}</div>
+              <div className="text-2xl font-bold">{stats.totalSites}</div>
               <p className="text-xs text-muted-foreground">
-                +1 bu ay
+                Toplam oluşturulan site sayısı
               </p>
             </CardContent>
           </Card>
@@ -91,10 +92,10 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {mockSites.reduce((sum, site) => sum + site.visitors, 0).toLocaleString()}
+                {stats.totalVisitors.toLocaleString()}
               </div>
               <p className="text-xs text-muted-foreground">
-                +12% bu ay
+                Yakında aktif olacak
               </p>
             </CardContent>
           </Card>
@@ -106,10 +107,10 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {mockSites.filter(site => site.status === 'active').length}
+                {stats.activeSites}
               </div>
               <p className="text-xs text-muted-foreground">
-                {mockSites.filter(site => site.status === 'draft').length} taslak
+                {stats.draftSites} pasif site
               </p>
             </CardContent>
           </Card>
@@ -134,8 +135,8 @@ export default function DashboardPage() {
         {/* Sites List */}
         <div className="space-y-6">
           <h2 className="text-2xl font-bold text-gray-900">Sitelerim</h2>
-          
-          {mockSites.length === 0 ? (
+
+          {sites.length === 0 ? (
             <Card>
               <CardContent className="text-center py-12">
                 <div className="text-6xl mb-4">🚀</div>
@@ -152,18 +153,18 @@ export default function DashboardPage() {
             </Card>
           ) : (
             <div className="grid gap-6">
-              {mockSites.map((site) => (
+              {sites.map((site) => (
                 <Card key={site.id}>
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="text-xl">{site.name}</CardTitle>
                         <CardDescription className="mt-1">
-                          {site.template} • Son güncelleme: {site.lastUpdated}
+                          {site.subdomain}.demosaas.com • {new Date(site.createdAt).toLocaleDateString('tr-TR')}
                         </CardDescription>
                       </div>
-                      <Badge variant={site.status === 'active' ? 'default' : 'secondary'}>
-                        {site.status === 'active' ? 'Aktif' : 'Taslak'}
+                      <Badge variant={site.status === 'ACTIVE' ? 'default' : 'secondary'}>
+                        {site.status === 'ACTIVE' ? 'Aktif' : 'Pasif'}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -173,31 +174,39 @@ export default function DashboardPage() {
                         <p className="text-sm text-gray-600">
                           <span className="font-medium">URL:</span>{' '}
                           <a
-                            href={site.url}
+                            href={`https://${site.subdomain}.demosaas.com`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-indigo-600 hover:text-indigo-500 flex items-center gap-1"
                           >
-                            {site.url}
+                            {site.customDomain || `${site.subdomain}.demosaas.com`}
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         </p>
                         <p className="text-sm text-gray-600">
-                          <span className="font-medium">Ziyaretçi:</span> {site.visitors.toLocaleString()}
+                          <span className="font-medium">Template ID:</span> {site.templateId}
                         </p>
                       </div>
                       <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          <Eye className="h-4 w-4 mr-1" />
-                          Görüntüle
+                        <Button size="sm" variant="outline" asChild>
+                          <a href={`https://${site.subdomain}.demosaas.com`} target="_blank">
+                            <Eye className="h-4 w-4 mr-1" />
+                            Görüntüle
+                          </a>
                         </Button>
                         <Button size="sm" variant="outline">
                           <Edit className="h-4 w-4 mr-1" />
                           Düzenle
                         </Button>
-                        <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-red-600 hover:text-red-700"
+                          onClick={() => handleDelete(site.id)}
+                          disabled={deletingId === site.id}
+                        >
                           <Trash2 className="h-4 w-4 mr-1" />
-                          Sil
+                          {deletingId === site.id ? 'Siliniyor...' : 'Sil'}
                         </Button>
                       </div>
                     </div>

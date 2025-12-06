@@ -9,11 +9,7 @@ export interface Template {
   description: string;
   type: string;
   thumbnailUrl?: string;
-  previewUrl?: string;
-  features: string[];
   isActive: boolean;
-  isPremium: boolean;
-  metadata?: Record<string, any>;
   createdAt: string;
   updatedAt: string;
 }
@@ -28,18 +24,18 @@ export function useTemplates(type?: string) {
       try {
         setLoading(true);
         setError(null);
-        
+
         const response = await api.templates.getAll();
-        
+
         if (response.data.success) {
           let filteredTemplates = response.data.data;
-          
+
           if (type) {
             filteredTemplates = filteredTemplates.filter(
               (template: Template) => template.type === type
             );
           }
-          
+
           setTemplates(filteredTemplates);
         } else {
           setError('Şablonlar yüklenemedi');
@@ -68,9 +64,9 @@ export function useTemplate(id: string) {
       try {
         setLoading(true);
         setError(null);
-        
+
         const response = await api.templates.getById(id);
-        
+
         if (response.data.success) {
           setTemplate(response.data.data);
         } else {

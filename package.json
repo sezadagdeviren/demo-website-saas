@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --concurrency 20",
     "build": "turbo run build",
     "start": "turbo run start",
     "lint": "turbo run lint",

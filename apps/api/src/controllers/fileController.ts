@@ -4,9 +4,12 @@ import { logger } from '../utils/logger';
 import multer from 'multer';
 import { z } from 'zod';
 
+console.log('Multer import:', multer);
+
+
 // Configure multer for memory storage
 const storage = multer.memoryStorage();
-const upload = multer({ 
+const upload = multer({
   storage,
   limits: {
     fileSize: 50 * 1024 * 1024, // 50MB
@@ -41,11 +44,11 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
     const userId = req.user!.id;
     const files = req.files as Express.Multer.File[];
     const { directory } = req.body;
-    
+
     if (!files || files.length === 0) {
       return res.status(400).json({ message: 'No files uploaded' });
     }
-    
+
     const results = await Promise.all(
       files.map(async (file) => {
         try {
@@ -60,7 +63,7 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
               originalSize: file.size.toString(),
             },
           });
-          
+
           return {
             id: result.id,
             name: result.name,
@@ -79,7 +82,7 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
         }
       })
     );
-    
+
     return res.status(201).json({
       message: `${results.filter(r => !('error' in r)).length} of ${files.length} files uploaded successfully`,
       files: results,
@@ -96,24 +99,24 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
 export const listFiles = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tenantId = req.params.tenantId;
-    
+
     const validationResult = listFilesSchema.safeParse(req.query);
     if (!validationResult.success) {
-      return res.status(400).json({ 
-        message: 'Invalid query parameters', 
-        errors: validationResult.error.flatten() 
+      return res.status(400).json({
+        message: 'Invalid query parameters',
+        errors: validationResult.error.flatten()
       });
     }
-    
+
     const { directory, limit, cursor } = validationResult.data;
-    
+
     const result = await fileService.listFiles({
       tenantId,
       directory,
       limit,
       cursor,
     });
-    
+
     return res.json(result);
   } catch (error) {
     logger.error('Error in listFiles:', error);
@@ -129,13 +132,13 @@ export const deleteFile = async (req: Request, res: Response, next: NextFunction
     const tenantId = req.params.tenantId;
     const fileId = req.params.fileId;
     const userId = req.user!.id;
-    
+
     await fileService.deleteFile({
       tenantId,
       fileId,
       userId,
     });
-    
+
     return res.json({ message: 'File deleted successfully' });
   } catch (error) {
     logger.error('Error in deleteFile:', error);
@@ -150,23 +153,23 @@ export const createDirectory = async (req: Request, res: Response, next: NextFun
   try {
     const tenantId = req.params.tenantId;
     const userId = req.user!.id;
-    
+
     const validationResult = createDirectorySchema.safeParse(req.body);
     if (!validationResult.success) {
-      return res.status(400).json({ 
-        message: 'Invalid request body', 
-        errors: validationResult.error.flatten() 
+      return res.status(400).json({
+        message: 'Invalid request body',
+        errors: validationResult.error.flatten()
       });
     }
-    
+
     const { directory } = validationResult.data;
-    
+
     const result = await fileService.createDirectory({
       tenantId,
       userId,
       directory,
     });
-    
+
     return res.status(201).json({
       message: 'Directory created successfully',
       directory: {
@@ -188,9 +191,9 @@ export const getFile = async (req: Request, res: Response, next: NextFunction) =
   try {
     const tenantId = req.params.tenantId;
     const fileId = req.params.fileId;
-    
+
     const file = await fileService.getFile(tenantId, fileId);
-    
+
     return res.json(file);
   } catch (error) {
     logger.error('Error in getFile:', error);
@@ -204,19 +207,19 @@ export const getFile = async (req: Request, res: Response, next: NextFunction) =
 export const getSignedUrl = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tenantId = req.params.tenantId;
-    
+
     const validationResult = getSignedUrlSchema.safeParse(req.query);
     if (!validationResult.success) {
-      return res.status(400).json({ 
-        message: 'Invalid query parameters', 
-        errors: validationResult.error.flatten() 
+      return res.status(400).json({
+        message: 'Invalid query parameters',
+        errors: validationResult.error.flatten()
       });
     }
-    
+
     const { fileId, expiresIn } = validationResult.data;
-    
+
     const result = await fileService.getSignedUrl(tenantId, fileId, expiresIn);
-    
+
     return res.json(result);
   } catch (error) {
     logger.error('Error in getSignedUrl:', error);

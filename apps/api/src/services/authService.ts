@@ -1,6 +1,6 @@
 import { prisma } from '@demo-saas/database';
 import { env } from '@demo-saas/config';
-import { compare, hash } from 'bcrypt';
+import { compare, hash } from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../middleware/errorHandler';
 import { logger } from '../utils/logger';
@@ -31,19 +31,19 @@ export class AuthService {
    */
   async register(data: RegisterData) {
     const { email, password, name } = data;
-    
+
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });
-    
+
     if (existingUser) {
       throw new AppError('User with this email already exists', 400);
     }
-    
+
     // Hash password
     const hashedPassword = await hash(password, 10);
-    
+
     // Create user
     const user = await prisma.user.create({
       data: {
@@ -52,12 +52,12 @@ export class AuthService {
         name,
       },
     });
-    
+
     // Create session and token
     const { token, expiresAt } = await this.createSession(user.id);
-    
+
     logger.info(`User registered: ${user.id}`);
-    
+
     return {
       userId: user.id,
       email: user.email,
@@ -66,34 +66,34 @@ export class AuthService {
       expiresAt,
     };
   }
-  
+
   /**
    * Login user
    */
   async login(data: LoginData) {
     const { email, password } = data;
-    
+
     // Find user by email
     const user = await prisma.user.findUnique({
       where: { email },
     });
-    
+
     if (!user) {
       throw new AppError('Invalid email or password', 401);
     }
-    
+
     // Check password
     const isPasswordValid = await compare(password, user.password);
-    
+
     if (!isPasswordValid) {
       throw new AppError('Invalid email or password', 401);
     }
-    
+
     // Create session and token
     const { token, expiresAt } = await this.createSession(user.id);
-    
+
     logger.info(`User logged in: ${user.id}`);
-    
+
     return {
       userId: user.id,
       email: user.email,
@@ -103,7 +103,7 @@ export class AuthService {
       expiresAt,
     };
   }
-  
+
   /**
    * Logout user
    */
@@ -112,10 +112,10 @@ export class AuthService {
     await prisma.session.deleteMany({
       where: { token },
     });
-    
+
     return { success: true };
   }
-  
+
   /**
    * Create session and JWT token
    */
@@ -123,10 +123,10 @@ export class AuthService {
     // Create JWT token
     const expiresIn = env.JWT_EXPIRATION || '1d';
     const token = jwt.sign({ userId }, env.JWT_SECRET, { expiresIn });
-    
+
     // Calculate expiration date
     const expiresAt = new Date();
-    
+
     // Parse expiration string (e.g., '1d', '7d', '24h')
     if (expiresIn.endsWith('d')) {
       const days = parseInt(expiresIn.slice(0, -1), 10);
@@ -138,7 +138,7 @@ export class AuthService {
       // Default to 1 day if format is not recognized
       expiresAt.setDate(expiresAt.getDate() + 1);
     }
-    
+
     // Create session in database
     await prisma.session.create({
       data: {
@@ -147,10 +147,10 @@ export class AuthService {
         expiresAt,
       },
     });
-    
+
     return { token, expiresAt };
   }
-  
+
   /**
    * Get user by ID
    */
@@ -171,11 +171,11 @@ export class AuthService {
         },
       },
     });
-    
+
     if (!user) {
       throw new AppError('User not found', 404);
     }
-    
+
     return {
       id: user.id,
       email: user.email,
@@ -191,7 +191,7 @@ export class AuthService {
       })),
     };
   }
-  
+
   /**
    * Change password
    */
@@ -200,35 +200,35 @@ export class AuthService {
     const user = await prisma.user.findUnique({
       where: { id: userId },
     });
-    
+
     if (!user) {
       throw new AppError('User not found', 404);
     }
-    
+
     // Check current password
     const isPasswordValid = await compare(currentPassword, user.password);
-    
+
     if (!isPasswordValid) {
       throw new AppError('Current password is incorrect', 401);
     }
-    
+
     // Hash new password
     const hashedPassword = await hash(newPassword, 10);
-    
+
     // Update password
     await prisma.user.update({
       where: { id: userId },
       data: { password: hashedPassword },
     });
-    
+
     // Invalidate all existing sessions
     await prisma.session.deleteMany({
       where: { userId },
     });
-    
+
     // Create new session
     const { token, expiresAt } = await this.createSession(userId);
-    
+
     return { token, expiresAt };
   }
 }

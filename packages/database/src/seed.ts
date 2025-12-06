@@ -1,13 +1,18 @@
 import { PrismaClient } from '@prisma/client';
-import { hash } from 'bcrypt';
+import { hash } from 'bcryptjs';
+import * as dotenv from 'dotenv';
+import * as path from 'path';
 import { connectToMongoDB, disconnectFromMongoDB } from './mongodb/connection';
 import { Asset, Product, BlogPost, PortfolioProject, Page } from './mongodb/models';
+
+// Load environment variables from the root of the monorepo
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const prisma = new PrismaClient();
 
 async function seedPostgres() {
   console.log('Seeding PostgreSQL database...');
-  
+
   // Create admin user
   const adminPassword = await hash('admin123', 10);
   const admin = await prisma.user.upsert({
@@ -21,9 +26,9 @@ async function seedPostgres() {
       isEmailVerified: true,
     },
   });
-  
+
   console.log(`Created admin user: ${admin.email}`);
-  
+
   // Create demo user
   const userPassword = await hash('demo123', 10);
   const user = await prisma.user.upsert({
@@ -37,9 +42,9 @@ async function seedPostgres() {
       isEmailVerified: true,
     },
   });
-  
+
   console.log(`Created demo user: ${user.email}`);
-  
+
   // Create templates
   const ecommerceTemplate = await prisma.template.upsert({
     where: { id: 'template_ecommerce' },
@@ -53,7 +58,7 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   const portfolioTemplate = await prisma.template.upsert({
     where: { id: 'template_portfolio' },
     update: {},
@@ -66,7 +71,7 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   const blogTemplate = await prisma.template.upsert({
     where: { id: 'template_blog' },
     update: {},
@@ -79,7 +84,7 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   const landingTemplate = await prisma.template.upsert({
     where: { id: 'template_landing' },
     update: {},
@@ -92,9 +97,9 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   console.log('Created templates');
-  
+
   // Create themes
   const lightTheme = await prisma.theme.upsert({
     where: { id: 'theme_light' },
@@ -118,7 +123,7 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   const darkTheme = await prisma.theme.upsert({
     where: { id: 'theme_dark' },
     update: {},
@@ -141,9 +146,9 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   console.log('Created themes');
-  
+
   // Create plans
   const freePlan = await prisma.plan.upsert({
     where: { id: 'plan_free' },
@@ -164,7 +169,7 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   const proPlan = await prisma.plan.upsert({
     where: { id: 'plan_pro' },
     update: {},
@@ -184,7 +189,7 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   const businessPlan = await prisma.plan.upsert({
     where: { id: 'plan_business' },
     update: {},
@@ -204,9 +209,9 @@ async function seedPostgres() {
       isActive: true,
     },
   });
-  
+
   console.log('Created plans');
-  
+
   // Create demo organization
   const demoOrg = await prisma.organization.upsert({
     where: { slug: 'demo-organization' },
@@ -276,20 +281,20 @@ async function seedPostgres() {
       },
     },
   });
-  
+
   console.log(`Created demo organization: ${demoOrg.name}`);
-  
+
   // Create demo sites
   const portfolioSite = await prisma.site.create({
     data: {
-      organizationId: demoOrg.id,
-      templateId: portfolioTemplate.id,
+      organization: { connect: { id: demoOrg.id } },
+      template: { connect: { id: portfolioTemplate.id } },
       name: 'My Portfolio',
       slug: 'my-portfolio',
       environment: 'DEMO',
       configuration: {
         create: {
-          themeId: lightTheme.id,
+          theme: { connect: { id: lightTheme.id } },
           config: {
             logo: 'https://example.com/logo.png',
             socialLinks: {
@@ -301,24 +306,24 @@ async function seedPostgres() {
       },
       domains: {
         create: {
-          organizationId: demoOrg.id,
+          organization: { connect: { id: demoOrg.id } },
           domain: 'portfolio.example.com',
           isVerified: true,
         },
       },
     },
   });
-  
+
   const blogSite = await prisma.site.create({
     data: {
-      organizationId: demoOrg.id,
-      templateId: blogTemplate.id,
+      organization: { connect: { id: demoOrg.id } },
+      template: { connect: { id: blogTemplate.id } },
       name: 'My Blog',
       slug: 'my-blog',
       environment: 'DEMO',
       configuration: {
         create: {
-          themeId: darkTheme.id,
+          theme: { connect: { id: darkTheme.id } },
           config: {
             logo: 'https://example.com/blog-logo.png',
             postsPerPage: 10,
@@ -328,21 +333,21 @@ async function seedPostgres() {
       },
     },
   });
-  
+
   console.log('Created demo sites');
 }
 
 async function seedMongoDB() {
   console.log('Seeding MongoDB database...');
-  
+
   // Connect to MongoDB
   await connectToMongoDB();
-  
+
   const demoTenantId = 'demo-organization';
-  
+
   // Create assets
   await Asset.deleteMany({ tenantId: demoTenantId });
-  
+
   const assets = await Asset.insertMany([
     {
       tenantId: demoTenantId,
@@ -371,12 +376,12 @@ async function seedMongoDB() {
       },
     },
   ]);
-  
+
   console.log(`Created ${assets.length} assets`);
-  
+
   // Create products
   await Product.deleteMany({ tenantId: demoTenantId });
-  
+
   const products = await Product.insertMany([
     {
       tenantId: demoTenantId,
@@ -413,12 +418,12 @@ async function seedMongoDB() {
       isActive: true,
     },
   ]);
-  
+
   console.log(`Created ${products.length} products`);
-  
+
   // Create blog posts
   await BlogPost.deleteMany({ tenantId: demoTenantId });
-  
+
   const blogPosts = await BlogPost.insertMany([
     {
       tenantId: demoTenantId,
@@ -455,12 +460,12 @@ async function seedMongoDB() {
       publishedAt: new Date(),
     },
   ]);
-  
+
   console.log(`Created ${blogPosts.length} blog posts`);
-  
+
   // Create portfolio projects
   await PortfolioProject.deleteMany({ tenantId: demoTenantId });
-  
+
   const portfolioProjects = await PortfolioProject.insertMany([
     {
       tenantId: demoTenantId,
@@ -501,12 +506,12 @@ async function seedMongoDB() {
       isActive: true,
     },
   ]);
-  
+
   console.log(`Created ${portfolioProjects.length} portfolio projects`);
-  
+
   // Create pages
   await Page.deleteMany({ tenantId: demoTenantId });
-  
+
   const pages = await Page.insertMany([
     {
       tenantId: demoTenantId,
@@ -578,7 +583,7 @@ async function seedMongoDB() {
       publishedAt: new Date(),
     },
   ]);
-  
+
   console.log(`Created ${pages.length} pages`);
 }
 
@@ -586,10 +591,11 @@ async function main() {
   try {
     await seedPostgres();
     await seedMongoDB();
-    
+
     console.log('Database seeding completed successfully');
   } catch (error) {
-    console.error('Error seeding database:', error);
+    console.error('Error seeding database:', JSON.stringify(error, null, 2));
+    console.error(error);
     process.exit(1);
   } finally {
     await prisma.$disconnect();

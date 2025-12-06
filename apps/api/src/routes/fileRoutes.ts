@@ -1,15 +1,14 @@
 import { Router } from 'express';
-import { 
-  uploadFiles, 
-  uploadMiddleware, 
-  listFiles, 
-  deleteFile, 
-  createDirectory, 
+import {
+  uploadFiles,
+  uploadMiddleware,
+  listFiles,
+  deleteFile,
+  createDirectory,
   getFile,
   getSignedUrl
 } from '../controllers/fileController';
-import { requireAuth } from '../middleware/authMiddleware';
-import { validateTenantAccess } from '../middleware/tenantMiddleware';
+import { authenticate as requireAuth, checkTenantAccess as validateTenantAccess } from '../middleware/authMiddleware';
 
 const router = Router({ mergeParams: true });
 

@@ -1,9 +1,9 @@
 import { prisma } from '@demo-saas/database';
-import { 
-  TenantLifecycleStage, 
-  QuotaType, 
-  defaultQuotas, 
-  defaultFeatureFlags 
+import {
+  TenantLifecycleStage,
+  QuotaType,
+  defaultQuotas,
+  defaultFeatureFlags
 } from '@demo-saas/config';
 import { queues, QueueName } from '../queues';
 import { logger, tenantLogger } from '../utils/logger';
@@ -37,21 +37,21 @@ export class TenantService {
    */
   async createTenant(data: TenantOnboardingData) {
     const { name, slug, userId, planId, email } = data;
-    
+
     logger.info(`Starting tenant creation for ${name} (${slug})`);
-    
+
     // Check if slug is available
     const existingOrg = await prisma.organization.findUnique({
       where: { slug },
     });
-    
+
     if (existingOrg) {
       throw new AppError('Organization slug already taken', 400);
     }
-    
+
     // Generate schema name
     const schemaName = `tenant_${slug.replace(/-/g, '_')}`;
-    
+
     // Start a transaction
     return prisma.$transaction(async (tx) => {
       // 1. Create organization
@@ -74,7 +74,7 @@ export class TenantService {
           },
         },
       });
-      
+
       // 2. Create subscription
       const subscription = await tx.subscription.create({
         data: {
@@ -85,20 +85,20 @@ export class TenantService {
           trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days trial
         },
       });
-      
+
       // Get plan details
       const plan = await tx.plan.findUnique({
         where: { id: planId },
       });
-      
+
       if (!plan) {
         throw new AppError('Invalid plan ID', 400);
       }
-      
+
       // 3. Set up usage quotas based on plan
       const planTier = plan.name.toLowerCase();
       const quotas = defaultQuotas[planTier as keyof typeof defaultQuotas] || defaultQuotas.free;
-      
+
       await tx.usageQuota.createMany({
         data: Object.entries(quotas).map(([quotaType, limit]) => ({
           organizationId: organization.id,
@@ -107,10 +107,10 @@ export class TenantService {
           used: 0,
         })),
       });
-      
+
       // 4. Set up feature flags based on plan
       const featureFlags = defaultFeatureFlags[planTier as keyof typeof defaultFeatureFlags] || defaultFeatureFlags.free;
-      
+
       await tx.featureFlag.createMany({
         data: Object.entries(featureFlags).map(([name, isEnabled]) => ({
           organizationId: organization.id,
@@ -118,7 +118,7 @@ export class TenantService {
           isEnabled: isEnabled as boolean,
         })),
       });
-      
+
       // 5. Create audit log entry
       await tx.auditLog.create({
         data: {
@@ -133,7 +133,7 @@ export class TenantService {
           },
         },
       });
-      
+
       // Queue tenant provisioning job
       await queues[QueueName.TENANT_PROVISIONING].add(
         'provision-tenant',
@@ -148,7 +148,7 @@ export class TenantService {
           removeOnComplete: true,
         }
       );
-      
+
       // Queue welcome email job
       await queues[QueueName.EMAIL].add(
         'welcome-email',
@@ -166,9 +166,9 @@ export class TenantService {
           removeOnComplete: true,
         }
       );
-      
+
       logger.info(`Tenant created successfully: ${organization.id} (${slug})`);
-      
+
       return {
         organizationId: organization.id,
         slug: organization.slug,
@@ -176,33 +176,33 @@ export class TenantService {
       };
     });
   }
-  
+
   /**
    * Complete tenant onboarding
    */
   async completeOnboarding(organizationId: string) {
     const log = tenantLogger(organizationId);
     log.info(`Completing onboarding for tenant ${organizationId}`);
-    
+
     const tenantSettings = await prisma.tenantSettings.findUnique({
       where: { organizationId },
     });
-    
+
     if (!tenantSettings) {
       throw new AppError('Tenant settings not found', 404);
     }
-    
+
     if (tenantSettings.onboardingCompleted) {
       log.info('Onboarding already completed');
       return { success: true };
     }
-    
+
     // Update tenant settings
     await prisma.tenantSettings.update({
       where: { organizationId },
       data: { onboardingCompleted: true },
     });
-    
+
     // Create audit log entry
     await prisma.auditLog.create({
       data: {
@@ -212,21 +212,21 @@ export class TenantService {
         resourceId: tenantSettings.id,
       },
     });
-    
+
     log.info('Onboarding completed successfully');
-    
+
     return { success: true };
   }
-  
+
   /**
    * Start tenant offboarding process
    */
   async startOffboarding(data: TenantOffboardingData) {
     const { organizationId, reason } = data;
-    
+
     const log = tenantLogger(organizationId);
     log.info(`Starting offboarding for tenant ${organizationId}`);
-    
+
     // Get organization details
     const organization = await prisma.organization.findUnique({
       where: { id: organizationId },
@@ -234,15 +234,15 @@ export class TenantService {
         tenantSettings: true,
       },
     });
-    
+
     if (!organization) {
       throw new AppError('Organization not found', 404);
     }
-    
+
     if (!organization.tenantSettings) {
       throw new AppError('Tenant settings not found', 404);
     }
-    
+
     // Update tenant settings
     await prisma.tenantSettings.update({
       where: { organizationId },
@@ -252,7 +252,7 @@ export class TenantService {
         offboardingDate: new Date(),
       },
     });
-    
+
     // Cancel active subscriptions
     await prisma.subscription.updateMany({
       where: {
@@ -264,7 +264,7 @@ export class TenantService {
         canceledAt: new Date(),
       },
     });
-    
+
     // Create audit log entry
     await prisma.auditLog.create({
       data: {
@@ -277,7 +277,7 @@ export class TenantService {
         },
       },
     });
-    
+
     // Queue offboarding job
     await queues[QueueName.TENANT_OFFBOARDING].add(
       'offboard-tenant',
@@ -291,19 +291,19 @@ export class TenantService {
         removeOnComplete: true,
       }
     );
-    
+
     log.info('Offboarding started successfully');
-    
+
     return { success: true };
   }
-  
+
   /**
    * Complete tenant offboarding and archive tenant
    */
   async completeOffboarding(organizationId: string) {
     const log = tenantLogger(organizationId);
     log.info(`Completing offboarding for tenant ${organizationId}`);
-    
+
     // Get organization details
     const organization = await prisma.organization.findUnique({
       where: { id: organizationId },
@@ -311,15 +311,15 @@ export class TenantService {
         tenantSettings: true,
       },
     });
-    
+
     if (!organization) {
       throw new AppError('Organization not found', 404);
     }
-    
+
     if (!organization.tenantSettings) {
       throw new AppError('Tenant settings not found', 404);
     }
-    
+
     // Update tenant settings
     await prisma.tenantSettings.update({
       where: { organizationId },
@@ -327,7 +327,7 @@ export class TenantService {
         status: 'ARCHIVED',
       },
     });
-    
+
     // Create audit log entry
     await prisma.auditLog.create({
       data: {
@@ -337,12 +337,12 @@ export class TenantService {
         resourceId: organization.tenantSettings.id,
       },
     });
-    
+
     log.info('Offboarding completed successfully');
-    
+
     return { success: true };
   }
-  
+
   /**
    * Get tenant lifecycle status
    */
@@ -350,11 +350,11 @@ export class TenantService {
     const tenantSettings = await prisma.tenantSettings.findUnique({
       where: { organizationId },
     });
-    
+
     if (!tenantSettings) {
       throw new AppError('Tenant settings not found', 404);
     }
-    
+
     // Get subscription info
     const subscription = await prisma.subscription.findFirst({
       where: { organizationId },
@@ -363,17 +363,17 @@ export class TenantService {
         plan: true,
       },
     });
-    
+
     // Get usage quotas
     const usageQuotas = await prisma.usageQuota.findMany({
       where: { organizationId },
     });
-    
+
     // Get feature flags
     const featureFlags = await prisma.featureFlag.findMany({
       where: { organizationId },
     });
-    
+
     return {
       status: tenantSettings.status,
       onboardingCompleted: tenantSettings.onboardingCompleted,
@@ -391,7 +391,7 @@ export class TenantService {
         type: quota.quotaType,
         limit: quota.limit,
         used: quota.used,
-        percentage: quota.limit > 0 ? Math.round((quota.used / quota.limit) * 100) : 0,
+        percentage: Number(quota.limit) > 0 ? Math.round((Number(quota.used) / Number(quota.limit)) * 100) : 0,
       })),
       featureFlags: featureFlags.reduce((acc, flag) => {
         acc[flag.name] = flag.isEnabled;

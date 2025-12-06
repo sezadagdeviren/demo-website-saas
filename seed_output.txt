@@ -1,0 +1,35 @@
+
+> @demo-saas/database@0.1.0 db:seed /Users/seza/Desktop/demo-website-saas/packages/database
+> ts-node src/seed.ts
+
+Seeding PostgreSQL database...
+Created admin user: admin@example.com
+Created demo user: demo@example.com
+Created templates
+Created themes
+Created plans
+Error seeding database: {
+  "name": "PrismaClientUnknownRequestError",
+  "clientVersion": "5.22.0"
+}
+PrismaClientUnknownRequestError: 
+Invalid `prisma.organization.upsert()` invocation in
+/Users/seza/Desktop/demo-website-saas/packages/database/src/seed.ts:216:45
+
+  213 console.log('Created plans');
+  214 
+  215 // Create demo organization
+→ 216 const demoOrg = await prisma.organization.upsert(
+Error occurred during query execution:
+ConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(Error { kind: ToSql(12), cause: Some(Error { kind: ConversionError("Unable to fit integer value '5368709120' into an INT4 (32-bit signed integer)."), original_code: None, original_message: None }) }), transient: false })
+    at $n.handleRequestError (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/@prisma+client@5.22.0_prisma@5.22.0/node_modules/@prisma/client/runtime/library.js:121:7505)
+    at $n.handleAndLogRequestError (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/@prisma+client@5.22.0_prisma@5.22.0/node_modules/@prisma/client/runtime/library.js:121:6623)
+    at $n.request (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/@prisma+client@5.22.0_prisma@5.22.0/node_modules/@prisma/client/runtime/library.js:121:6307)
+    at async l (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/@prisma+client@5.22.0_prisma@5.22.0/node_modules/@prisma/client/runtime/library.js:130:9633)
+    at async seedPostgres (/Users/seza/Desktop/demo-website-saas/packages/database/src/seed.ts:216:19)
+    at async main (/Users/seza/Desktop/demo-website-saas/packages/database/src/seed.ts:592:5) {
+  clientVersion: '5.22.0'
+}
+/Users/seza/Desktop/demo-website-saas/packages/database:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @demo-saas/database@0.1.0 db:seed: `ts-node src/seed.ts`
+Exit status 1

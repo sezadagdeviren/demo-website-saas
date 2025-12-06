@@ -12,52 +12,52 @@ const envSchema = z.object({
   PORT: z.string().transform(val => parseInt(val, 10)).default('3000'),
   API_URL: z.string().url().default('http://localhost:4000'),
   APP_URL: z.string().url().default('http://localhost:3000'),
-  
+
   // Database
   DATABASE_URL: z.string().min(1),
   MONGODB_URI: z.string().min(1),
-  
+
   // Redis
   REDIS_URL: z.string().min(1),
-  
+
   // Storage (optional - either AWS or Cloudinary)
-  AWS_REGION: z.string().min(1),
-  AWS_ACCESS_KEY_ID: z.string().min(1),
-  AWS_SECRET_ACCESS_KEY: z.string().min(1),
-  S3_BUCKET: z.string().min(1),
+  AWS_REGION: z.string().optional(),
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
-  
+
   // Authentication
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRATION: z.string().default('1d'),
   COOKIE_SECRET: z.string().min(1),
-  
+
   // Stripe (optional)
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PUBLISHABLE_KEY: z.string().optional(),
-  
+
   // PayPal (optional)
   PAYPAL_CLIENT_ID: z.string().optional(),
   PAYPAL_CLIENT_SECRET: z.string().optional(),
   PAYPAL_WEBHOOK_ID: z.string().optional(),
-  
+
   // Feature Flags (optional)
   FEATURE_FLAGS_API_KEY: z.string().optional(),
-  
+
   // Monitoring (optional)
   SENTRY_DSN: z.string().optional(),
   LOGROCKET_APP_ID: z.string().optional(),
-  
+
   // Email (optional)
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.string().transform(val => parseInt(val, 10)).optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().email().optional(),
-  
+
   // Multi-Tenant
   DEFAULT_TENANT_SCHEMA: z.string().default('public'),
   TENANT_ISOLATION_STRATEGY: z.enum(['schema', 'row', 'hybrid']).default('schema'),
@@ -68,7 +68,12 @@ const envParse = () => {
   try {
     return envSchema.parse(process.env);
   } catch (error) {
-    console.error('❌ Invalid environment variables:', error);
+    if (error instanceof z.ZodError) {
+      console.error('❌ Invalid environment variables:');
+      error.errors.forEach(err => {
+        console.error(`   - ${err.path.join('.')}: ${err.message}`);
+      });
+    }
     throw new Error('Invalid environment variables');
   }
 };

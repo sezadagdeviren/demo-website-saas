@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { prisma } from '../lib/prisma';
-import { auth } from '../middleware/auth';
+import { prisma } from '@demo-saas/database';
+import { authenticate as auth } from '../middleware/authMiddleware';
 
 const router = Router();
 
@@ -30,11 +30,7 @@ router.get('/', async (req, res) => {
         description: true,
         type: true,
         thumbnailUrl: true,
-        previewUrl: true,
-        features: true,
         isActive: true,
-        isPremium: true,
-        metadata: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -72,12 +68,7 @@ router.get('/:id', async (req, res) => {
         description: true,
         type: true,
         thumbnailUrl: true,
-        previewUrl: true,
-        githubRepoUrl: true,
-        features: true,
         isActive: true,
-        isPremium: true,
-        metadata: true,
         createdAt: true,
         updatedAt: true,
       },

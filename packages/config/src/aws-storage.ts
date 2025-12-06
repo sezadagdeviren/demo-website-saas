@@ -1,5 +1,5 @@
-import { 
-  S3Client, 
+import {
+  S3Client,
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
@@ -21,9 +21,17 @@ export class S3Storage {
   private client: S3Client;
   private bucket: string;
 
-  constructor(client: S3Client = s3Client, bucket: string = S3_BUCKET) {
-    this.client = client;
-    this.bucket = bucket;
+  constructor(client?: S3Client, bucket?: string) {
+    if (!client || !bucket) {
+      if (!s3Client || !S3_BUCKET) {
+        throw new Error('AWS S3 credentials not configured');
+      }
+      this.client = s3Client;
+      this.bucket = S3_BUCKET;
+    } else {
+      this.client = client;
+      this.bucket = bucket;
+    }
   }
 
   /**
@@ -53,7 +61,7 @@ export class S3Storage {
       });
 
       await this.client.send(command);
-      
+
       // Dosya URL'sini döndür
       return `https://${this.bucket}.s3.amazonaws.com/${key}`;
     } catch (error) {
@@ -79,13 +87,13 @@ export class S3Storage {
     try {
       // Dosya içeriğini oku
       const fileBuffer = fs.readFileSync(filePath);
-      
+
       // Dosya anahtarı belirtilmemişse dosya adını kullan
       const fileKey = key || path.basename(filePath);
-      
+
       // İçerik türü belirtilmemişse dosya uzantısına göre tahmin et
       const fileContentType = contentType || this.getMimeType(filePath);
-      
+
       // Dosyayı yükle
       return this.uploadFile(fileBuffer, fileKey, fileContentType, metadata);
     } catch (error) {
@@ -107,13 +115,13 @@ export class S3Storage {
       });
 
       const response = await this.client.send(command);
-      
+
       // Yanıt gövdesini Buffer'a dönüştür
       const chunks: Uint8Array[] = [];
       for await (const chunk of response.Body as any) {
         chunks.push(chunk);
       }
-      
+
       return Buffer.concat(chunks);
     } catch (error) {
       console.error(`❌ Dosya indirilirken hata oluştu (${key}):`, error);
@@ -130,16 +138,16 @@ export class S3Storage {
     try {
       // Dosyayı indir
       const fileBuffer = await this.downloadFile(key);
-      
+
       // Klasör yoksa oluştur
       const dir = path.dirname(localPath);
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      
+
       // Dosyayı yerel olarak kaydet
       fs.writeFileSync(localPath, fileBuffer);
-      
+
       console.log(`✅ Dosya başarıyla indirildi: ${localPath}`);
     } catch (error) {
       console.error(`❌ Dosya yerel olarak kaydedilirken hata oluştu (${key} -> ${localPath}):`, error);
@@ -221,7 +229,7 @@ export class S3Storage {
       });
 
       const response = await this.client.send(command);
-      
+
       // Dosya anahtarlarını döndür
       return (response.Contents || []).map(item => item.Key || '').filter(Boolean);
     } catch (error) {
@@ -261,14 +269,14 @@ export class S3Storage {
     const randomString = crypto.randomBytes(8).toString('hex');
     const extension = path.extname(originalFilename);
     const filename = path.basename(originalFilename, extension);
-    
+
     // Dosya adını normalize et (boşlukları ve özel karakterleri kaldır)
     const normalizedFilename = filename
       .toLowerCase()
       .replace(/[^a-z0-9]/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '');
-    
+
     // Benzersiz dosya anahtarı oluştur
     return `${prefix}${normalizedFilename}-${timestamp}-${randomString}${extension}`;
   }
@@ -291,7 +299,7 @@ export class S3Storage {
    */
   private getMimeType(filename: string): string {
     const extension = path.extname(filename).toLowerCase();
-    
+
     const mimeTypes: Record<string, string> = {
       '.jpg': 'image/jpeg',
       '.jpeg': 'image/jpeg',
@@ -320,7 +328,7 @@ export class S3Storage {
       '.mov': 'video/quicktime',
       '.wav': 'audio/wav',
     };
-    
+
     return mimeTypes[extension] || 'application/octet-stream';
   }
 }

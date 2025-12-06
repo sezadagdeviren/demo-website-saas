@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Eye, Star } from 'lucide-react';
 import { TemplatesGridSkeleton } from '@/components/ui/skeleton';
+import { useTemplates } from '@/hooks/useTemplates';
+import { TemplateDetailModal } from '@/components/templates/TemplateDetailModal';
 
 const categories = ['Tümü', 'E-ticaret', 'Landing', 'Portfolio', 'Blog'];
 
@@ -14,7 +16,7 @@ export default function TemplatesPage() {
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
+
   const { templates, loading, error } = useTemplates(selectedCategory === 'Tümü' ? undefined : selectedCategory);
 
   const handleTemplateClick = (template: any) => {
@@ -102,15 +104,6 @@ export default function TemplatesPage() {
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="text-white text-6xl opacity-50">🎨</div>
                 </div>
-                <Badge className="absolute top-4 left-4">
-                  {template.isPremium ? 'Premium' : 'Ücretsiz'}
-                </Badge>
-                {template.isPremium && (
-                  <Badge className="absolute top-4 right-4 bg-yellow-500 hover:bg-yellow-600">
-                    <Star className="h-3 w-3 mr-1" />
-                    Popüler
-                  </Badge>
-                )}
               </div>
 
               <CardHeader>
@@ -123,21 +116,15 @@ export default function TemplatesPage() {
 
               <CardContent>
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-gray-700">Özellikler:</p>
-                  <ul className="grid grid-cols-2 gap-2">
-                    {template.features.slice(0, 4).map((feature) => (
-                      <li key={feature} className="flex items-center text-sm text-gray-600">
-                        <span className="mr-2">✓</span>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="text-sm text-gray-600">
+                    {template.description}
+                  </p>
                 </div>
               </CardContent>
 
               <CardFooter className="flex gap-2">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="flex-1"
                   onClick={() => handleTemplateClick(template)}
                 >

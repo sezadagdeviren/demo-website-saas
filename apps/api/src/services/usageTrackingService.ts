@@ -25,39 +25,39 @@ export class UsageTrackingService {
    */
   async trackApiCall(organizationId: string, endpoint: string, responseTime: number) {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const key = `${this.USAGE_PREFIX}${organizationId}:api_calls`;
       const today = new Date().toISOString().split('T')[0];
       const hour = new Date().getHours();
-      
+
       // Increment daily API calls
       await this.redis.hincrby(`${key}:${today}`, 'total', 1);
-      
+
       // Increment hourly API calls
       await this.redis.hincrby(`${key}:${today}:${hour}`, 'total', 1);
-      
+
       // Track response time
       await this.redis.lpush(`${key}:${today}:response_times`, responseTime);
-      
+
       // Keep only last 1000 response times
       await this.redis.ltrim(`${key}:${today}:response_times`, 0, 999);
-      
+
       // Track by endpoint
       await this.redis.hincrby(`${key}:${today}:endpoints`, endpoint, 1);
-      
+
       // Set TTL
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
       await this.redis.expire(`${key}:${today}:${hour}`, this.METRICS_TTL);
       await this.redis.expire(`${key}:${today}:response_times`, this.METRICS_TTL);
       await this.redis.expire(`${key}:${today}:endpoints`, this.METRICS_TTL);
-      
+
       // Update database quota
       await this.updateQuotaUsage(organizationId, QuotaType.API_CALLS, 1);
-      
+
       log.debug(`API call tracked for ${endpoint}`, { responseTime });
     } catch (error) {
-      log.error('Error tracking API call:', error);
+      log.error('Error tracking API call:', error as any);
       // Don't throw error as this is not critical
     }
   }
@@ -67,26 +67,26 @@ export class UsageTrackingService {
    */
   async trackStorageUsage(organizationId: string, bytes: number, operation: 'add' | 'remove') {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const key = `${this.USAGE_PREFIX}${organizationId}:storage`;
       const today = new Date().toISOString().split('T')[0];
-      
+
       if (operation === 'add') {
         await this.redis.hincrby(`${key}:${today}`, 'bytes', bytes);
       } else {
         await this.redis.hincrby(`${key}:${today}`, 'bytes', -bytes);
       }
-      
+
       // Set TTL
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
-      
+
       // Update database quota
       await this.updateQuotaUsage(organizationId, QuotaType.STORAGE, operation === 'add' ? bytes : -bytes);
-      
+
       log.debug(`Storage usage tracked: ${operation} ${bytes} bytes`);
     } catch (error) {
-      log.error('Error tracking storage usage:', error);
+      log.error('Error tracking storage usage:', error as any);
     }
   }
 
@@ -95,22 +95,22 @@ export class UsageTrackingService {
    */
   async trackBandwidthUsage(organizationId: string, bytes: number) {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const key = `${this.USAGE_PREFIX}${organizationId}:bandwidth`;
       const today = new Date().toISOString().split('T')[0];
-      
+
       await this.redis.hincrby(`${key}:${today}`, 'bytes', bytes);
-      
+
       // Set TTL
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
-      
+
       // Update database quota
       await this.updateQuotaUsage(organizationId, QuotaType.BANDWIDTH, bytes);
-      
+
       log.debug(`Bandwidth usage tracked: ${bytes} bytes`);
     } catch (error) {
-      log.error('Error tracking bandwidth usage:', error);
+      log.error('Error tracking bandwidth usage:', error as any);
     }
   }
 
@@ -119,23 +119,23 @@ export class UsageTrackingService {
    */
   async trackTransactionUsage(organizationId: string, transactionType: string) {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const key = `${this.USAGE_PREFIX}${organizationId}:transactions`;
       const today = new Date().toISOString().split('T')[0];
-      
+
       await this.redis.hincrby(`${key}:${today}`, 'total', 1);
       await this.redis.hincrby(`${key}:${today}:types`, transactionType, 1);
-      
+
       // Set TTL
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
-      
+
       // Update database quota
       await this.updateQuotaUsage(organizationId, QuotaType.TRANSACTIONS, 1);
-      
+
       log.debug(`Transaction usage tracked: ${transactionType}`);
     } catch (error) {
-      log.error('Error tracking transaction usage:', error);
+      log.error('Error tracking transaction usage:', error as any);
     }
   }
 
@@ -165,7 +165,7 @@ export class UsageTrackingService {
    */
   async getCurrentUsage(organizationId: string) {
     const log = tenantLogger(organizationId);
-    
+
     try {
       // Get usage from database
       const quotas = await prisma.usageQuota.findMany({
@@ -176,7 +176,7 @@ export class UsageTrackingService {
         acc[quota.quotaType] = {
           limit: quota.limit,
           used: quota.used,
-          percentage: quota.limit > 0 ? Math.round((quota.used / quota.limit) * 100) : 0,
+          percentage: Number(quota.limit) > 0 ? Math.round((Number(quota.used) / Number(quota.limit)) * 100) : 0,
         };
         return acc;
       }, {} as Record<string, any>);
@@ -218,7 +218,7 @@ export class UsageTrackingService {
         },
       };
     } catch (error) {
-      log.error('Error getting current usage:', error);
+      log.error('Error getting current usage:', error as any);
       throw new AppError('Failed to get usage data', 500);
     }
   }
@@ -230,11 +230,11 @@ export class UsageTrackingService {
     try {
       const key = `${this.USAGE_PREFIX}${organizationId}:api_calls:${date}:response_times`;
       const responseTimes = await this.redis.lrange(key, 0, -1);
-      
+
       if (responseTimes.length === 0) {
         return 0;
       }
-      
+
       const total = responseTimes.reduce((sum, time) => sum + parseFloat(time), 0);
       return Math.round(total / responseTimes.length);
     } catch (error) {
@@ -279,8 +279,8 @@ export class UsageTrackingService {
       const warnings = [];
 
       for (const quota of quotas) {
-        const percentage = quota.limit > 0 ? (quota.used / quota.limit) * 100 : 0;
-        
+        const percentage = Number(quota.limit) > 0 ? (Number(quota.used) / Number(quota.limit)) * 100 : 0;
+
         if (percentage >= 100) {
           warnings.push({
             type: quota.quotaType,
@@ -323,7 +323,7 @@ export class UsageTrackingService {
    */
   async resetQuotaUsage(organizationId: string, quotaType?: QuotaType) {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const whereClause: any = { organizationId };
       if (quotaType) {
@@ -337,7 +337,7 @@ export class UsageTrackingService {
 
       log.info(`Quota usage reset for ${quotaType || 'all quotas'}`);
     } catch (error) {
-      log.error('Error resetting quota usage:', error);
+      log.error('Error resetting quota usage:', error as any);
       throw new AppError('Failed to reset quota usage', 500);
     }
   }
@@ -347,9 +347,14 @@ export class UsageTrackingService {
    */
   async getUsageStats(organizationId: string, startDate: Date, endDate: Date) {
     const log = tenantLogger(organizationId);
-    
+
     try {
-      const stats = {
+      const stats: {
+        apiCalls: { date: string; total: number }[];
+        storage: { date: string; bytes: number; formatted: string }[];
+        bandwidth: { date: string; bytes: number; formatted: string }[];
+        transactions: { date: string; total: number }[];
+      } = {
         apiCalls: [],
         storage: [],
         bandwidth: [],
@@ -357,10 +362,10 @@ export class UsageTrackingService {
       };
 
       const currentDate = new Date(startDate);
-      
+
       while (currentDate <= endDate) {
         const dateStr = currentDate.toISOString().split('T')[0];
-        
+
         const [apiData, storageData, bandwidthData, transactionData] = await Promise.all([
           this.redis.hgetall(`${this.USAGE_PREFIX}${organizationId}:api_calls:${dateStr}`),
           this.redis.hgetall(`${this.USAGE_PREFIX}${organizationId}:storage:${dateStr}`),
@@ -395,7 +400,7 @@ export class UsageTrackingService {
 
       return stats;
     } catch (error) {
-      log.error('Error getting usage stats:', error);
+      log.error('Error getting usage stats:', error as any);
       throw new AppError('Failed to get usage statistics', 500);
     }
   }
@@ -405,11 +410,11 @@ export class UsageTrackingService {
    */
   private formatBytes(bytes: number): string {
     if (bytes === 0) return '0 Bytes';
-    
+
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    
+
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 

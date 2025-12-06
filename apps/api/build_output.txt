@@ -1,0 +1,107 @@
+
+> @demo-saas/api@0.1.0 build /Users/seza/Desktop/demo-website-saas/apps/api
+> tsc
+
+src/controllers/fileController.ts(41,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+src/controllers/fileController.ts(131,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+src/controllers/fileController.ts(152,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+src/controllers/paytrController.ts(127,41): error TS2339: Property 'get' does not exist on type 'Promise<RedisClient>'.
+src/controllers/paytrController.ts(194,23): error TS2339: Property 'set' does not exist on type 'Promise<RedisClient>'.
+src/routes/fileRoutes.ts(11,10): error TS2305: Module '"../middleware/authMiddleware"' has no exported member 'requireAuth'.
+src/routes/fileRoutes.ts(12,10): error TS2305: Module '"../middleware/tenantMiddleware"' has no exported member 'validateTenantAccess'.
+src/routes/templates.ts(2,24): error TS2307: Cannot find module '../lib/prisma' or its corresponding type declarations.
+src/routes/templates.ts(3,22): error TS2307: Cannot find module '../middleware/auth' or its corresponding type declarations.
+src/scripts/configure-s3-production-security.ts(1,10): error TS2305: Module '"@demo-saas/config"' has no exported member 's3ProductionSecurity'.
+src/services/auditLoggingService.ts(46,47): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/auditLoggingService.ts(315,46): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/auditLoggingService.ts(384,47): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/auditLoggingService.ts(435,51): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/auditLoggingService.ts(481,54): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/authService.ts(125,23): error TS2769: No overload matches this call.
+  Overload 1 of 5, '(payload: string | object | Buffer<ArrayBufferLike>, secretOrPrivateKey: null, options?: (SignOptions & { algorithm: "none"; }) | undefined): string', gave the following error.
+    Argument of type 'string' is not assignable to parameter of type 'null'.
+  Overload 2 of 5, '(payload: string | object | Buffer<ArrayBufferLike>, secretOrPrivateKey: Buffer<ArrayBufferLike> | Secret | JsonWebKeyInput | PrivateKeyInput, options?: SignOptions | undefined): string', gave the following error.
+    Type 'string' is not assignable to type 'number | StringValue | undefined'.
+  Overload 3 of 5, '(payload: string | object | Buffer<ArrayBufferLike>, secretOrPrivateKey: Buffer<ArrayBufferLike> | Secret | JsonWebKeyInput | PrivateKeyInput, callback: SignCallback): void', gave the following error.
+    Object literal may only specify known properties, and 'expiresIn' does not exist in type 'SignCallback'.
+src/services/backupService.ts(88,43): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/backupService.ts(152,49): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/backupService.ts(181,36): error TS2339: Property 'backupId' does not exist on type 'string | number | boolean | JsonObject | JsonArray'.
+  Property 'backupId' does not exist on type 'string'.
+src/services/backupService.ts(183,32): error TS2339: Property 'size' does not exist on type 'string | number | boolean | JsonObject | JsonArray'.
+  Property 'size' does not exist on type 'string'.
+src/services/backupService.ts(184,39): error TS2339: Property 'environment' does not exist on type 'string | number | boolean | JsonObject | JsonArray'.
+  Property 'environment' does not exist on type 'string'.
+src/services/backupService.ts(185,34): error TS2339: Property 'status' does not exist on type 'string | number | boolean | JsonObject | JsonArray'.
+  Property 'status' does not exist on type 'string'.
+src/services/backupService.ts(192,43): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/backupService.ts(227,68): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/backupService.ts(236,51): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/featureFlagService.ts(56,64): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/featureFlagService.ts(104,59): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/featureFlagService.ts(151,60): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/featureFlagService.ts(188,49): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/featureFlagService.ts(241,49): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/featureFlagService.ts(307,70): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/fileService.ts(87,39): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(152,34): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(172,40): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(187,28): error TS7006: Parameter 'dir' implicitly has an 'any' type.
+src/services/fileService.ts(215,23): error TS7006: Parameter 'file' implicitly has an 'any' type.
+src/services/fileService.ts(243,33): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(270,20): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(311,40): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(339,38): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/fileService.ts(389,33): error TS2339: Property 'asset' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/services/monitoringService.ts(58,54): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/monitoringService.ts(94,51): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/monitoringService.ts(136,47): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/monitoringService.ts(323,42): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/monitoringService.ts(441,54): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/paymentService.ts(7,27): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/services/paytrService.ts(19,27): error TS2339: Property 'PAYTR_MERCHANT_ID' does not exist on type '{ NODE_ENV: "development" | "test" | "production"; PORT: number; API_URL: string; APP_URL: string; DATABASE_URL: string; MONGODB_URI: string; REDIS_URL: string; JWT_SECRET: string; JWT_EXPIRATION: string; ... 23 more ...; EMAIL_FROM?: string | undefined; }'.
+src/services/paytrService.ts(20,28): error TS2339: Property 'PAYTR_MERCHANT_KEY' does not exist on type '{ NODE_ENV: "development" | "test" | "production"; PORT: number; API_URL: string; APP_URL: string; DATABASE_URL: string; MONGODB_URI: string; REDIS_URL: string; JWT_SECRET: string; JWT_EXPIRATION: string; ... 23 more ...; EMAIL_FROM?: string | undefined; }'.
+src/services/paytrService.ts(21,29): error TS2339: Property 'PAYTR_MERCHANT_SALT' does not exist on type '{ NODE_ENV: "development" | "test" | "production"; PORT: number; API_URL: string; APP_URL: string; DATABASE_URL: string; MONGODB_URI: string; REDIS_URL: string; JWT_SECRET: string; JWT_EXPIRATION: string; ... 23 more ...; EMAIL_FROM?: string | undefined; }'.
+src/services/provisioningService.ts(67,64): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(100,56): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(217,46): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(262,50): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(288,48): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(346,46): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(516,18): error TS2322: Type 'string' is not assignable to type 'EnumTemplateTypeFilter<"Template"> | TemplateType | undefined'.
+src/services/provisioningService.ts(552,57): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/provisioningService.ts(584,59): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/tenantSchemaService.ts(39,64): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/tenantSchemaService.ts(57,64): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/tenantSchemaService.ts(467,49): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(60,45): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(89,50): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(113,52): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(138,54): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(221,49): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(340,49): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/usageTrackingService.ts(371,29): error TS2345: Argument of type '{ date: string; total: number; }' is not assignable to parameter of type 'never'.
+src/services/usageTrackingService.ts(376,28): error TS2345: Argument of type '{ date: string; bytes: number; formatted: string; }' is not assignable to parameter of type 'never'.
+src/services/usageTrackingService.ts(382,30): error TS2345: Argument of type '{ date: string; bytes: number; formatted: string; }' is not assignable to parameter of type 'never'.
+src/services/usageTrackingService.ts(388,33): error TS2345: Argument of type '{ date: string; total: number; }' is not assignable to parameter of type 'never'.
+src/services/usageTrackingService.ts(398,47): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'Record<string, any> | undefined'.
+src/services/webhookIdempotencyService.ts(156,44): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '"usage"' is not assignable to parameter of type '"STATS"'.
+src/services/webhookService.ts(21,29): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/services/webhookService.ts(469,11): error TS2322: Type '{ total: number; subscriptionId: string | Stripe.Subscription; }' is not assignable to type 'InputJsonValue | NullableJsonNullValueInput | undefined'.
+  Types of property 'subscriptionId' are incompatible.
+    Type 'string | Subscription' is not assignable to type 'InputJsonValue | null | undefined'.
+      Type 'Subscription' is not assignable to type 'InputJsonValue | null | undefined'.
+        Type 'Subscription' is not assignable to type 'InputJsonObject'.
+          Index signature for type 'string' is missing in type 'Subscription'.
+src/services/webhookService.ts(538,11): error TS2322: Type '{ total: number; subscriptionId: string | Stripe.Subscription; }' is not assignable to type 'InputJsonValue | NullableJsonNullValueInput | undefined'.
+  Types of property 'subscriptionId' are incompatible.
+    Type 'string | Subscription' is not assignable to type 'InputJsonValue | null | undefined'.
+      Type 'Subscription' is not assignable to type 'InputJsonValue | null | undefined'.
+        Type 'Subscription' is not assignable to type 'InputJsonObject'.
+          Index signature for type 'string' is missing in type 'Subscription'.
+src/tests/runWebhookTests.ts(1,20): error TS2307: Cannot find module 'dotenv' or its corresponding type declarations.
+ ELIFECYCLE  Command failed with exit code 2.

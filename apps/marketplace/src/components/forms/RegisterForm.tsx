@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import Link from 'next/link';
+import { api } from '@/lib/api-client';
 
 const registerSchema = z.object({
   name: z
@@ -56,26 +57,15 @@ export function RegisterForm() {
     try {
       setIsLoading(true);
       setError(null);
-      
-      // API call to register
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          password: data.password,
-        }),
-      });
 
-      if (response.ok) {
+      // API call to register
+      const response = await api.auth.register(data.name, data.email, data.password);
+
+      if (response.data.status === 'success') {
         // Auto login after successful registration
         await login(data.email, data.password);
       } else {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Kayıt olurken bir hata oluştu');
+        throw new Error(response.data.message || 'Kayıt olurken bir hata oluştu');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kayıt olurken bir hata oluştu');
