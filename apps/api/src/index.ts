@@ -16,7 +16,18 @@ const app = express();
 // Middleware
 app.use(helmet());
 app.use(cors({
-  origin: env.APP_URL,
+  origin: [
+    'http://localhost:3000',
+    'http://localhost:3001',
+    'http://demosaas.local',
+    'http://admin.demosaas.local',
+    'http://api.demosaas.local',
+    'http://my-portfolio.demosaas.local',
+    'http://my-blog.demosaas.local',
+    'http://my-store.demosaas.local',
+    'http://my-landing.demosaas.local',
+    env.APP_URL,
+  ].filter(Boolean),
   credentials: true,
 }));
 app.use(compression());
@@ -38,10 +49,10 @@ async function startServer() {
   try {
     // Initialize databases
     await initDatabases();
-    
+
     // Initialize job queues
     await initializeQueues();
-    
+
     app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);
     });

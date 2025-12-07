@@ -5,24 +5,16 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { Eye, Star } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { TemplatesGridSkeleton } from '@/components/ui/skeleton';
 import { useTemplates } from '@/hooks/useTemplates';
-import { TemplateDetailModal } from '@/components/templates/TemplateDetailModal';
 
 const categories = ['Tümü', 'E-ticaret', 'Landing', 'Portfolio', 'Blog'];
 
 export default function TemplatesPage() {
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
-  const [selectedTemplate, setSelectedTemplate] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { templates, loading, error } = useTemplates(selectedCategory === 'Tümü' ? undefined : selectedCategory);
-
-  const handleTemplateClick = (template: any) => {
-    setSelectedTemplate(template);
-    setIsModalOpen(true);
-  };
 
   if (loading) {
     return (
@@ -123,14 +115,12 @@ export default function TemplatesPage() {
               </CardContent>
 
               <CardFooter className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => handleTemplateClick(template)}
-                >
-                  <Eye className="h-4 w-4 mr-2" />
-                  Detaylar
-                </Button>
+                <Link href={`/templates/${template.id}`} className="flex-1">
+                  <Button variant="outline" className="w-full">
+                    <Eye className="h-4 w-4 mr-2" />
+                    Detaylar
+                  </Button>
+                </Link>
                 <Link href="/register" className="flex-1">
                   <Button className="w-full">Kullan</Button>
                 </Link>
@@ -154,13 +144,6 @@ export default function TemplatesPage() {
           </div>
         </div>
       </div>
-
-      {/* Template Detail Modal */}
-      <TemplateDetailModal
-        template={selectedTemplate}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
     </div>
   );
 }
