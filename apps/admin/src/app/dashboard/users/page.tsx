@@ -37,6 +37,9 @@ export default function UsersPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [showEditModal, setShowEditModal] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
 
     useEffect(() => {
         const adminAuth = sessionStorage.getItem('adminAuth');
@@ -46,12 +49,17 @@ export default function UsersPage() {
         }
 
         fetchUsers(currentPage);
-    }, [currentPage, router]);
+    }, [currentPage, searchTerm, roleFilter, statusFilter, router]);
 
     const fetchUsers = async (page: number) => {
         try {
             setLoading(true);
-            const response = await adminApi.getUsers(page, 10);
+            const filters: any = {};
+            if (searchTerm) filters.search = searchTerm;
+            if (roleFilter) filters.role = roleFilter;
+            if (statusFilter) filters.status = statusFilter;
+
+            const response = await adminApi.getUsers(page, 10, filters);
 
             if (response.data.status === 'success') {
                 setUsers(response.data.data.users);
@@ -166,6 +174,44 @@ export default function UsersPage() {
                 </div>
             </div>
 
+            {/* Search and Filters */}
+            <div className="bg-white rounded-lg border border-gray-200 p-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <Input
+                            placeholder="Search by name or email..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full"
+                        />
+                    </div>
+                    <div>
+                        <select
+                            value={roleFilter}
+                            onChange={(e) => setRoleFilter(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                        >
+                            <option value="">All Roles</option>
+                            <option value="SUPER_ADMIN">Super Admin</option>
+                            <option value="ADMIN">Admin</option>
+                            <option value="USER">User</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                        >
+                            <option value="">All Statuses</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="SUSPENDED">Suspended</option>
+                            <option value="BANNED">Banned</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
             {/* Users Table */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">
@@ -205,8 +251,8 @@ export default function UsersPage() {
                                                 </div>
                                                 {user.role && (
                                                     <span className={`text-xs px-2 py-0.5 rounded ${user.role === 'SUPER_ADMIN' ? 'bg-red-100 text-red-700' :
-                                                            user.role === 'ADMIN' ? 'bg-blue-100 text-blue-700' :
-                                                                'bg-gray-100 text-gray-700'
+                                                        user.role === 'ADMIN' ? 'bg-blue-100 text-blue-700' :
+                                                            'bg-gray-100 text-gray-700'
                                                         }`}>
                                                         {user.role}
                                                     </span>
@@ -224,9 +270,9 @@ export default function UsersPage() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className={`px-2 py-1 text-xs rounded-full font-medium ${user.status === 'ACTIVE' ? 'bg-green-100 text-green-700' :
-                                                user.status === 'SUSPENDED' ? 'bg-yellow-100 text-yellow-700' :
-                                                    user.status === 'BANNED' ? 'bg-red-100 text-red-700' :
-                                                        'bg-gray-100 text-gray-700'
+                                            user.status === 'SUSPENDED' ? 'bg-yellow-100 text-yellow-700' :
+                                                user.status === 'BANNED' ? 'bg-red-100 text-red-700' :
+                                                    'bg-gray-100 text-gray-700'
                                             }`}>
                                             {user.status || 'ACTIVE'}
                                         </span>

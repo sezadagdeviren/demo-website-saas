@@ -2,23 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Users,
-  Globe,
-  Package,
-  DollarSign,
-  TrendingUp,
-  Activity
-} from 'lucide-react';
 import { adminApi } from '@/lib/api-client';
+import { Users, Globe, Building, DollarSign, TrendingUp, Activity } from 'lucide-react';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 interface Stats {
   totalUsers: number;
   totalSites: number;
   activeSites: number;
-  demoSites: number;
   totalOrganizations: number;
-  activeTemplates: number;
   revenue: number;
   growth: {
     users: number;
@@ -27,10 +19,9 @@ interface Stats {
   };
 }
 
-interface ActivityItem {
+interface Activity {
   id: string;
   action: string;
-  siteName: string;
   user: string;
   timestamp: string;
 }
@@ -39,7 +30,7 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
 
   useEffect(() => {
     const adminAuth = sessionStorage.getItem('adminAuth');
@@ -53,6 +44,7 @@ export default function AdminDashboard() {
 
   const fetchData = async () => {
     try {
+      setLoading(true);
       const [statsRes, activityRes] = await Promise.all([
         adminApi.getStats(),
         adminApi.getActivity(),
@@ -63,7 +55,7 @@ export default function AdminDashboard() {
       }
 
       if (activityRes.data.status === 'success') {
-        setActivity(activityRes.data.data);
+        setActivities(activityRes.data.data);
       }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
@@ -72,7 +64,35 @@ export default function AdminDashboard() {
     }
   };
 
-  if (loading || !stats) {
+  // Mock chart data (replace with real API data later)
+  const userGrowthData = [
+    { name: 'Jan', users: 40 },
+    { name: 'Feb', users: 65 },
+    { name: 'Mar', users: 85 },
+    { name: 'Apr', users: 120 },
+    { name: 'May', users: 145 },
+    { name: 'Jun', users: stats?.totalUsers || 180 },
+  ];
+
+  const siteGrowthData = [
+    { name: 'Jan', sites: 12 },
+    { name: 'Feb', sites: 25 },
+    { name: 'Mar', sites: 38 },
+    { name: 'Apr', sites: 52 },
+    { name: 'May', sites: 68 },
+    { name: 'Jun', sites: stats?.totalSites || 85 },
+  ];
+
+  const revenueData = [
+    { name: 'Jan', revenue: 2400 },
+    { name: 'Feb', revenue: 3800 },
+    { name: 'Mar', revenue: 5200 },
+    { name: 'Apr', revenue: 7100 },
+    { name: 'May', revenue: 9500 },
+    { name: 'Jun', revenue: stats?.revenue || 12450 },
+  ];
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
@@ -80,90 +100,134 @@ export default function AdminDashboard() {
     );
   }
 
-  const statCards = [
-    {
-      name: 'Total Users',
-      value: stats.totalUsers,
-      change: `+${stats.growth.users}%`,
-      icon: Users,
-      color: 'bg-blue-500',
-    },
-    {
-      name: 'Active Sites',
-      value: stats.activeSites,
-      change: `+${stats.growth.sites}%`,
-      icon: Globe,
-      color: 'bg-green-500',
-    },
-    {
-      name: 'Templates',
-      value: stats.activeTemplates,
-      change: '0%',
-      icon: Package,
-      color: 'bg-purple-500',
-    },
-    {
-      name: 'Revenue',
-      value: `$${stats.revenue.toLocaleString()}`,
-      change: `+${stats.growth.revenue}%`,
-      icon: DollarSign,
-      color: 'bg-yellow-500',
-    },
-  ];
+  if (!stats) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-gray-500">Failed to load dashboard data</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Platform Overview</h1>
+        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
         <p className="mt-2 text-gray-600">
-          Welcome back, Super Admin! Here's what's happening with your platform.
+          Welcome to your Super Admin dashboard
         </p>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat) => (
-          <div
-            key={stat.name}
-            className="bg-white rounded-xl shadow-sm p-6 border border-gray-200 hover:shadow-md transition-shadow"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className={`${stat.color} p-3 rounded-lg`}>
-                <stat.icon className="h-6 w-6 text-white" />
-              </div>
-              <div className="flex items-center gap-1 text-sm">
-                <TrendingUp className="h-4 w-4 text-green-500" />
-                <span className="text-green-600 font-medium">{stat.change}</span>
-              </div>
-            </div>
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">{stat.name}</p>
-              <p className="mt-1 text-3xl font-bold text-gray-900">{stat.value}</p>
+              <p className="text-sm font-medium text-gray-500">Total Users</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">{stats.totalUsers}</p>
+              <p className="mt-1 text-sm text-green-600 flex items-center gap-1">
+                <TrendingUp className="h-4 w-4" />
+                +{stats.growth.users}% this month
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+              <Users className="h-6 w-6 text-blue-600" />
             </div>
           </div>
-        ))}
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Sites</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">{stats.totalSites}</p>
+              <p className="mt-1 text-sm text-green-600 flex items-center gap-1">
+                <TrendingUp className="h-4 w-4" />
+                +{stats.growth.sites}% this month
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+              <Globe className="h-6 w-6 text-purple-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Organizations</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">{stats.totalOrganizations}</p>
+              <p className="mt-1 text-sm text-gray-500">Active accounts</p>
+            </div>
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <Building className="h-6 w-6 text-green-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Revenue</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">${stats.revenue.toLocaleString()}</p>
+              <p className="mt-1 text-sm text-green-600 flex items-center gap-1">
+                <TrendingUp className="h-4 w-4" />
+                +{stats.growth.revenue}% this month
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+              <DollarSign className="h-6 w-6 text-yellow-600" />
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Platform Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white rounded-xl p-6 border border-gray-200">
-          <p className="text-sm font-medium text-gray-600">Total Sites</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{stats.totalSites}</p>
-          <p className="mt-1 text-sm text-gray-500">{stats.demoSites} demo</p>
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">User Growth</h2>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={userGrowthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="name" stroke="#888888" />
+              <YAxis stroke="#888888" />
+              <Tooltip cursor={{ fill: 'transparent' }} />
+              <Legend />
+              <Line type="monotone" dataKey="users" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
-        <div className="bg-white rounded-xl p-6 border border-gray-200">
-          <p className="text-sm font-medium text-gray-600">Organizations</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{stats.totalOrganizations}</p>
-          <p className="mt-1 text-sm text-gray-500">Active</p>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Site Growth</h2>
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={siteGrowthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="name" stroke="#888888" />
+              <YAxis stroke="#888888" />
+              <Tooltip cursor={{ fill: 'transparent' }} />
+              <Legend />
+              <Bar dataKey="sites" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
-        <div className="bg-white rounded-xl p-6 border border-gray-200">
-          <p className="text-sm font-medium text-gray-600">Demo Sites</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{stats.demoSites}</p>
-          <p className="mt-1 text-sm text-gray-500">Free tier</p>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Revenue Growth</h2>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={revenueData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis dataKey="name" stroke="#888888" />
+              <YAxis stroke="#888888" tickFormatter={(value) => `$${value} `} />
+              <Tooltip cursor={{ fill: 'transparent' }} formatter={(value: number) => `$${value.toLocaleString()} `} />
+              <Legend />
+              <Line type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Recent Activity */}
+      {/* Recent Activity & Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200">
           <div className="px-6 py-4 border-b border-gray-200">
@@ -174,8 +238,8 @@ export default function AdminDashboard() {
           </div>
           <div className="p-6">
             <div className="space-y-4">
-              {activity.length > 0 ? (
-                activity.slice(0, 5).map((item) => (
+              {activities.length > 0 ? (
+                activities.slice(0, 5).map((item: Activity) => (
                   <div
                     key={item.id}
                     className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors"

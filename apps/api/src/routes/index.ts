@@ -8,6 +8,7 @@ import fileRoutes from './fileRoutes';
 import templateRoutes from './templates';
 import dashboardRoutes from './dashboardRoutes';
 import siteRoutes from './siteRoutes';
+import siteCustomizationRoutes from './siteCustomizationRoutes';
 import adminRoutes from './adminRoutes';
 // Import other routes as they are created
 
@@ -32,6 +33,7 @@ export const setupRoutes = (app: Express) => {
   app.use(`${apiPrefix}/templates`, templateRoutes);
   app.use(`${apiPrefix}/dashboard`, dashboardRoutes);
   app.use(`${apiPrefix}/sites`, siteRoutes);
+  app.use(`${apiPrefix}/sites`, siteCustomizationRoutes); // Site customization
   app.use(`${apiPrefix}/admin`, adminRoutes);
 
   // 404 handler

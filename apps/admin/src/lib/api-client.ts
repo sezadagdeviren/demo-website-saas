@@ -31,8 +31,8 @@ export const adminApi = {
     getStats: () => apiClient.get('/admin/stats'),
 
     // Users
-    getUsers: (page = 1, limit = 10) =>
-        apiClient.get('/admin/users', { params: { page, limit } }),
+    getUsers: (page = 1, limit = 10, filters?: any) =>
+        apiClient.get('/admin/users', { params: { page, limit, ...filters } }),
 
     updateUser: (id: string, data: any) =>
         apiClient.put(`/admin/users/${id}`, data),
@@ -50,8 +50,8 @@ export const adminApi = {
         apiClient.post(`/admin/users/${id}/activate`),
 
     // Sites
-    getSites: (page = 1, limit = 10) =>
-        apiClient.get('/admin/sites', { params: { page, limit } }),
+    getSites: (page = 1, limit = 10, filters?: any) =>
+        apiClient.get('/admin/sites', { params: { page, limit, ...filters } }),
 
     updateSite: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}`, data),

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { compare } from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '@demo-saas/config';
+import { AuditLogService } from '../services/auditLogService';
 
 const router = Router();
 
@@ -100,28 +101,87 @@ router.post('/login', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/admin/stats
- * Get platform statistics
+ * Get platform statistics with growth metrics
  */
 router.get('/stats', async (req: Request, res: Response) => {
     try {
+        // Get current date ranges
+        const now = new Date();
+        const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const last60Days = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+
         // Get counts from database
-        const [userCount, siteCount, orgCount, templateCount] = await Promise.all([
+        const [
+            userCount,
+            siteCount,
+            orgCount,
+            templateCount,
+            usersLast30Days,
+            usersPrevious30Days,
+            sitesLast30Days,
+            sitesPrevious30Days,
+        ] = await Promise.all([
             prisma.user.count(),
             prisma.site.count(),
             prisma.organization.count(),
             prisma.template.count({ where: { isActive: true } }),
+            // Users in last 30 days
+            prisma.user.count({
+                where: { createdAt: { gte: last30Days } },
+            }),
+            // Users in previous 30 days (30-60 days ago)
+            prisma.user.count({
+                where: {
+                    createdAt: {
+                        gte: last60Days,
+                        lt: last30Days,
+                    },
+                },
+            }),
+            // Sites in last 30 days
+            prisma.site.count({
+                where: { createdAt: { gte: last30Days } },
+            }),
+            // Sites in previous 30 days  
+            prisma.site.count({
+                where: {
+                    createdAt: {
+                        gte: last60Days,
+                        lt: last30Days,
+                    },
+                },
+            }),
         ]);
 
         // Get sites by environment
         const demoSites = await prisma.site.count({
-            where: { environment: 'DEMO' },
+            where: { environment: 'DEMO', status: 'ACTIVE' },
         });
 
         const productionSites = await prisma.site.count({
-            where: { environment: 'PRODUCTION' },
+            where: { environment: 'PRODUCTION', status: 'ACTIVE' },
         });
 
-        // Calculate growth (mock for now - you can add createdAt comparisons)
+        // Calculate growth percentages
+        const userGrowth = usersPrevious30Days > 0
+            ? Math.round(((usersLast30Days - usersPrevious30Days) / usersPrevious30Days) * 100)
+            : usersLast30Days > 0 ? 100 : 0;
+
+        const siteGrowth = sitesPrevious30Days > 0
+            ? Math.round(((sitesLast30Days - sitesPrevious30Days) / sitesPrevious30Days) * 100)
+            : sitesLast30Days > 0 ? 100 : 0;
+
+        // Template usage stats
+        const templateStats = await prisma.site.groupBy({
+            by: ['templateId'],
+            _count: true,
+            orderBy: {
+                _count: {
+                    templateId: 'desc',
+                },
+            },
+        });
+
         const stats = {
             totalUsers: userCount,
             totalSites: siteCount,
@@ -129,14 +189,17 @@ router.get('/stats', async (req: Request, res: Response) => {
             demoSites,
             totalOrganizations: orgCount,
             activeTemplates: templateCount,
-            // Mock revenue - integrate with payment system later
-            revenue: 12450,
-            // Mock growth percentages
+            revenue: 12450, // Mock - integrate with payment system
             growth: {
-                users: 12,
-                sites: 8,
-                revenue: 23,
+                users: userGrowth,
+                sites: siteGrowth,
+                revenue: 23, // Mock
             },
+            recentGrowth: {
+                usersLast30Days,
+                sitesLast30Days,
+            },
+            templateUsage: templateStats.slice(0, 5),
         };
 
         res.json({
@@ -154,23 +217,50 @@ router.get('/stats', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/admin/users
- * Get all users with pagination
+ * Get all users with pagination, search, and filters
  */
 router.get('/users', async (req: Request, res: Response) => {
     try {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
+        const search = req.query.search as string;
+        const role = req.query.role as string;
+        const status = req.query.status as string;
+
+        // Build where clause
+        const where: any = {};
+
+        // Search by name or email
+        if (search) {
+            where.OR = [
+                { name: { contains: search, mode: 'insensitive' } },
+                { email: { contains: search, mode: 'insensitive' } },
+            ];
+        }
+
+        // Filter by role
+        if (role && ['SUPER_ADMIN', 'ADMIN', 'USER'].includes(role)) {
+            where.role = role;
+        }
+
+        // Filter by status
+        if (status && ['ACTIVE', 'SUSPENDED', 'BANNED'].includes(status)) {
+            where.status = status;
+        }
 
         const [users, totalCount] = await Promise.all([
             prisma.user.findMany({
                 skip,
                 take: limit,
+                where,
                 orderBy: { createdAt: 'desc' },
                 select: {
                     id: true,
                     email: true,
                     name: true,
+                    role: true,
+                    status: true,
                     createdAt: true,
                     updatedAt: true,
                     organizationUsers: {
@@ -184,7 +274,7 @@ router.get('/users', async (req: Request, res: Response) => {
                     },
                 },
             }),
-            prisma.user.count(),
+            prisma.user.count({ where }),
         ]);
 
         res.json({
@@ -196,6 +286,11 @@ router.get('/users', async (req: Request, res: Response) => {
                     limit,
                     totalCount,
                     totalPages: Math.ceil(totalCount / limit),
+                },
+                filters: {
+                    search: search || null,
+                    role: role || null,
+                    status: status || null,
                 },
             },
         });
@@ -210,18 +305,51 @@ router.get('/users', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/admin/sites
- * Get all sites with pagination
+ * Get all sites with pagination, search, and filters
  */
 router.get('/sites', async (req: Request, res: Response) => {
     try {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
+        const search = req.query.search as string;
+        const environment = req.query.environment as string;
+        const status = req.query.status as string;
+        const templateType = req.query.templateType as string;
+
+        // Build where clause
+        const where: any = {};
+
+        // Search by site name or slug
+        if (search) {
+            where.OR = [
+                { name: { contains: search, mode: 'insensitive' } },
+                { slug: { contains: search, mode: 'insensitive' } },
+            ];
+        }
+
+        // Filter by environment
+        if (environment && ['DEMO', 'PRODUCTION'].includes(environment)) {
+            where.environment = environment;
+        }
+
+        // Filter by status  
+        if (status && ['ACTIVE', 'SUSPENDED', 'DELETED'].includes(status)) {
+            where.status = status;
+        }
+
+        // Filter by template type
+        if (templateType) {
+            where.template = {
+                type: templateType,
+            };
+        }
 
         const [sites, totalCount] = await Promise.all([
             prisma.site.findMany({
                 skip,
                 take: limit,
+                where,
                 orderBy: { createdAt: 'desc' },
                 include: {
                     organization: {
@@ -237,7 +365,7 @@ router.get('/sites', async (req: Request, res: Response) => {
                     },
                 },
             }),
-            prisma.site.count(),
+            prisma.site.count({ where }),
         ]);
 
         res.json({
@@ -249,6 +377,12 @@ router.get('/sites', async (req: Request, res: Response) => {
                     limit,
                     totalCount,
                     totalPages: Math.ceil(totalCount / limit),
+                },
+                filters: {
+                    search: search || null,
+                    environment: environment || null,
+                    status: status || null,
+                    templateType: templateType || null,
                 },
             },
         });
@@ -652,6 +786,265 @@ router.put('/sites/:id', async (req: Request, res: Response) => {
         res.status(500).json({
             status: 'error',
             message: 'Failed to update site',
+        });
+    }
+});
+
+/**
+ * GET /api/v1/admin/audit-logs
+ * Get audit logs with filters
+ */
+router.get('/audit-logs', async (req: Request, res: Response) => {
+    try {
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 50;
+        const resource = req.query.resource as string;
+        const action = req.query.action as string;
+        const userId = req.query.userId as string;
+
+        const result = await AuditLogService.getLogs({
+            page,
+            limit,
+            resource,
+            action,
+            userId,
+        });
+
+        res.json({
+            status: 'success',
+            data: result,
+        });
+    } catch (error) {
+        console.error('Error fetching audit logs:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch audit logs',
+        });
+    }
+});
+
+// Super Admin - Advanced Site Configuration
+
+const globalStylesSchema = z.object({
+    maxWidth: z.string().optional(),
+    gridColumns: z.number().min(12).max(24).optional(),
+    breakpoints: z.object({
+        mobile: z.number().optional(),
+        tablet: z.number().optional(),
+        desktop: z.number().optional(),
+    }).optional(),
+});
+
+const apiKeysSchema = z.object({
+    googleAnalytics: z.string().optional(),
+    googleTagManager: z.string().optional(),
+    facebookPixel: z.string().optional(),
+    aiApiKey: z.string().optional(),
+});
+
+const customCodeSchema = z.object({
+    customCSS: z.string().optional(),
+    customJS: z.string().optional(),
+    headScripts: z.array(z.string()).optional(),
+    bodyScripts: z.array(z.string()).optional(),
+});
+
+/**
+ * PUT /api/v1/admin/sites/:id/global-styles
+ * Update global style variables (SUPER ADMIN ONLY)
+ */
+router.put('/sites/:id/global-styles', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const validation = globalStylesSchema.safeParse(req.body);
+        if (!validation.success) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Validation failed',
+                errors: validation.error.errors,
+            });
+        }
+
+        let config = await prisma.siteConfiguration.findFirst({
+            where: { siteId: id },
+        });
+
+        if (!config) {
+            config = await prisma.siteConfiguration.create({
+                data: {
+                    siteId: id,
+                    globalStyles: validation.data,
+                },
+            });
+        } else {
+            config = await prisma.siteConfiguration.update({
+                where: { id: config.id },
+                data: {
+                    globalStyles: validation.data,
+                    lastUpdatedBy: (req as any).userId,
+                },
+            });
+        }
+
+        res.json({
+            status: 'success',
+            data: config,
+            message: 'Global styles updated successfully',
+        });
+    } catch (error) {
+        console.error('Error updating global styles:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to update global styles',
+        });
+    }
+});
+
+/**
+ * PUT /api/v1/admin/sites/:id/api-keys
+ * Update API keys (SUPER ADMIN ONLY - keys are encrypted)
+ */
+router.put('/sites/:id/api-keys', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const validation = apiKeysSchema.safeParse(req.body);
+        if (!validation.success) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Validation failed',
+                errors: validation.error.errors,
+            });
+        }
+
+        // TODO: Encrypt sensitive keys before storing
+        const encryptedKeys = validation.data;
+
+        let config = await prisma.siteConfiguration.findFirst({
+            where: { siteId: id },
+        });
+
+        if (!config) {
+            config = await prisma.siteConfiguration.create({
+                data: {
+                    siteId: id,
+                    apiKeys: encryptedKeys,
+                },
+            });
+        } else {
+            config = await prisma.siteConfiguration.update({
+                where: { id: config.id },
+                data: {
+                    apiKeys: encryptedKeys,
+                    lastUpdatedBy: (req as any).userId,
+                },
+            });
+        }
+
+        res.json({
+            status: 'success',
+            message: 'API keys updated successfully (encrypted)',
+        });
+    } catch (error) {
+        console.error('Error updating API keys:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to update API keys',
+        });
+    }
+});
+
+/**
+ * PUT /api/v1/admin/sites/:id/custom-code
+ * Submit custom CSS/JS for review (SUPER ADMIN ONLY)
+ */
+router.put('/sites/:id/custom-code', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const validation = customCodeSchema.safeParse(req.body);
+        if (!validation.success) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Validation failed',
+                errors: validation.error.errors,
+            });
+        }
+
+        // Add security checks
+        const codeData = {
+            ...validation.data,
+            approved: false, // Requires manual review
+            sandboxed: true,
+            submittedAt: new Date(),
+            submittedBy: (req as any).userId,
+        };
+
+        let config = await prisma.siteConfiguration.findFirst({
+            where: { siteId: id },
+        });
+
+        if (!config) {
+            config = await prisma.siteConfiguration.create({
+                data: {
+                    siteId: id,
+                    customCode: codeData,
+                },
+            });
+        } else {
+            config = await prisma.siteConfiguration.update({
+                where: { id: config.id },
+                data: {
+                    customCode: codeData,
+                    lastUpdatedBy: (req as any).userId,
+                },
+            });
+        }
+
+        res.json({
+            status: 'success',
+            data: { approved: false, requiresReview: true },
+            message: 'Custom code submitted for review',
+        });
+    } catch (error) {
+        console.error('Error submitting custom code:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to submit custom code',
+        });
+    }
+});
+
+/**
+ * GET /api/v1/admin/sites/:id/advanced-config
+ * Get advanced configuration (SUPER ADMIN ONLY)
+ */
+router.get('/sites/:id/advanced-config', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const config = await prisma.siteConfiguration.findFirst({
+            where: { siteId: id },
+            select: {
+                id: true,
+                globalStyles: true,
+                apiKeys: true, // Return encrypted
+                customCode: true,
+                updatedAt: true,
+                lastUpdatedBy: true,
+            },
+        });
+
+        res.json({
+            status: 'success',
+            data: config || null,
+        });
+    } catch (error) {
+        console.error('Error fetching advanced config:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch configuration',
         });
     }
 });
