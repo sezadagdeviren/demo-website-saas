@@ -194,9 +194,11 @@ export default function DashboardPage() {
                             Görüntüle
                           </a>
                         </Button>
-                        <Button size="sm" variant="outline">
-                          <Edit className="h-4 w-4 mr-1" />
-                          Düzenle
+                        <Button size="sm" variant="outline" asChild>
+                          <Link href={`/dashboard/sites/${site.id}/settings`}>
+                            <Edit className="h-4 w-4 mr-1" />
+                            Düzenle
+                          </Link>
                         </Button>
                         <Button
                           size="sm"

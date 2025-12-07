@@ -1,78 +1,72 @@
 import axios from 'axios';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
 const apiClient = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1',
+    baseURL: API_URL,
     headers: {
         'Content-Type': 'application/json',
     },
     withCredentials: true,
 });
 
-// Request interceptor
-apiClient.interceptors.request.use(
-    (config) => {
-        if (typeof window !== 'undefined') {
-            const token = localStorage.getItem('auth_token');
-            if (token) {
-                config.headers.Authorization = `Bearer ${token}`;
-            }
+// Add auth token to requests
+apiClient.interceptors.request.use((config) => {
+    if (typeof window !== 'undefined') {
+        const token = sessionStorage.getItem('adminToken');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
         }
-        return config;
-    },
-    (error) => {
-        return Promise.reject(error);
     }
-);
+    return config;
+});
 
-// Response interceptor
-apiClient.interceptors.response.use(
-    (response) => {
-        return response;
-    },
-    (error) => {
-        if (error.response?.status === 401) {
-            if (typeof window !== 'undefined') {
-                localStorage.removeItem('auth_token');
-                window.location.href = '/login';
-            }
-        }
-        return Promise.reject(error);
-    }
-);
+// Admin API
+export const adminApi = {
+    // Authentication
+    login: (email: string, password: string) =>
+        apiClient.post('/admin/login', { email, password }),
 
-export default apiClient;
-
-// API functions
-export const api = {
-    // Dashboard Stats
-    dashboard: {
-        getStats: () => apiClient.get('/dashboard/stats'),
-    },
-
-    // Tenants
-    tenants: {
-        getAll: () => apiClient.get('/tenants'),
-        getById: (id: string) => apiClient.get(`/tenants/${id}`),
-        create: (data: any) => apiClient.post('/tenants', data),
-        update: (id: string, data: any) => apiClient.put(`/tenants/${id}`, data),
-        delete: (id: string) => apiClient.delete(`/tenants/${id}`),
-    },
-
-    // Sites
-    sites: {
-        getAll: () => apiClient.get('/sites'),
-        getById: (id: string) => apiClient.get(`/sites/${id}`),
-    },
-
-    // Templates
-    templates: {
-        getAll: () => apiClient.get('/templates'),
-        getById: (id: string) => apiClient.get(`/templates/${id}`),
-    },
+    // Statistics
+    getStats: () => apiClient.get('/admin/stats'),
 
     // Users
-    users: {
-        getAll: () => apiClient.get('/users'),
-        getById: (id: string) => apiClient.get(`/users/${id}`),
-    },
+    getUsers: (page = 1, limit = 10) =>
+        apiClient.get('/admin/users', { params: { page, limit } }),
+
+    updateUser: (id: string, data: any) =>
+        apiClient.put(`/admin/users/${id}`, data),
+
+    deleteUser: (id: string) =>
+        apiClient.delete(`/admin/users/${id}`),
+
+    banUser: (id: string) =>
+        apiClient.post(`/admin/users/${id}/ban`),
+
+    suspendUser: (id: string) =>
+        apiClient.post(`/admin/users/${id}/suspend`),
+
+    activateUser: (id: string) =>
+        apiClient.post(`/admin/users/${id}/activate`),
+
+    // Sites
+    getSites: (page = 1, limit = 10) =>
+        apiClient.get('/admin/sites', { params: { page, limit } }),
+
+    updateSite: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}`, data),
+
+    deleteSite: (id: string) =>
+        apiClient.delete(`/admin/sites/${id}`),
+
+    suspendSite: (id: string) =>
+        apiClient.post(`/admin/sites/${id}/suspend`),
+
+    activateSite: (id: string) =>
+        apiClient.post(`/admin/sites/${id}/activate`),
+
+    // Activity
+    getActivity: () => apiClient.get('/admin/activity'),
 };
+
+export default apiClient;

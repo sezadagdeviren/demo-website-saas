@@ -44,24 +44,47 @@ export class AuthService {
     // Hash password
     const hashedPassword = await hash(password, 10);
 
-    // Create user
-    const user = await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name,
-      },
+    // Create user with organization in a transaction
+    const result = await prisma.$transaction(async (tx) => {
+      // Create user
+      const user = await tx.user.create({
+        data: {
+          email,
+          password: hashedPassword,
+          name,
+        },
+      });
+
+      // Create default organization for user
+      const organization = await tx.organization.create({
+        data: {
+          name: `${name}'s Organization`,
+          slug: email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-'),
+          schemaName: `org_${email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+        },
+      });
+
+      // Link user to organization as owner
+      await tx.organizationUser.create({
+        data: {
+          userId: user.id,
+          organizationId: organization.id,
+          role: 'OWNER',
+        },
+      });
+
+      return { user, organization };
     });
 
     // Create session and token
-    const { token, expiresAt } = await this.createSession(user.id);
+    const { token, expiresAt } = await this.createSession(result.user.id);
 
-    logger.info(`User registered: ${user.id}`);
+    logger.info(`User registered: ${result.user.id} with organization: ${result.organization.id}`);
 
     return {
-      userId: user.id,
-      email: user.email,
-      name: user.name,
+      userId: result.user.id,
+      email: result.user.email,
+      name: result.user.name,
       token,
       expiresAt,
     };

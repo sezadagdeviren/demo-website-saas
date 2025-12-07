@@ -7,8 +7,9 @@ import paytrRoutes from './paytrRoutes';
 import fileRoutes from './fileRoutes';
 import templateRoutes from './templates';
 import dashboardRoutes from './dashboardRoutes';
+import siteRoutes from './siteRoutes';
+import adminRoutes from './adminRoutes';
 // Import other routes as they are created
-// import siteRoutes from './siteRoutes';
 
 /**
  * Set up all API routes
@@ -30,7 +31,8 @@ export const setupRoutes = (app: Express) => {
   app.use(`${apiPrefix}/tenants/:tenantId/files`, fileRoutes);
   app.use(`${apiPrefix}/templates`, templateRoutes);
   app.use(`${apiPrefix}/dashboard`, dashboardRoutes);
-  // app.use(`${apiPrefix}/sites`, siteRoutes);
+  app.use(`${apiPrefix}/sites`, siteRoutes);
+  app.use(`${apiPrefix}/admin`, adminRoutes);
 
   // 404 handler
   app.use('*', (req, res) => {

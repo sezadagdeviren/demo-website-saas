@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ExternalLink, Globe, Zap, Shield, Code } from 'lucide-react';
 import { api } from '@/lib/api-client';
+import { CreateSiteModal } from '@/components/modals/CreateSiteModal';
 
 interface Template {
     id: string;
@@ -71,6 +72,7 @@ export default function TemplateDetailPage() {
     const router = useRouter();
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
+    const [showCreateModal, setShowCreateModal] = useState(false);
 
     useEffect(() => {
         if (params.id) {
@@ -164,12 +166,26 @@ export default function TemplateDetailPage() {
                                         Demo Site
                                     </Button>
                                 </a>
-                                <Link href="/register">
-                                    <Button size="lg" variant="outline" className="gap-2">
-                                        <Zap className="h-5 w-5" />
-                                        Şimdi Kullan
+                                <a
+                                    href={`${getDemoUrl()}/admin`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex"
+                                >
+                                    <Button size="lg" variant="outline" className="gap-2 border-2">
+                                        <Shield className="h-5 w-5" />
+                                        Demo Admin
                                     </Button>
-                                </Link>
+                                </a>
+                                <Button
+                                    size="lg"
+                                    variant="outline"
+                                    className="gap-2"
+                                    onClick={() => setShowCreateModal(true)}
+                                >
+                                    <Zap className="h-5 w-5" />
+                                    Şimdi Kullan
+                                </Button>
                             </div>
                         </div>
 
@@ -272,18 +288,28 @@ export default function TemplateDetailPage() {
                             <CardContent className="p-6 text-center">
                                 <h3 className="font-bold text-lg mb-2">Hemen Başlayın</h3>
                                 <p className="text-sm text-gray-600 mb-4">
-                                    Ücretsiz üye olun ve bu şablonu kullanmaya başlayın
+                                    Bu şablonu kullanarak kendi sitenizi oluşturun
                                 </p>
-                                <Link href="/register">
-                                    <Button className="w-full" size="lg">
-                                        Ücretsiz Üye Ol
-                                    </Button>
-                                </Link>
+                                <Button
+                                    className="w-full"
+                                    size="lg"
+                                    onClick={() => setShowCreateModal(true)}
+                                >
+                                    Site Oluştur
+                                </Button>
                             </CardContent>
                         </Card>
                     </div>
                 </div>
             </div>
+
+            {/* Create Site Modal */}
+            <CreateSiteModal
+                isOpen={showCreateModal}
+                onClose={() => setShowCreateModal(false)}
+                templateId={template.id}
+                templateName={template.name}
+            />
         </div>
     );
 }
