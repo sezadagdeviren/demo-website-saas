@@ -34,17 +34,18 @@ export const register = async (
   try {
     // Validate request body
     const validatedData = registerSchema.parse(req.body);
-    
+
     // Register user
     const result = await authService.register(validatedData);
-    
+
     // Set JWT token as cookie
     res.cookie('token', result.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
       maxAge: 24 * 60 * 60 * 1000, // 1 day
     });
-    
+
     res.status(201).json({
       status: 'success',
       data: {
@@ -71,17 +72,18 @@ export const login = async (
   try {
     // Validate request body
     const validatedData = loginSchema.parse(req.body);
-    
+
     // Login user
     const result = await authService.login(validatedData);
-    
+
     // Set JWT token as cookie
     res.cookie('token', result.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
       maxAge: 24 * 60 * 60 * 1000, // 1 day
     });
-    
+
     res.status(200).json({
       status: 'success',
       data: {
@@ -109,24 +111,24 @@ export const logout = async (
   try {
     // Get token from cookie or authorization header
     let token: string | undefined;
-    
+
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       token = authHeader.split(' ')[1];
     } else if (req.cookies.token) {
       token = req.cookies.token;
     }
-    
+
     if (!token) {
       return next(new AppError('Not logged in', 401));
     }
-    
+
     // Logout user
     await authService.logout(token);
-    
+
     // Clear cookie
     res.clearCookie('token');
-    
+
     res.status(200).json({
       status: 'success',
       data: null,
@@ -149,10 +151,10 @@ export const getCurrentUser = async (
     if (!req.userId) {
       return next(new AppError('Not logged in', 401));
     }
-    
+
     // Get user by ID
     const user = await authService.getUserById(req.userId);
-    
+
     res.status(200).json({
       status: 'success',
       data: user,
@@ -173,26 +175,27 @@ export const changePassword = async (
   try {
     // Validate request body
     const validatedData = changePasswordSchema.parse(req.body);
-    
+
     // Check if user is authenticated
     if (!req.userId) {
       return next(new AppError('Not logged in', 401));
     }
-    
+
     // Change password
     const result = await authService.changePassword(
       req.userId,
       validatedData.currentPassword,
       validatedData.newPassword
     );
-    
+
     // Set new JWT token as cookie
     res.cookie('token', result.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
       maxAge: 24 * 60 * 60 * 1000, // 1 day
     });
-    
+
     res.status(200).json({
       status: 'success',
       data: {

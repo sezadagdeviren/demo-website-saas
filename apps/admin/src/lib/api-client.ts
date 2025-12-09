@@ -67,6 +67,108 @@ export const adminApi = {
 
     // Activity
     getActivity: () => apiClient.get('/admin/activity'),
+
+    // Orders
+    getOrders: (page = 1, limit = 20) =>
+        apiClient.get('/admin/orders', { params: { page, limit } }),
+
+    // Site Details
+    getSite: (id: string) => apiClient.get(`/sites/${id}`),
+
+    // Site Customization
+    getSiteCustomization: (id: string) => apiClient.get(`/sites/${id}/customization`),
+
+    updateSiteBranding: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/branding`, data),
+
+    updateSiteVisualContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/content`, data),
+
+    updateSiteBlocks: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/blocks`, data),
+
+    updateSiteTypography: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/typography`, data),
+
+    // Advanced Settings (Super Admin)
+    getAdvancedConfig: (id: string) =>
+        apiClient.get(`/admin/sites/${id}/advanced-config`),
+
+    updateGlobalStyles: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/global-styles`, data),
+
+    updateApiKeys: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/api-keys`, data),
+
+    updateCustomCode: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/custom-code`, data),
+
+    // Content Management (NEW)
+    getSiteContent: (id: string) =>
+        apiClient.get(`/sites/${id}/content`),
+
+    updateSiteContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content`, data),
+
+    updateHeroContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content/hero`, data),
+
+    updateAboutContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content/about`, data),
+
+    updateServicesContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content/services`, data),
+
+    // Advanced Styles (NEW)
+    updateAdvancedStyles: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/advanced-styles`, data),
+
+    // Domain Management
+    getDomains: (page = 1, limit = 20, status?: string) =>
+        apiClient.get('/domains', { params: { page, limit, status } }),
+
+    getSiteDomains: (siteId: string) =>
+        apiClient.get(`/domains/site/${siteId}`),
+
+    addDomain: (data: { siteId: string; domain: string; isPrimary?: boolean }) =>
+        apiClient.post('/domains', data),
+
+    verifyDomain: (domainId: string) =>
+        apiClient.get(`/domains/${domainId}/verify`),
+
+    setupSSL: (domainId: string) =>
+        apiClient.post(`/domains/${domainId}/ssl`),
+
+    deleteDomain: (domainId: string) =>
+        apiClient.delete(`/domains/${domainId}`),
+
+    // Hosting Management
+    getHostingInfo: (siteId: string) =>
+        apiClient.get(`/admin/sites/${siteId}/hosting`),
+
+    updateHostingInfo: (siteId: string, data: any) =>
+        apiClient.put(`/admin/sites/${siteId}/hosting`, data),
+
+    updateHostingConfig: (siteId: string, data: any) =>
+        apiClient.put(`/admin/sites/${siteId}/hosting/config`, data),
+
+    testHostingConnection: (siteId: string) =>
+        apiClient.post(`/admin/sites/${siteId}/hosting/test-connection`),
+
+    getHostingResources: (siteId: string) =>
+        apiClient.get(`/admin/sites/${siteId}/hosting/resources`),
+
+    deployToHosting: (siteId: string) =>
+        apiClient.post(`/admin/sites/${siteId}/hosting/deploy`),
+
+    createBackup: (siteId: string) =>
+        apiClient.post(`/admin/sites/${siteId}/hosting/backup`),
+
+    getBackups: (siteId: string) =>
+        apiClient.get(`/admin/sites/${siteId}/hosting/backups`),
+
+    getHostingProviders: () =>
+        apiClient.get('/admin/hosting/providers'),
 };
 
 export default apiClient;

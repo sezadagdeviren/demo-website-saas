@@ -80,5 +80,17 @@ export const api = {
     create: (data: any) => apiClient.post('/organizations', data),
     update: (id: string, data: any) => apiClient.put(`/organizations/${id}`, data),
   },
+
+  // Hosting Plans
+  hostingPlans: {
+    getAll: () => apiClient.get('/hosting-plans'),
+  },
+
+  // Payments
+  payments: {
+    paytr: {
+      create: (data: any) => apiClient.post('/paytr-payments', data),
+    }
+  }
 };
 

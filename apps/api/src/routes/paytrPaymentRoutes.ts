@@ -1,0 +1,249 @@
+import { Router, Request, Response } from 'express';
+import { z } from 'zod';
+import { paytrPaymentService } from '../services/paytrPaymentService';
+import { authenticate } from '../middleware/authMiddleware';
+import { requireSuperAdmin } from '../middleware/authMiddleware';
+
+const router = Router();
+
+// Validation schemas
+const createPaymentSchema = z.object({
+    organizationId: z.string().min(1, 'Organization ID is required'),
+    siteId: z.string().min(1, 'Site ID is required').optional(),
+    subscriptionId: z.string().optional(),
+    amount: z.number().positive('Amount must be positive'),
+    currency: z.string().default('TL'),
+    description: z.string().optional(),
+    userEmail: z.string().email('Valid email required'),
+    userName: z.string().min(1, 'User name is required'),
+    userPhone: z.string().optional(),
+    userAddress: z.string().optional(),
+});
+
+/**
+ * @route   POST /api/v1/payments
+ * @desc    Create a new payment and get PayTR iframe token
+ * @access  Authenticated
+ */
+router.post('/', authenticate, async (req: Request, res: Response) => {
+    try {
+        const validated = createPaymentSchema.parse(req.body);
+        const userIp = req.ip || req.socket.remoteAddress || '127.0.0.1';
+
+        // Check for userId and inject it if available (from auth middleware)
+        const userId = (req as any).userId;
+
+        const result = await paytrPaymentService.createPayment({
+            ...validated,
+            userId,
+        }, userIp);
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Payment created successfully',
+            data: result,
+        });
+    } catch (error: any) {
+        console.error('Create payment error:', error);
+
+        if (error instanceof z.ZodError) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Validation error',
+                errors: error.errors,
+            });
+        }
+
+        res.status(400).json({
+            status: 'error',
+            message: error.message || 'Failed to create payment',
+        });
+    }
+});
+
+/**
+ * @route   POST /api/v1/payments/paytr/callback
+ * @desc    Handle PayTR IPN callback
+ * @access  Public (PayTR webhook)
+ */
+router.post('/paytr/callback', async (req: Request, res: Response) => {
+    try {
+        const callbackData = req.body;
+
+        const success = await paytrPaymentService.handlePayTRCallback(callbackData);
+
+        if (success) {
+            res.send('OK');
+        } else {
+            res.status(400).send('FAILED');
+        }
+    } catch (error: any) {
+        console.error('PayTR callback error:', error);
+        res.status(500).send('ERROR');
+    }
+});
+
+/**
+ * @route   GET /api/v1/payments/:id
+ * @desc    Get payment details
+ * @access  Authenticated
+ */
+router.get('/:id', authenticate, async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const payment = await paytrPaymentService.getPayment(id);
+
+        if (!payment) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Payment not found',
+            });
+        }
+
+        res.json({
+            status: 'success',
+            data: payment,
+        });
+    } catch (error: any) {
+        console.error('Get payment error:', error);
+
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to get payment',
+        });
+    }
+});
+
+/**
+ * @route   GET /api/v1/payments/organization/:organizationId
+ * @desc    List payments for an organization
+ * @access  Authenticated
+ */
+router.get('/organization/:organizationId', authenticate, async (req: Request, res: Response) => {
+    try {
+        const { organizationId } = req.params;
+        const { page = '1', limit = '20' } = req.query;
+
+        const result = await paytrPaymentService.listOrganizationPayments(
+            organizationId,
+            Number(page),
+            Number(limit)
+        );
+
+        res.json({
+            status: 'success',
+            data: result,
+        });
+    } catch (error: any) {
+        console.error('List organization payments error:', error);
+
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to list payments',
+        });
+    }
+});
+
+/**
+ * @route   GET /api/v1/payments
+ * @desc    List all payments (Super Admin only)
+ * @access  Super Admin
+ */
+router.get('/', authenticate, requireSuperAdmin, async (req: Request, res: Response) => {
+    try {
+        const { status, page = '1', limit = '20' } = req.query;
+
+        const result = await paytrPaymentService.listAllPayments({
+            status: status as any,
+            page: Number(page),
+            limit: Number(limit),
+        });
+
+        res.json({
+            status: 'success',
+            data: result,
+        });
+    } catch (error: any) {
+        console.error('List all payments error:', error);
+
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to list payments',
+        });
+    }
+});
+
+/**
+ * @route   GET /api/v1/payments/stats
+ * @desc    Get payment statistics
+ * @access  Authenticated
+ */
+router.get('/stats/overview', authenticate, async (req: Request, res: Response) => {
+    try {
+        const { organizationId } = req.query;
+
+        const stats = await paytrPaymentService.getPaymentStats(
+            organizationId as string | undefined
+        );
+
+        res.json({
+            status: 'success',
+            data: stats,
+        });
+    } catch (error: any) {
+        console.error('Get payment stats error:', error);
+
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to get payment statistics',
+        });
+    }
+});
+
+/**
+ * @route   GET /api/v1/payments/:id/invoice
+ * @desc    Get payment invoice
+ * @access  Authenticated
+ */
+router.get('/:id/invoice', authenticate, async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const payment = await paytrPaymentService.getPayment(id);
+
+        if (!payment) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Payment not found',
+            });
+        }
+
+        if (!payment.invoiceNumber) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invoice not generated yet',
+            });
+        }
+
+        const invoiceUrl = await paytrPaymentService.generateInvoiceUrl(id);
+
+        res.json({
+            status: 'success',
+            data: {
+                invoiceNumber: payment.invoiceNumber,
+                invoiceUrl,
+                payment,
+            },
+        });
+    } catch (error: any) {
+        console.error('Get invoice error:', error);
+
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to get invoice',
+        });
+    }
+});
+
+export default router;

@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Menu, X, User } from 'lucide-react';
+import { Menu, X, User, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { useCart } from '@/components/providers/CartProvider';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,7 @@ import {
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
+  const { cartCount } = useCart();
 
   const navigation = [
     { name: 'Ana Sayfa', href: '/' },
@@ -65,6 +67,17 @@ export function Header() {
 
         {/* Auth buttons */}
         <div className="hidden lg:flex lg:flex-1 lg:justify-end lg:gap-x-4">
+          <Link href="/checkout">
+            <Button variant="ghost" className="relative p-2">
+              <ShoppingBag className="h-6 w-6" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+                  {cartCount}
+                </span>
+              )}
+              <span className="sr-only">Sepet</span>
+            </Button>
+          </Link>
           {isAuthenticated ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -137,6 +150,14 @@ export function Header() {
                   ))}
                 </div>
                 <div className="py-6 space-y-2">
+                  <Link
+                    href="/checkout"
+                    className="-mx-3 flex items-center gap-2 rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <ShoppingBag className="h-5 w-5" />
+                    Sepet ({cartCount})
+                  </Link>
                   {isAuthenticated ? (
                     <>
                       <Link

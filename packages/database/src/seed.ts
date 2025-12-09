@@ -306,9 +306,10 @@ async function seedPostgres() {
       },
       domains: {
         create: {
-          organization: { connect: { id: demoOrg.id } },
           domain: 'portfolio.example.com',
-          isVerified: true,
+          isPrimary: true,
+          status: 'ACTIVE',
+          dnsVerified: true,
         },
       },
     },

@@ -99,9 +99,18 @@ export default function AdminLoginPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="password" className="text-sm font-semibold">
-                                    Password
-                                </Label>
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="password" className="text-sm font-semibold">
+                                        Password
+                                    </Label>
+                                    <button
+                                        type="button"
+                                        onClick={() => router.push('/forgot-password')}
+                                        className="text-sm text-purple-600 hover:text-purple-700 font-medium"
+                                    >
+                                        Forgot password?
+                                    </button>
+                                </div>
                                 <Input
                                     id="password"
                                     type="password"

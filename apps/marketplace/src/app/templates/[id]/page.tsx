@@ -6,9 +6,10 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ExternalLink, Globe, Zap, Shield, Code } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Globe, Zap, Shield, Code, ShoppingBag } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { CreateSiteModal } from '@/components/modals/CreateSiteModal';
+import { useCart } from '@/components/providers/CartProvider';
 
 interface Template {
     id: string;
@@ -70,6 +71,7 @@ const TEMPLATE_FEATURES: Record<string, string[]> = {
 export default function TemplateDetailPage() {
     const params = useParams();
     const router = useRouter();
+    const { addToCart } = useCart();
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -181,10 +183,10 @@ export default function TemplateDetailPage() {
                                     size="lg"
                                     variant="outline"
                                     className="gap-2"
-                                    onClick={() => setShowCreateModal(true)}
+                                    onClick={() => template && addToCart(template)}
                                 >
-                                    <Zap className="h-5 w-5" />
-                                    Şimdi Kullan
+                                    <ShoppingBag className="h-5 w-5" />
+                                    Sepete Ekle
                                 </Button>
                             </div>
                         </div>
@@ -291,11 +293,12 @@ export default function TemplateDetailPage() {
                                     Bu şablonu kullanarak kendi sitenizi oluşturun
                                 </p>
                                 <Button
-                                    className="w-full"
+                                    className="w-full gap-2"
                                     size="lg"
-                                    onClick={() => setShowCreateModal(true)}
+                                    onClick={() => template && addToCart(template)}
                                 >
-                                    Site Oluştur
+                                    <ShoppingBag className="h-4 w-4" />
+                                    Sepete Ekle
                                 </Button>
                             </CardContent>
                         </Card>

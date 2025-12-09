@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -41,6 +43,7 @@ export function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { login } = useAuth();
+  const router = useRouter();
 
   const {
     register,
@@ -62,8 +65,8 @@ export function RegisterForm() {
       const response = await api.auth.register(data.name, data.email, data.password);
 
       if (response.data.status === 'success') {
-        // Auto login after successful registration
-        await login(data.email, data.password);
+        // Redirect to login page after successful registration
+        router.push('/login');
       } else {
         throw new Error(response.data.message || 'Kayıt olurken bir hata oluştu');
       }

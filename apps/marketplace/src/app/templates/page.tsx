@@ -5,14 +5,18 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { Eye } from 'lucide-react';
+import { Eye, ShoppingBag } from 'lucide-react';
 import { TemplatesGridSkeleton } from '@/components/ui/skeleton';
 import { useTemplates } from '@/hooks/useTemplates';
+import { useCart } from '@/components/providers/CartProvider';
+import { useRouter } from 'next/navigation';
 
 const categories = ['Tümü', 'E-ticaret', 'Landing', 'Portfolio', 'Blog'];
 
 export default function TemplatesPage() {
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
+  const { addToCart, items } = useCart();
+  const router = useRouter();
 
   const { templates, loading, error } = useTemplates(selectedCategory === 'Tümü' ? undefined : selectedCategory);
 
@@ -121,9 +125,13 @@ export default function TemplatesPage() {
                     Detaylar
                   </Button>
                 </Link>
-                <Link href="/register" className="flex-1">
-                  <Button className="w-full">Kullan</Button>
-                </Link>
+                <Button
+                  className="flex-1 gap-2"
+                  onClick={() => addToCart(template)}
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  Sepete Ekle
+                </Button>
               </CardFooter>
             </Card>
           ))}

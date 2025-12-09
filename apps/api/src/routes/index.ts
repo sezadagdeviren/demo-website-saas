@@ -1,15 +1,20 @@
 import { Express } from 'express';
 import tenantRoutes from './tenantRoutes';
 import authRoutes from './authRoutes';
-import webhookRoutes from './webhookRoutes';
-import paymentRoutes from './paymentRoutes';
+import passwordResetRoutes from './passwordResetRoutes';
 import paytrRoutes from './paytrRoutes';
+import paytrPaymentRoutes from './paytrPaymentRoutes';
 import fileRoutes from './fileRoutes';
 import templateRoutes from './templates';
 import dashboardRoutes from './dashboardRoutes';
 import siteRoutes from './siteRoutes';
 import siteCustomizationRoutes from './siteCustomizationRoutes';
+import contentRoutes from './contentRoutes';
 import adminRoutes from './adminRoutes';
+import domainRoutes from './domainRoutes';
+import hostingRoutes from './hostingRoutes';
+import hostingPlanRoutes from './hostingPlanRoutes';
+import organizationRoutes from './organizationRoutes';
 // Import other routes as they are created
 
 /**
@@ -26,15 +31,24 @@ export const setupRoutes = (app: Express) => {
   // Register routes
   app.use(`${apiPrefix}/tenants`, tenantRoutes);
   app.use(`${apiPrefix}/auth`, authRoutes);
-  app.use(`${apiPrefix}/webhooks`, webhookRoutes);
-  app.use(`${apiPrefix}/payments`, paymentRoutes);
+  app.use(`${apiPrefix}/auth`, passwordResetRoutes); // Password reset
+
+  // PayTR routes
   app.use(`${apiPrefix}/paytr`, paytrRoutes);
+  app.use(`${apiPrefix}/paytr-payments`, paytrPaymentRoutes); // PayTR payment tracking
+
+  app.use(`${apiPrefix}/organizations`, organizationRoutes); // Organization management
+
   app.use(`${apiPrefix}/tenants/:tenantId/files`, fileRoutes);
   app.use(`${apiPrefix}/templates`, templateRoutes);
   app.use(`${apiPrefix}/dashboard`, dashboardRoutes);
   app.use(`${apiPrefix}/sites`, siteRoutes);
   app.use(`${apiPrefix}/sites`, siteCustomizationRoutes); // Site customization
+  app.use(`${apiPrefix}/sites`, contentRoutes); // Content management
+  app.use(`${apiPrefix}/domains`, domainRoutes); // Domain management
+  app.use(`${apiPrefix}/hosting-plans`, hostingPlanRoutes); // Hosting Plans
   app.use(`${apiPrefix}/admin`, adminRoutes);
+  app.use(`${apiPrefix}/admin/sites`, hostingRoutes); // Hosting management
 
   // 404 handler
   app.use('*', (req, res) => {

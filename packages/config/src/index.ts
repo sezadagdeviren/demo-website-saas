@@ -34,10 +34,7 @@ const envSchema = z.object({
   JWT_EXPIRATION: z.string().default('1d'),
   COOKIE_SECRET: z.string().min(1),
 
-  // Stripe (optional)
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  STRIPE_PUBLISHABLE_KEY: z.string().optional(),
+
 
   // PayPal (optional)
   PAYPAL_CLIENT_ID: z.string().optional(),

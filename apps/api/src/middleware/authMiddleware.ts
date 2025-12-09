@@ -31,32 +31,32 @@ export const authenticate = async (
   try {
     // 1. Get token from Authorization header or cookie
     let token: string | undefined;
-    
+
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       token = authHeader.split(' ')[1];
     } else if (req.cookies.token) {
       token = req.cookies.token;
     }
-    
+
     // Check if token exists
     if (!token) {
       return next(new AppError('Authentication required', 401));
     }
-    
+
     // 2. Verify token
     const decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
-    
+
     // 3. Check if user still exists
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: { id: true, role: true },
     });
-    
+
     if (!user) {
       return next(new AppError('User no longer exists', 401));
     }
-    
+
     // 4. Check if token is still valid in the database
     const session = await prisma.session.findFirst({
       where: {
@@ -65,15 +65,15 @@ export const authenticate = async (
         expiresAt: { gt: new Date() },
       },
     });
-    
+
     if (!session) {
       return next(new AppError('Session expired, please log in again', 401));
     }
-    
+
     // 5. Attach user info to request
     req.userId = user.id;
     req.userRole = user.role;
-    
+
     next();
   } catch (error) {
     if (error instanceof jwt.JsonWebTokenError) {
@@ -91,11 +91,11 @@ export const restrictTo = (...roles: string[]) => {
     if (!req.userRole) {
       return next(new AppError('Authentication required', 401));
     }
-    
+
     if (!roles.includes(req.userRole)) {
       return next(new AppError('You do not have permission to perform this action', 403));
     }
-    
+
     next();
   };
 };
@@ -113,11 +113,11 @@ export const checkTenantAccess = async (
     if (req.userRole === 'ADMIN') {
       return next();
     }
-    
+
     if (!req.userId || !req.organizationId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
-    
+
     // Check if user belongs to the organization
     const organizationUser = await prisma.organizationUser.findFirst({
       where: {
@@ -125,13 +125,19 @@ export const checkTenantAccess = async (
         organizationId: req.organizationId,
       },
     });
-    
+
     if (!organizationUser) {
       return next(new AppError('You do not have access to this tenant', 403));
     }
-    
+
     next();
   } catch (error) {
     next(error);
   }
 };
+
+// Export auth as alias for authenticate
+export const auth = authenticate;
+
+// Export requireSuperAdmin as alias for restrictTo('SUPER_ADMIN')
+export const requireSuperAdmin = restrictTo('SUPER_ADMIN');

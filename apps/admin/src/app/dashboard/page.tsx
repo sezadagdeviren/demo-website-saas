@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
 import { Users, Globe, Building, DollarSign, TrendingUp, Activity } from 'lucide-react';
@@ -24,6 +25,7 @@ interface Activity {
   action: string;
   user: string;
   timestamp: string;
+  siteName?: string;
 }
 
 export default function AdminDashboard() {
@@ -248,7 +250,8 @@ export default function AdminDashboard() {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900">{item.user}</p>
                       <p className="text-sm text-gray-600">
-                        {item.action === 'created_site' ? 'Created site' : item.action}: {item.siteName}
+                        {item.action === 'created_site' ? 'Created site' : item.action}
+                        {item.siteName ? `: ${item.siteName}` : ''}
                       </p>
                       <p className="text-xs text-gray-400 mt-1">
                         {new Date(item.timestamp).toLocaleString()}
@@ -267,18 +270,18 @@ export default function AdminDashboard() {
         <div className="bg-gradient-to-br from-purple-600 to-blue-600 rounded-xl shadow-lg p-8 text-white">
           <h2 className="text-2xl font-bold mb-4">Quick Actions</h2>
           <div className="space-y-3">
-            <button className="w-full text-left px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur">
+            <Link href="/dashboard/users" className="block w-full text-left px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur">
               <p className="font-medium">View All Users</p>
               <p className="text-sm text-white/80">Manage user accounts</p>
-            </button>
-            <button className="w-full text-left px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur">
+            </Link>
+            <Link href="/dashboard/templates" className="block w-full text-left px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur">
               <p className="font-medium">Manage Templates</p>
               <p className="text-sm text-white/80">Add or edit templates</p>
-            </button>
-            <button className="w-full text-left px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur">
+            </Link>
+            <Link href="/dashboard/reports" className="block w-full text-left px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur">
               <p className="font-medium">View Reports</p>
               <p className="text-sm text-white/80">Platform analytics</p>
-            </button>
+            </Link>
           </div>
         </div>
       </div>

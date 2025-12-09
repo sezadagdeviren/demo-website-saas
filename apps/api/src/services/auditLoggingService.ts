@@ -20,7 +20,7 @@ export class AuditLoggingService {
     userAgent?: string;
   }): Promise<void> {
     const log = tenantLogger(data.organizationId);
-    
+
     try {
       await prisma.auditLog.create({
         data: {
@@ -29,21 +29,21 @@ export class AuditLoggingService {
           action: data.action,
           resource: data.resource,
           resourceId: data.resourceId,
-        metadata: {
-          ...(data.metadata as Record<string, any> || {}),
-          ipAddress: data.ipAddress,
-          userAgent: data.userAgent,
-          timestamp: new Date().toISOString(),
-        },
+          metadata: {
+            ...(data.metadata as Record<string, any> || {}),
+            ipAddress: data.ipAddress,
+            userAgent: data.userAgent,
+            timestamp: new Date().toISOString(),
+          },
         },
       });
-      
+
       log.debug(`Audit event logged: ${data.action} on ${data.resource}`, {
         userId: data.userId,
         resourceId: data.resourceId,
       });
     } catch (error) {
-      log.error('Error logging audit event:', error);
+      log.error('Error logging audit event:', { error });
       // Don't throw error as audit logging should not break the main flow
     }
   }
@@ -65,10 +65,10 @@ export class AuditLoggingService {
       action: `DATA_${operation}`,
       resource,
       resourceId,
-        metadata: {
-          ...(metadata as Record<string, any> || {}),
-          operation,
-        },
+      metadata: {
+        ...(metadata as Record<string, any> || {}),
+        operation,
+      },
     });
   }
 
@@ -87,10 +87,10 @@ export class AuditLoggingService {
       action: `AUTH_${action}`,
       resource: 'User',
       resourceId: userId,
-        metadata: {
-          ...(metadata as Record<string, any> || {}),
-          authAction: action,
-        },
+      metadata: {
+        ...(metadata as Record<string, any> || {}),
+        authAction: action,
+      },
     });
   }
 
@@ -110,10 +110,10 @@ export class AuditLoggingService {
       action: `PAYMENT_${action}`,
       resource: 'Payment',
       resourceId,
-        metadata: {
-          ...(metadata as Record<string, any> || {}),
-          paymentAction: action,
-        },
+      metadata: {
+        ...(metadata as Record<string, any> || {}),
+        paymentAction: action,
+      },
     });
   }
 
@@ -133,10 +133,10 @@ export class AuditLoggingService {
       action: `SUBSCRIPTION_${action}`,
       resource: 'Subscription',
       resourceId,
-        metadata: {
-          ...(metadata as Record<string, any> || {}),
-          subscriptionAction: action,
-        },
+      metadata: {
+        ...(metadata as Record<string, any> || {}),
+        subscriptionAction: action,
+      },
     });
   }
 
@@ -153,10 +153,10 @@ export class AuditLoggingService {
       action: `TENANT_${action}`,
       resource: 'Organization',
       resourceId: organizationId,
-        metadata: {
-          ...(metadata as Record<string, any> || {}),
-          tenantAction: action,
-        },
+      metadata: {
+        ...(metadata as Record<string, any> || {}),
+        tenantAction: action,
+      },
     });
   }
 
@@ -176,11 +176,11 @@ export class AuditLoggingService {
       action: `FEATURE_${action}`,
       resource: 'FeatureFlag',
       resourceId: featureName,
-        metadata: {
-          ...(metadata as Record<string, any> || {}),
-          featureName,
-          featureAction: action,
-        },
+      metadata: {
+        ...(metadata as Record<string, any> || {}),
+        featureName,
+        featureAction: action,
+      },
     });
   }
 
@@ -240,8 +240,11 @@ export class AuditLoggingService {
   /**
    * Get audit logs for an organization
    */
+  /**
+   * Get audit logs (supports both organization-scoped and global)
+   */
   async getAuditLogs(
-    organizationId: string,
+    organizationId?: string,
     options: {
       page?: number;
       limit?: number;
@@ -257,8 +260,9 @@ export class AuditLoggingService {
     page: number;
     limit: number;
   }> {
-    const log = tenantLogger(organizationId);
-    
+    // If organizationId is provided, use tenant logger, otherwise use global logger
+    const log = organizationId ? tenantLogger(organizationId) : logger;
+
     try {
       const {
         page = 1,
@@ -269,42 +273,45 @@ export class AuditLoggingService {
         startDate,
         endDate,
       } = options;
-      
+
       const skip = (page - 1) * limit;
-      
-      const where: any = { organizationId };
-      
+
+      const where: any = {};
+
+      if (organizationId) {
+        where.organizationId = organizationId;
+      }
+
       if (action) {
         where.action = { contains: action, mode: 'insensitive' };
       }
-      
+
       if (resource) {
         where.resource = { contains: resource, mode: 'insensitive' };
       }
-      
+
       if (userId) {
         where.userId = userId;
       }
-      
+
       if (startDate || endDate) {
         where.createdAt = {};
         if (startDate) where.createdAt.gte = startDate;
         if (endDate) where.createdAt.lte = endDate;
       }
-      
+
       const [logs, total] = await Promise.all([
         prisma.auditLog.findMany({
           where,
           orderBy: { createdAt: 'desc' },
           skip,
           take: limit,
-        // Note: User relation not available in current schema
         }),
         prisma.auditLog.count({ where }),
       ]);
-      
-      log.debug(`Retrieved ${logs.length} audit logs for organization ${organizationId}`);
-      
+
+      log.debug(`Retrieved ${logs.length} audit logs${organizationId ? ` for organization ${organizationId}` : ' (global)'}`);
+
       return {
         logs,
         total,
@@ -312,7 +319,7 @@ export class AuditLoggingService {
         limit,
       };
     } catch (error) {
-      log.error('Error getting audit logs:', error);
+      log.error('Error getting audit logs:', { error });
       throw new AppError('Failed to get audit logs', 500);
     }
   }
@@ -328,11 +335,11 @@ export class AuditLoggingService {
     dailyEvents: Array<{ date: string; count: number }>;
   }> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - days);
-      
+
       const logs = await prisma.auditLog.findMany({
         where: {
           organizationId,
@@ -342,7 +349,7 @@ export class AuditLoggingService {
         },
         // Note: User relation not available in current schema
       });
-      
+
       const stats = {
         totalEvents: logs.length,
         eventsByAction: {} as Record<string, number>,
@@ -350,38 +357,38 @@ export class AuditLoggingService {
         eventsByUser: {} as Record<string, number>,
         dailyEvents: [] as Array<{ date: string; count: number }>,
       };
-      
+
       // Process logs
       const dailyCounts: Record<string, number> = {};
-      
+
       for (const logEntry of logs) {
         // Count by action
         stats.eventsByAction[logEntry.action] = (stats.eventsByAction[logEntry.action] || 0) + 1;
-        
+
         // Count by resource
         stats.eventsByResource[logEntry.resource] = (stats.eventsByResource[logEntry.resource] || 0) + 1;
-        
+
         // Count by user
         if (logEntry.userId) {
           const userKey = logEntry.userId; // User relation not available
           stats.eventsByUser[userKey] = (stats.eventsByUser[userKey] || 0) + 1;
         }
-        
+
         // Count by day
         const date = logEntry.createdAt.toISOString().split('T')[0];
         dailyCounts[date] = (dailyCounts[date] || 0) + 1;
       }
-      
+
       // Convert daily counts to array
       stats.dailyEvents = Object.entries(dailyCounts)
         .map(([date, count]) => ({ date, count }))
         .sort((a, b) => a.date.localeCompare(b.date));
-      
+
       log.debug(`Generated audit stats for organization ${organizationId}`);
-      
+
       return stats;
     } catch (error) {
-      log.error('Error getting audit stats:', error);
+      log.error('Error getting audit stats:', { error });
       throw new AppError('Failed to get audit statistics', 500);
     }
   }
@@ -398,11 +405,11 @@ export class AuditLoggingService {
     recentEvents: any[];
   }> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - days);
-      
+
       const logs = await prisma.auditLog.findMany({
         where: {
           organizationId,
@@ -417,22 +424,22 @@ export class AuditLoggingService {
         take: 100,
         // Note: User relation not available in current schema
       });
-      
+
       const eventsByType: Record<string, number> = {};
-      
+
       for (const logEntry of logs) {
         eventsByType[logEntry.action] = (eventsByType[logEntry.action] || 0) + 1;
       }
-      
+
       log.debug(`Retrieved ${logs.length} security events for organization ${organizationId}`);
-      
+
       return {
         totalEvents: logs.length,
         eventsByType,
         recentEvents: logs,
       };
     } catch (error) {
-      log.error('Error getting security events:', error);
+      log.error('Error getting security events:', { error });
       throw new AppError('Failed to get security events', 500);
     }
   }
@@ -460,11 +467,11 @@ export class AuditLoggingService {
    */
   async cleanupOldLogs(organizationId: string, daysToKeep: number = 90): Promise<number> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - daysToKeep);
-      
+
       const result = await prisma.auditLog.deleteMany({
         where: {
           organizationId,
@@ -473,13 +480,16 @@ export class AuditLoggingService {
           },
         },
       });
-      
+
       log.info(`Cleaned up ${result.count} old audit logs`);
-      
+
       return result.count;
     } catch (error) {
-      log.error('Error cleaning up old audit logs:', error);
+      log.error('Error cleaning up old audit logs:', { error });
       throw new AppError('Failed to clean up old audit logs', 500);
     }
   }
 }
+
+export const auditLoggingService = new AuditLoggingService();
+

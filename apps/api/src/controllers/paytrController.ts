@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { paytrService } from '../services/paytrService';
+import { paytrClient } from '../services/paytrClient';
 import { AppError } from '../middleware/errorHandler';
 import { prisma } from '@demo-saas/database';
 import { logger } from '../utils/logger';
@@ -41,35 +41,35 @@ export const createPayment = async (
   try {
     // Validate request body
     const validatedData = createPaymentSchema.parse(req.body);
-    
+
     // Tenant ID ve kullanıcı kontrolü
     if (!req.tenantId || !req.userId || !req.organizationId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
-    
+
     // Organizasyon bilgilerini al
     const organization = await prisma.organization.findUnique({
       where: { id: req.organizationId },
     });
-    
+
     if (!organization) {
       return next(new AppError('Organization not found', 404));
     }
-    
+
     // Kullanıcı IP adresini al
-    const userIp = req.headers['x-forwarded-for']?.toString() || 
-                  req.socket.remoteAddress || 
-                  '127.0.0.1';
-    
+    const userIp = req.headers['x-forwarded-for']?.toString() ||
+      req.socket.remoteAddress ||
+      '127.0.0.1';
+
     // PayTR iframe token oluştur
-    const paytrResponse = await paytrService.createIframeToken({
+    const paytrResponse = await paytrClient.createIframeToken({
       ...validatedData,
       userIp,
     });
-    
+
     // Ödeme kaydı oluştur
     // Bu kısım gerçek bir uygulamada veritabanında saklanmalıdır
-    
+
     // Audit log oluştur
     await prisma.auditLog.create({
       data: {
@@ -86,7 +86,7 @@ export const createPayment = async (
         },
       },
     });
-    
+
     res.status(200).json({
       status: 'success',
       data: {
@@ -110,35 +110,35 @@ export const handleWebhook = async (
 ) => {
   try {
     // Webhook doğrulama
-    const isValid = paytrService.verifyWebhook(req.body);
-    
+    const isValid = paytrClient.verifyWebhook(req.body);
+
     if (!isValid) {
       logger.error('Invalid PayTR webhook signature');
       return res.status(400).send('PAYTR_ERROR');
     }
-    
+
     const { merchant_oid, status, total_amount } = req.body;
-    
+
     // İdempotency kontrolü için webhook ID'sini kullan
     const idempotencyKey = `paytr_webhook_${merchant_oid}_${status}`;
-    
+
     // Redis'te bu webhook'un daha önce işlenip işlenmediğini kontrol et
     const redisClient = queues[QueueName.WEBHOOK].client;
     const processed = await redisClient.get(idempotencyKey);
-    
+
     if (processed) {
       logger.info(`PayTR webhook ${merchant_oid} already processed, skipping`);
       return res.send('OK');
     }
-    
+
     // Ödeme durumunu kontrol et
     if (status === 'success') {
       // Ödeme başarılı
       logger.info(`PayTR payment successful for merchant_oid ${merchant_oid}`, { amount: total_amount });
-      
+
       // Burada ödeme başarılı olduğunda yapılacak işlemler
       // Örneğin, sipariş durumunu güncelleme, abonelik oluşturma, vb.
-      
+
       // E-posta gönderme kuyruğuna ekle
       await queues[QueueName.EMAIL].add(
         'payment-success',
@@ -163,10 +163,10 @@ export const handleWebhook = async (
     } else {
       // Ödeme başarısız
       logger.error(`PayTR payment failed for merchant_oid ${merchant_oid}`, { amount: total_amount });
-      
+
       // Burada ödeme başarısız olduğunda yapılacak işlemler
       // Örneğin, sipariş durumunu güncelleme, kullanıcıya bildirim gönderme, vb.
-      
+
       // E-posta gönderme kuyruğuna ekle
       await queues[QueueName.EMAIL].add(
         'payment-failed',
@@ -189,10 +189,10 @@ export const handleWebhook = async (
         }
       );
     }
-    
+
     // Webhook'u işlenmiş olarak işaretle (30 dakika TTL ile)
     await redisClient.set(idempotencyKey, 'processed', 'EX', 30 * 60);
-    
+
     // PayTR'ye başarılı yanıt gönder
     res.send('OK');
   } catch (error) {
@@ -212,19 +212,19 @@ export const checkPayment = async (
 ) => {
   try {
     const { merchantOid } = req.params;
-    
+
     if (!merchantOid) {
       return next(new AppError('Merchant OID is required', 400));
     }
-    
+
     // Tenant ID ve kullanıcı kontrolü
     if (!req.tenantId || !req.userId || !req.organizationId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
-    
+
     // Ödeme durumunu kontrol et
-    const paymentStatus = await paytrService.checkPayment(merchantOid);
-    
+    const paymentStatus = await paytrClient.checkPayment(merchantOid);
+
     res.status(200).json({
       status: 'success',
       data: paymentStatus,
@@ -245,23 +245,23 @@ export const refundPayment = async (
   try {
     const { merchantOid } = req.params;
     const { amount, refundReason } = req.body;
-    
+
     if (!merchantOid || !amount) {
       return next(new AppError('Merchant OID and amount are required', 400));
     }
-    
+
     // Tenant ID ve kullanıcı kontrolü
     if (!req.tenantId || !req.userId || !req.organizationId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
-    
+
     // İade işlemi
-    const refundResult = await paytrService.refund({
+    const refundResult = await paytrClient.refund({
       merchantOid,
       amount,
       refundReason,
     });
-    
+
     // Audit log oluştur
     await prisma.auditLog.create({
       data: {
@@ -277,7 +277,7 @@ export const refundPayment = async (
         },
       },
     });
-    
+
     res.status(200).json({
       status: 'success',
       data: refundResult,

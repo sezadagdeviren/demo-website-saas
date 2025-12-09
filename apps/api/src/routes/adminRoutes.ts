@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { compare } from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '@demo-saas/config';
-import { AuditLogService } from '../services/auditLogService';
+import { auditLoggingService } from '../services/auditLoggingService';
+import { EncryptionService } from '../services/encryptionService';
 
 const router = Router();
 
@@ -75,6 +76,15 @@ router.post('/login', async (req: Request, res: Response) => {
         );
 
         const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+        // Create session in database to satisfy auth middleware
+        await prisma.session.create({
+            data: {
+                userId: user.id,
+                token,
+                expiresAt,
+            },
+        });
 
         res.json({
             status: 'success',
@@ -802,13 +812,23 @@ router.get('/audit-logs', async (req: Request, res: Response) => {
         const action = req.query.action as string;
         const userId = req.query.userId as string;
 
-        const result = await AuditLogService.getLogs({
+        const { logs, total } = await auditLoggingService.getAuditLogs(undefined, {
             page,
             limit,
             resource,
             action,
             userId,
         });
+
+        const result = {
+            logs,
+            pagination: {
+                page,
+                limit,
+                totalCount: total,
+                totalPages: Math.ceil(total / limit),
+            }
+        };
 
         res.json({
             status: 'success',
@@ -918,8 +938,21 @@ router.put('/sites/:id/api-keys', async (req: Request, res: Response) => {
             });
         }
 
-        // TODO: Encrypt sensitive keys before storing
-        const encryptedKeys = validation.data;
+        // Encrypt sensitive keys before storing
+        const encryptedKeys: any = {};
+
+        if (validation.data.googleAnalytics) {
+            encryptedKeys.googleAnalytics = EncryptionService.encrypt(validation.data.googleAnalytics);
+        }
+        if (validation.data.googleTagManager) {
+            encryptedKeys.googleTagManager = EncryptionService.encrypt(validation.data.googleTagManager);
+        }
+        if (validation.data.facebookPixel) {
+            encryptedKeys.facebookPixel = EncryptionService.encrypt(validation.data.facebookPixel);
+        }
+        if (validation.data.aiApiKey) {
+            encryptedKeys.aiApiKey = EncryptionService.encrypt(validation.data.aiApiKey);
+        }
 
         let config = await prisma.siteConfiguration.findFirst({
             where: { siteId: id },
@@ -1045,6 +1078,120 @@ router.get('/sites/:id/advanced-config', async (req: Request, res: Response) => 
         res.status(500).json({
             status: 'error',
             message: 'Failed to fetch configuration',
+        });
+    }
+});
+
+
+/**
+ * GET /api/v1/admin/orders
+ * Get all orders/payments with details
+ */
+router.get('/orders', async (req: Request, res: Response) => {
+    try {
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 20;
+        const skip = (page - 1) * limit;
+
+        const [payments, totalCount] = await Promise.all([
+            prisma.payment.findMany({
+                skip,
+                take: limit,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                    organization: {
+                        include: {
+                            organizationUsers: {
+                                where: { role: 'OWNER' },
+                                include: {
+                                    user: {
+                                        select: {
+                                            id: true,
+                                            name: true,
+                                            email: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    site: {
+                        include: {
+                            domains: {
+                                where: { isPrimary: true },
+                            },
+                            hostingConfig: true,
+                            template: {
+                                select: {
+                                    name: true,
+                                    type: true,
+                                },
+                            },
+                        },
+                    },
+                    subscription: {
+                        include: {
+                            plan: true,
+                        },
+                    },
+                },
+            }),
+            prisma.payment.count(),
+        ]);
+
+        const formattedPayments = payments.map(payment => {
+            const user = payment.organization.organizationUsers[0]?.user;
+            const domain = payment.site?.domains[0]?.domain;
+
+            return {
+                id: payment.id,
+                amount: payment.amount,
+                currency: payment.currency,
+                status: payment.status,
+                method: payment.method,
+                provider: payment.provider,
+                createdAt: payment.createdAt,
+                invoiceNumber: payment.invoiceNumber,
+
+                user: user ? {
+                    name: user.name,
+                    email: user.email,
+                    id: user.id
+                } : null,
+
+                site: payment.site ? {
+                    name: payment.site.name,
+                    slug: payment.site.slug,
+                    domain: domain || null,
+                    template: payment.site.template.name,
+                    hosting: payment.site.hostingConfig ? 'Custom/Dedicated' : payment.site.hostingType,
+                    environment: payment.site.environment
+                } : null,
+
+                subscription: payment.subscription ? {
+                    plan: payment.subscription.plan.name,
+                    period: payment.subscription.plan.interval
+                } : null
+            };
+        });
+
+        res.json({
+            status: 'success',
+            data: {
+                orders: formattedPayments,
+                pagination: {
+                    page,
+                    limit,
+                    totalCount,
+                    totalPages: Math.ceil(totalCount / limit),
+                }
+            },
+        });
+    } catch (error) {
+        console.error('Error fetching orders:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch orders',
         });
     }
 });
