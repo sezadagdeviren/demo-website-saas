@@ -21,6 +21,7 @@ model User {
   organizationUsers OrganizationUser[]
   payments          Payment[]
   sessions          Session[]
+  mediaAssets       MediaAsset[]
 }
 
 model Session {
@@ -48,6 +49,7 @@ model Organization {
   subscriptions       Subscription[]
   tenantSettings      TenantSettings?
   usageQuotas         UsageQuota[]
+  mediaAssets         MediaAsset[]
 }
 
 model OrganizationUser {
@@ -94,15 +96,20 @@ model Plan {
 }
 
 model Template {
-  id           String       @id @default(cuid())
-  name         String
-  description  String?
-  type         TemplateType
-  thumbnailUrl String?
-  isActive     Boolean      @default(true)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  sites        Site[]
+  id            String       @id @default(cuid())
+  name          String
+  description   String?
+  type          TemplateType
+  thumbnailUrl  String?
+  previewUrl    String?
+  githubRepoUrl String?
+  features      Json?        @default("[]")
+  isPremium     Boolean      @default(false)
+  isActive      Boolean      @default(true)
+  metadata      Json?        @default("{}")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sites         Site[]
 }
 
 model Site {
@@ -240,6 +247,28 @@ model AuditLog {
   metadata       Json?
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model MediaAsset {
+  id             String       @id @default(cuid())
+  organizationId String
+  createdById    String
+  name           String
+  key            String       @unique
+  url            String
+  thumbnailUrl   String?
+  size           Int
+  type           String
+  directory      String?
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User         @relation(fields: [createdById], references: [id])
+
+  @@index([organizationId])
+  @@index([createdById])
+  @@index([directory])
 }
 
 model Domain {

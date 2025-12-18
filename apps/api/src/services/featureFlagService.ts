@@ -24,16 +24,16 @@ export class FeatureFlagService {
    */
   async isFeatureEnabled(organizationId: string, featureName: string): Promise<boolean> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       // Check cache first
       const cacheKey = `${this.CACHE_PREFIX}${organizationId}:${featureName}`;
       const cached = await this.redis.get(cacheKey);
-      
+
       if (cached !== null) {
         return cached === 'true';
       }
-      
+
       // Get from database
       const featureFlag = await prisma.featureFlag.findUnique({
         where: {
@@ -43,17 +43,17 @@ export class FeatureFlagService {
           },
         },
       });
-      
+
       const isEnabled = featureFlag?.isEnabled || false;
-      
+
       // Cache the result
       await this.redis.setex(cacheKey, this.CACHE_TTL, isEnabled.toString());
-      
+
       log.debug(`Feature flag checked: ${featureName} = ${isEnabled}`);
-      
+
       return isEnabled;
     } catch (error) {
-      log.error(`Error checking feature flag ${featureName}:`, error);
+      log.error(`Error checking feature flag ${featureName}:`, error as any);
       // Fail safe - return false for unknown features
       return false;
     }
@@ -64,7 +64,7 @@ export class FeatureFlagService {
    */
   async enableFeature(organizationId: string, featureName: string): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       await prisma.featureFlag.upsert({
         where: {
@@ -82,10 +82,10 @@ export class FeatureFlagService {
           isEnabled: true,
         },
       });
-      
+
       // Clear cache
       await this.clearFeatureCache(organizationId, featureName);
-      
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
@@ -98,10 +98,10 @@ export class FeatureFlagService {
           },
         },
       });
-      
+
       log.info(`Feature enabled: ${featureName}`);
     } catch (error) {
-      log.error(`Error enabling feature ${featureName}:`, error);
+      log.error(`Error enabling feature ${featureName}:`, error as any);
       throw new AppError('Failed to enable feature', 500);
     }
   }
@@ -111,7 +111,7 @@ export class FeatureFlagService {
    */
   async disableFeature(organizationId: string, featureName: string): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       await prisma.featureFlag.upsert({
         where: {
@@ -129,10 +129,10 @@ export class FeatureFlagService {
           isEnabled: false,
         },
       });
-      
+
       // Clear cache
       await this.clearFeatureCache(organizationId, featureName);
-      
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
@@ -145,10 +145,10 @@ export class FeatureFlagService {
           },
         },
       });
-      
+
       log.info(`Feature disabled: ${featureName}`);
     } catch (error) {
-      log.error(`Error disabling feature ${featureName}:`, error);
+      log.error(`Error disabling feature ${featureName}:`, error as any);
       throw new AppError('Failed to disable feature', 500);
     }
   }
@@ -158,34 +158,34 @@ export class FeatureFlagService {
    */
   async getFeatureFlags(organizationId: string): Promise<Record<string, boolean>> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       // Check cache first
       const cacheKey = `${this.CACHE_PREFIX}${organizationId}:all`;
       const cached = await this.redis.get(cacheKey);
-      
+
       if (cached) {
         return JSON.parse(cached);
       }
-      
+
       // Get from database
       const featureFlags = await prisma.featureFlag.findMany({
         where: { organizationId },
       });
-      
+
       const flags = featureFlags.reduce((acc, flag) => {
         acc[flag.name] = flag.isEnabled;
         return acc;
       }, {} as Record<string, boolean>);
-      
+
       // Cache the result
       await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(flags));
-      
+
       log.debug(`Retrieved ${featureFlags.length} feature flags`);
-      
+
       return flags;
     } catch (error) {
-      log.error('Error getting feature flags:', error);
+      log.error('Error getting feature flags:', error as any);
       throw new AppError('Failed to get feature flags', 500);
     }
   }
@@ -198,7 +198,7 @@ export class FeatureFlagService {
     flags: Record<string, boolean>
   ): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const operations = Object.entries(flags).map(([name, isEnabled]) =>
         prisma.featureFlag.upsert({
@@ -218,12 +218,12 @@ export class FeatureFlagService {
           },
         })
       );
-      
+
       await Promise.all(operations);
-      
+
       // Clear cache
       await this.clearAllFeatureCache(organizationId);
-      
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
@@ -235,10 +235,10 @@ export class FeatureFlagService {
           },
         },
       });
-      
+
       log.info(`Updated ${Object.keys(flags).length} feature flags`);
     } catch (error) {
-      log.error('Error setting feature flags:', error);
+      log.error('Error setting feature flags:', error as any);
       throw new AppError('Failed to set feature flags', 500);
     }
   }
@@ -265,7 +265,7 @@ export class FeatureFlagService {
     reason?: string;
   }> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       // Get organization's subscription
       const subscription = await prisma.subscription.findFirst({
@@ -273,38 +273,38 @@ export class FeatureFlagService {
         orderBy: { createdAt: 'desc' },
         include: { plan: true },
       });
-      
+
       if (!subscription) {
         return {
           hasAccess: false,
           reason: 'No active subscription',
         };
       }
-      
+
       // Check if feature is enabled
       const isEnabled = await this.isFeatureEnabled(organizationId, featureName);
-      
+
       if (!isEnabled) {
         return {
           hasAccess: false,
           reason: 'Feature not enabled for this tenant',
         };
       }
-      
+
       // Check plan-based access
       const planTier = subscription.plan.name.toLowerCase();
       const hasPlanAccess = this.checkPlanFeatureAccess(planTier, featureName);
-      
+
       if (!hasPlanAccess) {
         return {
           hasAccess: false,
           reason: `Feature not available in ${planTier} plan`,
         };
       }
-      
+
       return { hasAccess: true };
     } catch (error) {
-      log.error(`Error checking feature access for ${featureName}:`, error);
+      log.error(`Error checking feature access for ${featureName}:`, error as any);
       return {
         hasAccess: false,
         reason: 'Error checking feature access',
@@ -333,7 +333,7 @@ export class FeatureFlagService {
         featureFlags.MULTI_LANGUAGE,
       ],
     };
-    
+
     const features = planFeatures[planTier] || [];
     return features.includes(featureName);
   }
@@ -352,18 +352,18 @@ export class FeatureFlagService {
       const enabledFeatures = Object.keys(enabledFlags).filter(
         flag => enabledFlags[flag]
       );
-      
+
       const usagePercentage = availableFeatures.length > 0
         ? Math.round((enabledFeatures.length / availableFeatures.length) * 100)
         : 0;
-      
+
       return {
         enabledFeatures,
         availableFeatures,
         usagePercentage,
       };
     } catch (error) {
-      logger.error(`Error getting feature usage stats for ${organizationId}:`, error);
+      logger.error(`Error getting feature usage stats for ${organizationId}:`, error as any);
       return {
         enabledFeatures: [],
         availableFeatures: [],
@@ -381,10 +381,10 @@ export class FeatureFlagService {
         `${this.CACHE_PREFIX}${organizationId}:${featureName}`,
         `${this.CACHE_PREFIX}${organizationId}:all`,
       ];
-      
+
       await this.redis.del(...keys);
     } catch (error) {
-      logger.error('Error clearing feature cache:', error);
+      logger.error('Error clearing feature cache:', error as any);
     }
   }
 
@@ -395,12 +395,12 @@ export class FeatureFlagService {
     try {
       const pattern = `${this.CACHE_PREFIX}${organizationId}:*`;
       const keys = await this.redis.keys(pattern);
-      
+
       if (keys.length > 0) {
         await this.redis.del(...keys);
       }
     } catch (error) {
-      logger.error('Error clearing all feature cache:', error);
+      logger.error('Error clearing all feature cache:', error as any);
     }
   }
 
@@ -411,13 +411,13 @@ export class FeatureFlagService {
     return async (req: any, res: any, next: any) => {
       try {
         const organizationId = req.organizationId;
-        
+
         if (!organizationId) {
           return res.status(400).json({ error: 'Organization ID required' });
         }
-        
+
         const { hasAccess, reason } = await this.checkFeatureAccess(organizationId, featureName);
-        
+
         if (!hasAccess) {
           return res.status(403).json({
             error: 'Feature not available',
@@ -425,10 +425,10 @@ export class FeatureFlagService {
             feature: featureName,
           });
         }
-        
+
         next();
       } catch (error) {
-        logger.error(`Error in feature middleware for ${featureName}:`, error);
+        logger.error(`Error in feature middleware for ${featureName}:`, error as any);
         return res.status(500).json({ error: 'Internal server error' });
       }
     };

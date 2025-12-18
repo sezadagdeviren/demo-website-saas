@@ -1,3 +1,4 @@
+export * from '@prisma/client';
 import { PrismaClient } from '@prisma/client';
 import { connectToMongoDB, disconnectFromMongoDB } from './mongodb/connection';
 
@@ -15,11 +16,11 @@ export const initDatabases = async (): Promise<void> => {
   try {
     // Connect to MongoDB
     await connectToMongoDB();
-    
+
     // Test Prisma connection
     await prisma.$connect();
     console.log('Connected to PostgreSQL');
-    
+
     return Promise.resolve();
   } catch (error) {
     console.error('Failed to initialize databases:', error);
@@ -32,11 +33,11 @@ export const closeDatabases = async (): Promise<void> => {
   try {
     // Disconnect from MongoDB
     await disconnectFromMongoDB();
-    
+
     // Disconnect from PostgreSQL
     await prisma.$disconnect();
     console.log('Disconnected from databases');
-    
+
     return Promise.resolve();
   } catch (error) {
     console.error('Failed to close database connections:', error);

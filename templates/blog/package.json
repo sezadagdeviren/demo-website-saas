@@ -13,6 +13,7 @@
     "@demo-saas/ui": "workspace:*",
     "date-fns": "^2.30.0",
     "lucide-react": "^0.294.0",
+    "framer-motion": "^10.16.4",
     "next": "14.0.1",
     "next-mdx-remote": "^4.4.1",
     "react": "^18.2.0",

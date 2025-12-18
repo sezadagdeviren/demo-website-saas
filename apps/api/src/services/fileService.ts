@@ -51,10 +51,10 @@ export class FileService {
       const normalizedDirectory = directory.startsWith('/')
         ? directory.slice(1)
         : directory;
-      
+
       const fileDirectory = `tenants/${tenantId}/files/${normalizedDirectory}`;
       const fileKey = s3Storage.generateUniqueKey(filename, fileDirectory);
-      
+
       // Upload file to S3
       const fileUrl = await s3Storage.uploadFile(file, fileKey, contentType, {
         tenantId,
@@ -62,7 +62,7 @@ export class FileService {
         originalFilename: filename,
         ...metadata,
       });
-      
+
       // Generate thumbnail for images
       let thumbnailUrl: string | undefined;
       if (contentType.startsWith('image/')) {
@@ -70,7 +70,7 @@ export class FileService {
           const thumbnail = await sharp(file)
             .resize(300, 300, { fit: 'inside' })
             .toBuffer();
-          
+
           const thumbnailKey = `${path.dirname(fileKey)}/thumbnails/${path.basename(fileKey)}`;
           thumbnailUrl = await s3Storage.uploadFile(thumbnail, thumbnailKey, contentType, {
             tenantId,
@@ -82,9 +82,9 @@ export class FileService {
           logger.warn(`Failed to generate thumbnail for ${fileKey}:`, error);
         }
       }
-      
+
       // Store file metadata in database
-      const fileRecord = await prisma.asset.create({
+      const fileRecord = await prisma.mediaAsset.create({
         data: {
           name: filename,
           key: fileKey,
@@ -106,16 +106,16 @@ export class FileService {
           },
         },
       });
-      
+
       logger.info(`File uploaded: ${fileKey}`, { tenantId, userId });
-      
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
           organizationId: fileRecord.organizationId,
           userId,
           action: 'FILE_UPLOADED',
-          resource: 'Asset',
+          resource: 'MediaAsset',
           resourceId: fileRecord.id,
           metadata: {
             filename,
@@ -125,14 +125,14 @@ export class FileService {
           },
         },
       });
-      
+
       return fileRecord;
     } catch (error) {
       logger.error(`Error uploading file: ${error}`, { tenantId, userId, filename });
       throw error;
     }
   }
-  
+
   /**
    * List files for a tenant
    */
@@ -147,9 +147,9 @@ export class FileService {
       const normalizedDirectory = directory.startsWith('/')
         ? directory.slice(1)
         : directory;
-      
+
       // Query database for files
-      const files = await prisma.asset.findMany({
+      const files = await prisma.mediaAsset.findMany({
         where: {
           organization: {
             slug: tenantId,
@@ -163,13 +163,13 @@ export class FileService {
         skip: cursor ? 1 : 0,
         cursor: cursor
           ? {
-              id: cursor,
-            }
+            id: cursor,
+          }
           : undefined,
       });
-      
+
       // Get directories (folders)
-      const directories = await prisma.asset.groupBy({
+      const directories = await prisma.mediaAsset.groupBy({
         by: ['directory'],
         where: {
           organization: {
@@ -181,22 +181,22 @@ export class FileService {
           },
         },
       });
-      
+
       // Extract unique top-level directories
       const topLevelDirs = new Set<string>();
       directories.forEach((dir) => {
         if (!dir.directory) return;
-        
+
         const relativePath = normalizedDirectory
           ? dir.directory.slice(normalizedDirectory.length + 1)
           : dir.directory;
-        
+
         const parts = relativePath.split('/');
         if (parts.length > 0) {
           topLevelDirs.add(parts[0]);
         }
       });
-      
+
       // Create directory objects
       const directoryObjects = Array.from(topLevelDirs).map((dirName) => ({
         id: `dir_${dirName}`,
@@ -208,7 +208,7 @@ export class FileService {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }));
-      
+
       // Combine files and directories
       const result = [
         ...directoryObjects,
@@ -223,7 +223,7 @@ export class FileService {
           updatedAt: file.updatedAt.toISOString(),
         })),
       ];
-      
+
       return {
         files: result,
         nextCursor: files.length === limit ? files[files.length - 1].id : null,
@@ -233,14 +233,14 @@ export class FileService {
       throw error;
     }
   }
-  
+
   /**
    * Delete a file
    */
   async deleteFile({ tenantId, fileId, userId }: DeleteFileParams) {
     try {
       // Get file record
-      const file = await prisma.asset.findFirst({
+      const file = await prisma.mediaAsset.findFirst({
         where: {
           id: fileId,
           organization: {
@@ -248,14 +248,14 @@ export class FileService {
           },
         },
       });
-      
+
       if (!file) {
         throw new Error('File not found');
       }
-      
+
       // Delete file from S3
       await s3Storage.deleteFile(file.key);
-      
+
       // Delete thumbnail if exists
       if (file.thumbnailUrl) {
         const thumbnailKey = `${path.dirname(file.key)}/thumbnails/${path.basename(file.key)}`;
@@ -265,21 +265,21 @@ export class FileService {
           logger.warn(`Failed to delete thumbnail: ${thumbnailKey}`, { error });
         }
       }
-      
+
       // Delete file record from database
-      await prisma.asset.delete({
+      await prisma.mediaAsset.delete({
         where: {
           id: fileId,
         },
       });
-      
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
           organizationId: file.organizationId,
           userId,
           action: 'FILE_DELETED',
-          resource: 'Asset',
+          resource: 'MediaAsset',
           resourceId: fileId,
           metadata: {
             filename: file.name,
@@ -287,16 +287,16 @@ export class FileService {
           },
         },
       });
-      
+
       logger.info(`File deleted: ${file.key}`, { tenantId, userId });
-      
+
       return { success: true };
     } catch (error) {
       logger.error(`Error deleting file: ${error}`, { tenantId, fileId, userId });
       throw error;
     }
   }
-  
+
   /**
    * Create a directory
    */
@@ -306,9 +306,9 @@ export class FileService {
       const normalizedDirectory = directory.startsWith('/')
         ? directory.slice(1)
         : directory;
-      
+
       // Check if directory already exists
-      const existingDir = await prisma.asset.findFirst({
+      const existingDir = await prisma.mediaAsset.findFirst({
         where: {
           organization: {
             slug: tenantId,
@@ -317,11 +317,11 @@ export class FileService {
           name: '.directory',
         },
       });
-      
+
       if (existingDir) {
         return existingDir;
       }
-      
+
       // Create an empty file to represent the directory
       const fileKey = `tenants/${tenantId}/files/${normalizedDirectory}/.directory`;
       const fileUrl = await s3Storage.uploadFile(
@@ -334,9 +334,9 @@ export class FileService {
           isDirectory: 'true',
         }
       );
-      
+
       // Store directory metadata in database
-      const dirRecord = await prisma.asset.create({
+      const dirRecord = await prisma.mediaAsset.create({
         data: {
           name: '.directory',
           key: fileKey,
@@ -357,36 +357,36 @@ export class FileService {
           },
         },
       });
-      
+
       logger.info(`Directory created: ${normalizedDirectory}`, { tenantId, userId });
-      
+
       // Create audit log
       await prisma.auditLog.create({
         data: {
           organizationId: dirRecord.organizationId,
           userId,
           action: 'DIRECTORY_CREATED',
-          resource: 'Asset',
+          resource: 'MediaAsset',
           resourceId: dirRecord.id,
           metadata: {
             directory: normalizedDirectory,
           },
         },
       });
-      
+
       return dirRecord;
     } catch (error) {
       logger.error(`Error creating directory: ${error}`, { tenantId, userId, directory });
       throw error;
     }
   }
-  
+
   /**
    * Get file details
    */
   async getFile(tenantId: string, fileId: string) {
     try {
-      const file = await prisma.asset.findFirst({
+      const file = await prisma.mediaAsset.findFirst({
         where: {
           id: fileId,
           organization: {
@@ -394,27 +394,27 @@ export class FileService {
           },
         },
       });
-      
+
       if (!file) {
         throw new Error('File not found');
       }
-      
+
       return file;
     } catch (error) {
       logger.error(`Error getting file: ${error}`, { tenantId, fileId });
       throw error;
     }
   }
-  
+
   /**
    * Generate a signed URL for a file
    */
   async getSignedUrl(tenantId: string, fileId: string, expiresIn: number = 3600) {
     try {
       const file = await this.getFile(tenantId, fileId);
-      
+
       const signedUrl = await s3Storage.getSignedUrl(file.key, expiresIn);
-      
+
       return { signedUrl };
     } catch (error) {
       logger.error(`Error generating signed URL: ${error}`, { tenantId, fileId });

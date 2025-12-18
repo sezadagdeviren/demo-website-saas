@@ -82,6 +82,7 @@ export const env = envParse();
 export * from './aws';
 export * from './aws-security';
 export * from './aws-storage';
+export * from './aws-production-security';
 
 // Feature flags configuration
 export const featureFlags = {

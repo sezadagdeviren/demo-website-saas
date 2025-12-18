@@ -37,7 +37,7 @@ export class BackupService {
     try {
       const backupId = `backup_${organizationId}_${Date.now()}`;
       const backupPath = path.join(this.backupDir, `${backupId}.tar.gz`);
-      
+
       // Get organization details
       const organization = await prisma.organization.findUnique({
         where: { id: organizationId },
@@ -54,38 +54,38 @@ export class BackupService {
 
       // 1. Backup PostgreSQL schema
       await this.backupPostgreSQLSchema(organization.schemaName, tenantBackupDir);
-      
+
       // 2. Backup MongoDB collections (if any)
       await this.backupMongoDBCollections(organizationId, tenantBackupDir);
-      
+
       // 3. Backup file assets
       await this.backupFileAssets(organizationId, tenantBackupDir);
-      
+
       // 4. Backup configuration
       await this.backupConfiguration(organizationId, tenantBackupDir);
-      
+
       // 5. Create compressed archive
       await this.createCompressedArchive(tenantBackupDir, backupPath);
-      
+
       // 6. Clean up temporary directory
       await fs.rm(tenantBackupDir, { recursive: true, force: true });
-      
+
       // 7. Get backup size
       const stats = await fs.stat(backupPath);
       const size = stats.size;
-      
+
       // 8. Record backup in database
       await this.recordBackup(organizationId, backupId, backupPath, size, environment);
-      
+
       log.info(`Backup created successfully: ${backupId} (${this.formatBytes(size)})`);
-      
+
       return {
         backupId,
         backupPath,
         size,
       };
     } catch (error) {
-      log.error('Error creating backup:', error);
+      log.error('Error creating backup:', error as any);
       throw new AppError('Failed to create backup', 500);
     }
   }
@@ -104,7 +104,7 @@ export class BackupService {
     try {
       // Get backup record
       const backup = await this.getBackupRecord(organizationId, backupId);
-      
+
       if (!backup) {
         throw new AppError('Backup not found', 404);
       }
@@ -124,32 +124,32 @@ export class BackupService {
       try {
         // 1. Extract backup archive
         await this.extractBackupArchive(backupPath, restoreDir);
-        
+
         // 2. Restore PostgreSQL schema
         await this.restorePostgreSQLSchema(organizationId, restoreDir);
-        
+
         // 3. Restore MongoDB collections
         await this.restoreMongoDBCollections(organizationId, restoreDir);
-        
+
         // 4. Restore file assets
         await this.restoreFileAssets(organizationId, restoreDir);
-        
+
         // 5. Restore configuration
         await this.restoreConfiguration(organizationId, restoreDir);
-        
+
         // 6. Update tenant status
         await this.updateTenantStatus(organizationId, 'ACTIVE');
-        
+
         // 7. Record restore operation
         await this.recordRestore(organizationId, backupId, environment);
-        
+
         log.info(`Tenant restored successfully from backup ${backupId}`);
       } finally {
         // Clean up temporary directory
         await fs.rm(restoreDir, { recursive: true, force: true });
       }
     } catch (error) {
-      log.error('Error restoring from backup:', error);
+      log.error('Error restoring from backup:', error as any);
       throw new AppError('Failed to restore from backup', 500);
     }
   }
@@ -165,7 +165,7 @@ export class BackupService {
     status: string;
   }>> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       // Get backups from database
       const backups = await prisma.auditLog.findMany({
@@ -177,19 +177,22 @@ export class BackupService {
         take: 50,
       });
 
-      const backupList = backups.map(backup => ({
-        backupId: backup.metadata?.backupId || 'unknown',
-        createdAt: backup.createdAt.toISOString(),
-        size: backup.metadata?.size || 0,
-        environment: backup.metadata?.environment || 'DEMO',
-        status: backup.metadata?.status || 'completed',
-      }));
+      const backupList = backups.map(backup => {
+        const metadata = (backup.metadata as any) || {};
+        return {
+          backupId: metadata.backupId || 'unknown',
+          createdAt: backup.createdAt.toISOString(),
+          size: metadata.size || 0,
+          environment: metadata.environment || 'DEMO',
+          status: metadata.status || 'completed',
+        };
+      });
 
       log.debug(`Retrieved ${backupList.length} backups for organization ${organizationId}`);
-      
+
       return backupList;
     } catch (error) {
-      log.error('Error listing backups:', error);
+      log.error('Error listing backups:', error as any);
       throw new AppError('Failed to list backups', 500);
     }
   }
@@ -199,41 +202,41 @@ export class BackupService {
    */
   async cleanupOldBackups(organizationId: string): Promise<number> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       let deletedCount = 0;
-      
+
       // Get all backups for the organization
       const backups = await this.listTenantBackups(organizationId);
-      
+
       for (const backup of backups) {
         const backupDate = new Date(backup.createdAt);
         const daysSinceBackup = Math.floor((Date.now() - backupDate.getTime()) / (1000 * 60 * 60 * 24));
-        
+
         const retentionDays = this.retentionDays[backup.environment as keyof typeof this.retentionDays] || 7;
-        
+
         if (daysSinceBackup > retentionDays) {
           try {
             // Delete backup file
             const backupPath = path.join(this.backupDir, `${backup.backupId}.tar.gz`);
             await fs.unlink(backupPath);
-            
+
             // Record deletion
             await this.recordBackupDeletion(organizationId, backup.backupId);
-            
+
             deletedCount++;
             log.debug(`Deleted old backup: ${backup.backupId}`);
           } catch (error) {
-            log.error(`Error deleting backup ${backup.backupId}:`, error);
+            log.error(`Error deleting backup ${backup.backupId}:`, error as any);
           }
         }
       }
-      
+
       log.info(`Cleaned up ${deletedCount} old backups for organization ${organizationId}`);
-      
+
       return deletedCount;
     } catch (error) {
-      log.error('Error cleaning up old backups:', error);
+      log.error('Error cleaning up old backups:', error as any);
       throw new AppError('Failed to clean up old backups', 500);
     }
   }
@@ -243,7 +246,7 @@ export class BackupService {
    */
   async createScheduledBackups(): Promise<void> {
     logger.info('Starting scheduled backup process');
-    
+
     try {
       // Get all active organizations
       const organizations = await prisma.organization.findMany({
@@ -260,15 +263,15 @@ export class BackupService {
           await this.createTenantBackup(org.id, 'DEMO');
           logger.info(`Scheduled backup completed for ${org.slug}`);
         } catch (error) {
-          logger.error(`Scheduled backup failed for ${org.slug}:`, error);
+          logger.error(`Scheduled backup failed for ${org.slug}:`, error as any);
         }
       });
 
       await Promise.all(backupPromises);
-      
+
       logger.info(`Scheduled backup process completed for ${organizations.length} tenants`);
     } catch (error) {
-      logger.error('Error in scheduled backup process:', error);
+      logger.error('Error in scheduled backup process:', error as any);
     }
   }
 
@@ -278,15 +281,15 @@ export class BackupService {
   private async backupPostgreSQLSchema(schemaName: string, backupDir: string): Promise<void> {
     try {
       const backupFile = path.join(backupDir, 'postgresql_schema.sql');
-      
+
       // Create schema backup using pg_dump
       const command = `pg_dump -h ${env.DATABASE_URL.split('@')[1].split('/')[0].split(':')[0]} -U ${env.DATABASE_URL.split('://')[1].split(':')[0]} -d ${env.DATABASE_URL.split('/').pop()} -n ${schemaName} -f ${backupFile}`;
-      
+
       await execAsync(command);
-      
+
       logger.debug(`PostgreSQL schema backup created: ${schemaName}`);
     } catch (error) {
-      logger.error('Error backing up PostgreSQL schema:', error);
+      logger.error('Error backing up PostgreSQL schema:', error as any);
       // Don't throw error as this might not be available in all environments
     }
   }
@@ -297,15 +300,15 @@ export class BackupService {
   private async backupMongoDBCollections(organizationId: string, backupDir: string): Promise<void> {
     try {
       const backupFile = path.join(backupDir, 'mongodb_collections.json');
-      
+
       // Create MongoDB backup using mongodump
       const command = `mongodump --uri="${env.MONGODB_URI}" --db=tenant_${organizationId} --out=${backupDir}/mongodb`;
-      
+
       await execAsync(command);
-      
+
       logger.debug(`MongoDB collections backup created for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error backing up MongoDB collections:', error);
+      logger.error('Error backing up MongoDB collections:', error as any);
       // Don't throw error as this might not be available in all environments
     }
   }
@@ -317,15 +320,15 @@ export class BackupService {
     try {
       const assetsDir = path.join(backupDir, 'assets');
       await fs.mkdir(assetsDir, { recursive: true });
-      
+
       // In a real implementation, this would backup from S3/Cloudinary
       // For now, create a placeholder
       const placeholderFile = path.join(assetsDir, 'placeholder.txt');
       await fs.writeFile(placeholderFile, `Assets backup for tenant ${organizationId}\nCreated: ${new Date().toISOString()}`);
-      
+
       logger.debug(`File assets backup created for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error backing up file assets:', error);
+      logger.error('Error backing up file assets:', error as any);
     }
   }
 
@@ -335,15 +338,18 @@ export class BackupService {
   private async backupConfiguration(organizationId: string, backupDir: string): Promise<void> {
     try {
       const configFile = path.join(backupDir, 'configuration.json');
-      
+
       // Get organization configuration
       const organization = await prisma.organization.findUnique({
         where: { id: organizationId },
         include: {
           tenantSettings: true,
           subscriptions: true,
-          sites: true,
-          domains: true,
+          sites: {
+            include: {
+              domains: true,
+            },
+          },
           paymentIntegrations: true,
           usageQuotas: true,
           featureFlags: true,
@@ -353,10 +359,10 @@ export class BackupService {
       if (organization) {
         await fs.writeFile(configFile, JSON.stringify(organization, null, 2));
       }
-      
+
       logger.debug(`Configuration backup created for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error backing up configuration:', error);
+      logger.error('Error backing up configuration:', error as any);
     }
   }
 
@@ -367,10 +373,10 @@ export class BackupService {
     try {
       const command = `tar -czf ${outputPath} -C ${path.dirname(sourceDir)} ${path.basename(sourceDir)}`;
       await execAsync(command);
-      
+
       logger.debug(`Compressed archive created: ${outputPath}`);
     } catch (error) {
-      logger.error('Error creating compressed archive:', error);
+      logger.error('Error creating compressed archive:', error as any);
       throw error;
     }
   }
@@ -382,10 +388,10 @@ export class BackupService {
     try {
       const command = `tar -xzf ${archivePath} -C ${extractDir}`;
       await execAsync(command);
-      
+
       logger.debug(`Backup archive extracted to: ${extractDir}`);
     } catch (error) {
-      logger.error('Error extracting backup archive:', error);
+      logger.error('Error extracting backup archive:', error as any);
       throw error;
     }
   }
@@ -396,7 +402,7 @@ export class BackupService {
   private async restorePostgreSQLSchema(organizationId: string, restoreDir: string): Promise<void> {
     try {
       const schemaFile = path.join(restoreDir, 'postgresql_schema.sql');
-      
+
       // Check if schema file exists
       try {
         await fs.access(schemaFile);
@@ -408,10 +414,10 @@ export class BackupService {
       // Restore schema using psql
       const command = `psql "${env.DATABASE_URL}" -f ${schemaFile}`;
       await execAsync(command);
-      
+
       logger.debug(`PostgreSQL schema restored for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error restoring PostgreSQL schema:', error);
+      logger.error('Error restoring PostgreSQL schema:', error as any);
       // Don't throw error as this might not be available in all environments
     }
   }
@@ -422,7 +428,7 @@ export class BackupService {
   private async restoreMongoDBCollections(organizationId: string, restoreDir: string): Promise<void> {
     try {
       const mongodbDir = path.join(restoreDir, 'mongodb');
-      
+
       // Check if MongoDB backup exists
       try {
         await fs.access(mongodbDir);
@@ -434,10 +440,10 @@ export class BackupService {
       // Restore collections using mongorestore
       const command = `mongorestore --uri="${env.MONGODB_URI}" ${mongodbDir}`;
       await execAsync(command);
-      
+
       logger.debug(`MongoDB collections restored for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error restoring MongoDB collections:', error);
+      logger.error('Error restoring MongoDB collections:', error as any);
       // Don't throw error as this might not be available in all environments
     }
   }
@@ -448,7 +454,7 @@ export class BackupService {
   private async restoreFileAssets(organizationId: string, restoreDir: string): Promise<void> {
     try {
       const assetsDir = path.join(restoreDir, 'assets');
-      
+
       // Check if assets backup exists
       try {
         await fs.access(assetsDir);
@@ -461,7 +467,7 @@ export class BackupService {
       // For now, just log the action
       logger.debug(`File assets restored for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error restoring file assets:', error);
+      logger.error('Error restoring file assets:', error as any);
     }
   }
 
@@ -471,7 +477,7 @@ export class BackupService {
   private async restoreConfiguration(organizationId: string, restoreDir: string): Promise<void> {
     try {
       const configFile = path.join(restoreDir, 'configuration.json');
-      
+
       // Check if configuration file exists
       try {
         await fs.access(configFile);
@@ -483,12 +489,12 @@ export class BackupService {
       // Read and restore configuration
       const configData = await fs.readFile(configFile, 'utf8');
       const config = JSON.parse(configData);
-      
+
       // Restore configuration to database
       // This would involve updating the organization record with the backed up data
       logger.debug(`Configuration restored for tenant ${organizationId}`);
     } catch (error) {
-      logger.error('Error restoring configuration:', error);
+      logger.error('Error restoring configuration:', error as any);
     }
   }
 
@@ -595,7 +601,7 @@ export class BackupService {
     try {
       await fs.mkdir(this.backupDir, { recursive: true });
     } catch (error) {
-      logger.error('Error creating backup directory:', error);
+      logger.error('Error creating backup directory:', error as any);
     }
   }
 
@@ -604,11 +610,11 @@ export class BackupService {
    */
   private formatBytes(bytes: number): string {
     if (bytes === 0) return '0 Bytes';
-    
+
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    
+
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 }

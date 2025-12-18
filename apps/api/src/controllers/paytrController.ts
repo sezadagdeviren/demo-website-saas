@@ -123,7 +123,7 @@ export const handleWebhook = async (
     const idempotencyKey = `paytr_webhook_${merchant_oid}_${status}`;
 
     // Redis'te bu webhook'un daha önce işlenip işlenmediğini kontrol et
-    const redisClient = queues[QueueName.WEBHOOK].client;
+    const redisClient = await queues[QueueName.WEBHOOK].client;
     const processed = await redisClient.get(idempotencyKey);
 
     if (processed) {
@@ -191,7 +191,7 @@ export const handleWebhook = async (
     }
 
     // Webhook'u işlenmiş olarak işaretle (30 dakika TTL ile)
-    await redisClient.set(idempotencyKey, 'processed', 'EX', 30 * 60);
+    await (await queues[QueueName.WEBHOOK].client).set(idempotencyKey, 'processed', 'EX', 30 * 60);
 
     // PayTR'ye başarılı yanıt gönder
     res.send('OK');

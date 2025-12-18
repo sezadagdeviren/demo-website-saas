@@ -30,32 +30,32 @@ export class MonitoringService {
     statusCode: number
   ): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const timestamp = Date.now();
       const key = `${this.METRICS_PREFIX}${organizationId}:api:${endpoint}:${method}`;
-      
+
       // Store response time data
       await this.redis.lpush(`${key}:response_times`, responseTime);
       await this.redis.lpush(`${key}:status_codes`, statusCode);
       await this.redis.lpush(`${key}:timestamps`, timestamp);
-      
+
       // Keep only last 1000 entries
       await this.redis.ltrim(`${key}:response_times`, 0, 999);
       await this.redis.ltrim(`${key}:status_codes`, 0, 999);
       await this.redis.ltrim(`${key}:timestamps`, 0, 999);
-      
+
       // Set TTL
       await this.redis.expire(`${key}:response_times`, this.METRICS_TTL);
       await this.redis.expire(`${key}:status_codes`, this.METRICS_TTL);
       await this.redis.expire(`${key}:timestamps`, this.METRICS_TTL);
-      
+
       // Check SLA compliance
       await this.checkSLACompliance(organizationId, endpoint, responseTime, statusCode);
-      
+
       log.debug(`API response time tracked: ${endpoint} ${method} - ${responseTime}ms`);
     } catch (error) {
-      log.error('Error tracking API response time:', error);
+      log.error('Error tracking API response time:', error as any);
     }
   }
 
@@ -69,29 +69,29 @@ export class MonitoringService {
     unit: string = 'percent'
   ): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const timestamp = Date.now();
       const key = `${this.METRICS_PREFIX}${organizationId}:resources:${resourceType}`;
-      
+
       // Store resource usage data
       await this.redis.lpush(`${key}:usage`, usage);
       await this.redis.lpush(`${key}:timestamps`, timestamp);
-      
+
       // Keep only last 1000 entries
       await this.redis.ltrim(`${key}:usage`, 0, 999);
       await this.redis.ltrim(`${key}:timestamps`, 0, 999);
-      
+
       // Set TTL
       await this.redis.expire(`${key}:usage`, this.METRICS_TTL);
       await this.redis.expire(`${key}:timestamps`, this.METRICS_TTL);
-      
+
       // Check resource thresholds
       await this.checkResourceThresholds(organizationId, resourceType, usage);
-      
+
       log.debug(`Resource usage tracked: ${resourceType} - ${usage}${unit}`);
     } catch (error) {
-      log.error('Error tracking resource usage:', error);
+      log.error('Error tracking resource usage:', error as any);
     }
   }
 
@@ -105,35 +105,35 @@ export class MonitoringService {
     stackTrace?: string
   ): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const timestamp = Date.now();
       const key = `${this.METRICS_PREFIX}${organizationId}:errors:${errorType}`;
-      
+
       // Store error data
       await this.redis.lpush(`${key}:messages`, errorMessage);
       await this.redis.lpush(`${key}:timestamps`, timestamp);
-      
+
       if (stackTrace) {
         await this.redis.lpush(`${key}:stack_traces`, stackTrace);
         await this.redis.ltrim(`${key}:stack_traces`, 0, 99); // Keep only last 100 stack traces
       }
-      
+
       // Keep only last 1000 entries
       await this.redis.ltrim(`${key}:messages`, 0, 999);
       await this.redis.ltrim(`${key}:timestamps`, 0, 999);
-      
+
       // Set TTL
       await this.redis.expire(`${key}:messages`, this.METRICS_TTL);
       await this.redis.expire(`${key}:timestamps`, this.METRICS_TTL);
       await this.redis.expire(`${key}:stack_traces`, this.METRICS_TTL);
-      
+
       // Check error thresholds
       await this.checkErrorThresholds(organizationId, errorType);
-      
+
       log.debug(`Error tracked: ${errorType} - ${errorMessage}`);
     } catch (error) {
-      log.error('Error tracking error rate:', error);
+      log.error('Error tracking error rate:', error as any);
     }
   }
 
@@ -160,7 +160,7 @@ export class MonitoringService {
 
       const planTier = subscription.plan.name.toLowerCase();
       const slaThresholds = this.getSLAThresholds(planTier);
-      
+
       // Check response time SLA
       if (responseTime > slaThresholds.responseTime) {
         await this.createAlert(organizationId, {
@@ -176,7 +176,7 @@ export class MonitoringService {
           },
         });
       }
-      
+
       // Check error rate SLA
       if (statusCode >= 400) {
         await this.createAlert(organizationId, {
@@ -192,7 +192,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      logger.error('Error checking SLA compliance:', error);
+      logger.error('Error checking SLA compliance:', error as any);
     }
   }
 
@@ -211,9 +211,9 @@ export class MonitoringService {
         disk: 90,
         network: 75,
       };
-      
+
       const threshold = thresholds[resourceType as keyof typeof thresholds];
-      
+
       if (usage > threshold) {
         await this.createAlert(organizationId, {
           type: 'RESOURCE_THRESHOLD_EXCEEDED',
@@ -228,7 +228,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      logger.error('Error checking resource thresholds:', error);
+      logger.error('Error checking resource thresholds:', error as any);
     }
   }
 
@@ -242,14 +242,14 @@ export class MonitoringService {
     try {
       const key = `${this.METRICS_PREFIX}${organizationId}:errors:${errorType}`;
       const errorCount = await this.redis.llen(`${key}:timestamps`);
-      
+
       // Check if error count exceeds threshold in last hour
       const oneHourAgo = Date.now() - (60 * 60 * 1000);
       const recentErrors = await this.redis.lrange(`${key}:timestamps`, 0, -1);
-      const recentErrorCount = recentErrors.filter(timestamp => 
+      const recentErrorCount = recentErrors.filter(timestamp =>
         parseInt(timestamp) > oneHourAgo
       ).length;
-      
+
       if (recentErrorCount > 10) { // Threshold: 10 errors per hour
         await this.createAlert(organizationId, {
           type: 'ERROR_RATE_HIGH',
@@ -264,7 +264,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      logger.error('Error checking error thresholds:', error);
+      logger.error('Error checking error thresholds:', error as any);
     }
   }
 
@@ -282,11 +282,11 @@ export class MonitoringService {
     }
   ): Promise<void> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const alertId = `alert_${organizationId}_${Date.now()}`;
       const alertKey = `${this.ALERTS_PREFIX}${organizationId}:${alertId}`;
-      
+
       const alertData = {
         id: alertId,
         organizationId,
@@ -298,10 +298,10 @@ export class MonitoringService {
         createdAt: new Date().toISOString(),
         status: 'ACTIVE',
       };
-      
+
       // Store alert in Redis
       await this.redis.setex(alertKey, this.METRICS_TTL, JSON.stringify(alertData));
-      
+
       // Store alert in database
       await prisma.auditLog.create({
         data: {
@@ -312,15 +312,15 @@ export class MonitoringService {
           metadata: alertData,
         },
       });
-      
+
       // Send notification if critical
       if (alert.severity === 'CRITICAL' || alert.severity === 'ERROR') {
         await this.sendAlertNotification(organizationId, alertData);
       }
-      
+
       log.warn(`Alert created: ${alert.title}`, { alertId, severity: alert.severity });
     } catch (error) {
-      log.error('Error creating alert:', error);
+      log.error('Error creating alert:', error as any);
     }
   }
 
@@ -349,7 +349,7 @@ export class MonitoringService {
         errorRate: 1, // 1%
       },
     };
-    
+
     return thresholds[planTier as keyof typeof thresholds] || thresholds.free;
   }
 
@@ -366,14 +366,14 @@ export class MonitoringService {
         where: { organizationId },
         include: { user: true },
       });
-      
+
       // Send notification to each user
       for (const orgUser of users) {
         // In a real implementation, this would send actual notifications
         logger.warn(`Alert notification sent to ${orgUser.user.email}: ${alert.title}`);
       }
     } catch (error) {
-      logger.error('Error sending alert notification:', error);
+      logger.error('Error sending alert notification:', error as any);
     }
   }
 
@@ -412,25 +412,25 @@ export class MonitoringService {
     }>;
   }> {
     const log = tenantLogger(organizationId);
-    
+
     try {
       const timeRangeMs = this.getTimeRangeMs(timeRange);
       const cutoffTime = Date.now() - timeRangeMs;
-      
+
       // Get API metrics
       const apiMetrics = await this.getApiMetrics(organizationId, cutoffTime);
-      
+
       // Get resource metrics
       const resourceMetrics = await this.getResourceMetrics(organizationId, cutoffTime);
-      
+
       // Get error metrics
       const errorMetrics = await this.getErrorMetrics(organizationId, cutoffTime);
-      
+
       // Get active alerts
       const alerts = await this.getActiveAlerts(organizationId);
-      
+
       log.debug(`Retrieved monitoring metrics for organization ${organizationId}`);
-      
+
       return {
         apiMetrics,
         resourceMetrics,
@@ -438,7 +438,7 @@ export class MonitoringService {
         alerts,
       };
     } catch (error) {
-      log.error('Error getting monitoring metrics:', error);
+      log.error('Error getting monitoring metrics:', error as any);
       throw new AppError('Failed to get monitoring metrics', 500);
     }
   }
@@ -456,41 +456,41 @@ export class MonitoringService {
       // Get all API endpoints for the organization
       const pattern = `${this.METRICS_PREFIX}${organizationId}:api:*`;
       const keys = await this.redis.keys(pattern);
-      
+
       let totalRequests = 0;
       let totalResponseTime = 0;
       let errorCount = 0;
       let slaViolations = 0;
-      
+
       for (const key of keys) {
         if (key.includes(':response_times:')) {
           const responseTimes = await this.redis.lrange(key, 0, -1);
           const timestamps = await this.redis.lrange(key.replace(':response_times:', ':timestamps:'), 0, -1);
-          
-          const recentData = responseTimes.filter((_, index) => 
+
+          const recentData = responseTimes.filter((_, index) =>
             parseInt(timestamps[index]) > cutoffTime
           );
-          
+
           totalRequests += recentData.length;
           totalResponseTime += recentData.reduce((sum, time) => sum + parseFloat(time), 0);
         }
-        
+
         if (key.includes(':status_codes:')) {
           const statusCodes = await this.redis.lrange(key, 0, -1);
           const timestamps = await this.redis.lrange(key.replace(':status_codes:', ':timestamps:'), 0, -1);
-          
-          const recentData = statusCodes.filter((_, index) => 
+
+          const recentData = statusCodes.filter((_, index) =>
             parseInt(timestamps[index]) > cutoffTime
           );
-          
+
           errorCount += recentData.filter(code => parseInt(code) >= 400).length;
         }
       }
-      
+
       const averageResponseTime = totalRequests > 0 ? totalResponseTime / totalRequests : 0;
       const errorRate = totalRequests > 0 ? (errorCount / totalRequests) * 100 : 0;
       const slaCompliance = totalRequests > 0 ? ((totalRequests - slaViolations) / totalRequests) * 100 : 100;
-      
+
       return {
         totalRequests,
         averageResponseTime: Math.round(averageResponseTime),
@@ -498,7 +498,7 @@ export class MonitoringService {
         slaCompliance: Math.round(slaCompliance * 100) / 100,
       };
     } catch (error) {
-      logger.error('Error getting API metrics:', error);
+      logger.error('Error getting API metrics:', error as any);
       return {
         totalRequests: 0,
         averageResponseTime: 0,
@@ -519,16 +519,16 @@ export class MonitoringService {
     try {
       const resources = ['cpu', 'memory', 'disk'];
       const metrics: any = {};
-      
+
       for (const resource of resources) {
         const key = `${this.METRICS_PREFIX}${organizationId}:resources:${resource}`;
         const usage = await this.redis.lrange(`${key}:usage`, 0, -1);
         const timestamps = await this.redis.lrange(`${key}:timestamps`, 0, -1);
-        
-        const recentData = usage.filter((_, index) => 
+
+        const recentData = usage.filter((_, index) =>
           parseInt(timestamps[index]) > cutoffTime
         ).map(val => parseFloat(val));
-        
+
         if (recentData.length > 0) {
           metrics[resource] = {
             average: Math.round(recentData.reduce((sum, val) => sum + val, 0) / recentData.length),
@@ -538,10 +538,10 @@ export class MonitoringService {
           metrics[resource] = { average: 0, peak: 0 };
         }
       }
-      
+
       return metrics;
     } catch (error) {
-      logger.error('Error getting resource metrics:', error);
+      logger.error('Error getting resource metrics:', error as any);
       return {
         cpu: { average: 0, peak: 0 },
         memory: { average: 0, peak: 0 },
@@ -565,7 +565,7 @@ export class MonitoringService {
     try {
       const pattern = `${this.METRICS_PREFIX}${organizationId}:errors:*`;
       const keys = await this.redis.keys(pattern);
-      
+
       let totalErrors = 0;
       const errorTypes: Record<string, number> = {};
       const recentErrors: Array<{
@@ -573,20 +573,20 @@ export class MonitoringService {
         message: string;
         timestamp: string;
       }> = [];
-      
+
       for (const key of keys) {
         if (key.includes(':messages:')) {
           const errorType = key.split(':').pop()?.replace(':messages', '') || 'unknown';
           const messages = await this.redis.lrange(key, 0, -1);
           const timestamps = await this.redis.lrange(key.replace(':messages:', ':timestamps:'), 0, -1);
-          
-          const recentData = messages.filter((_, index) => 
+
+          const recentData = messages.filter((_, index) =>
             parseInt(timestamps[index]) > cutoffTime
           );
-          
+
           totalErrors += recentData.length;
           errorTypes[errorType] = (errorTypes[errorType] || 0) + recentData.length;
-          
+
           // Add recent errors
           recentData.forEach((message, index) => {
             recentErrors.push({
@@ -597,17 +597,17 @@ export class MonitoringService {
           });
         }
       }
-      
+
       // Sort recent errors by timestamp (newest first)
       recentErrors.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-      
+
       return {
         totalErrors,
         errorTypes,
         recentErrors: recentErrors.slice(0, 10), // Return only last 10 errors
       };
     } catch (error) {
-      logger.error('Error getting error metrics:', error);
+      logger.error('Error getting error metrics:', error as any);
       return {
         totalErrors: 0,
         errorTypes: {},
@@ -631,9 +631,9 @@ export class MonitoringService {
     try {
       const pattern = `${this.ALERTS_PREFIX}${organizationId}:*`;
       const keys = await this.redis.keys(pattern);
-      
+
       const alerts = [];
-      
+
       for (const key of keys) {
         const alertData = await this.redis.get(key);
         if (alertData) {
@@ -649,13 +649,13 @@ export class MonitoringService {
           });
         }
       }
-      
+
       // Sort by creation time (newest first)
       alerts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      
+
       return alerts.slice(0, 20); // Return only last 20 alerts
     } catch (error) {
-      logger.error('Error getting active alerts:', error);
+      logger.error('Error getting active alerts:', error as any);
       return [];
     }
   }

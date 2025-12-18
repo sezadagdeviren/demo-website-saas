@@ -1,7 +1,5 @@
-import { PrismaClient, DomainStatus } from '@prisma/client';
+import { DomainStatus, prisma } from '@demo-saas/database';
 import { getCloudflareClient, DNSRecord } from './cloudflareClient';
-
-const prisma = new PrismaClient();
 
 export interface AddDomainInput {
     siteId: string;
@@ -71,7 +69,7 @@ export class DomainService {
                 domain,
                 isPrimary,
                 status: DomainStatus.PENDING,
-                dnsRecords: requiredDNSRecords,
+                dnsRecords: requiredDNSRecords as any,
                 sslEnabled: false,
                 dnsVerified: false,
             },
@@ -109,7 +107,7 @@ export class DomainService {
             };
         }
 
-        const expectedRecords = domain.dnsRecords as DNSRecord[];
+        const expectedRecords = (domain.dnsRecords as any) as DNSRecord[];
 
         try {
             // Check DNS records using Cloudflare
@@ -203,7 +201,7 @@ export class DomainService {
                     providerData: {
                         zone,
                         sslStatus,
-                    },
+                    } as any,
                 },
             });
 

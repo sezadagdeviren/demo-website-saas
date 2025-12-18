@@ -28,54 +28,58 @@ export const identifyTenant = async (
 ) => {
   try {
     let tenantId: string | undefined;
-    
+
     // 1. Check header
     const headerTenantId = req.headers['x-tenant-id'] as string;
     if (headerTenantId) {
       tenantId = headerTenantId;
     }
-    
+
     // 2. Check subdomain
     if (!tenantId) {
       const host = req.headers.host || '';
       const subdomain = host.split('.')[0];
-      
+
       if (subdomain && subdomain !== 'www' && subdomain !== 'api') {
         // Look up organization by slug
         const organization = await prisma.organization.findUnique({
           where: { slug: subdomain },
           select: { id: true, slug: true },
         });
-        
+
         if (organization) {
           tenantId = organization.slug;
         }
       }
     }
-    
+
     // 3. Check custom domain
     if (!tenantId) {
       const host = req.headers.host || '';
-      
+
       // Look up domain in database
       const domain = await prisma.domain.findUnique({
         where: { domain: host },
-        select: { organizationId: true },
+        include: {
+          site: {
+            select: { organizationId: true }
+          }
+        },
       });
-      
-      if (domain) {
+
+      if (domain && domain.site) {
         // Get organization by ID
         const organization = await prisma.organization.findUnique({
-          where: { id: domain.organizationId },
+          where: { id: domain.site.organizationId },
           select: { slug: true },
         });
-        
+
         if (organization) {
           tenantId = organization.slug;
         }
       }
     }
-    
+
     // If tenant ID is found, attach it to the request
     if (tenantId) {
       // Get organization by slug
@@ -83,15 +87,15 @@ export const identifyTenant = async (
         where: { slug: tenantId },
         select: { id: true, schemaName: true },
       });
-      
+
       if (!organization) {
         return next(new AppError('Tenant not found', 404));
       }
-      
+
       // Attach tenant info to request
       req.tenantId = tenantId;
       req.organizationId = organization.id;
-      
+
       // Log tenant request
       logger.debug(`Request for tenant: ${tenantId}`, {
         tenantId,
@@ -99,7 +103,7 @@ export const identifyTenant = async (
         method: req.method,
       });
     }
-    
+
     next();
   } catch (error) {
     next(error);
@@ -118,6 +122,6 @@ export const requireTenant = (
   if (!req.tenantId) {
     return next(new AppError('Tenant identification required', 400));
   }
-  
+
   next();
 };

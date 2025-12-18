@@ -16,17 +16,19 @@ import {
   ArrowLeftOnRectangleIcon,
   Bars3Icon,
   XMarkIcon,
+  ServerIcon,
+  ShoppingCartIcon,
 } from '@heroicons/react/24/outline';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
-  { name: 'Tenants', href: '/tenants', icon: UsersIcon },
-  { name: 'Templates', href: '/templates', icon: DocumentDuplicateIcon },
-  { name: 'Sites', href: '/sites', icon: GlobeAltIcon },
-  { name: 'Products', href: '/products', icon: CubeIcon },
-  { name: 'Billing', href: '/billing', icon: CreditCardIcon },
-  { name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
-  { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
+  { name: 'Users', href: '/dashboard/users', icon: UsersIcon },
+  { name: 'Sites', href: '/dashboard/sites', icon: GlobeAltIcon },
+  { name: 'Templates', href: '/dashboard/templates', icon: DocumentDuplicateIcon },
+  { name: 'Domains', href: '/dashboard/domains', icon: ServerIcon },
+  { name: 'Orders', href: '/dashboard/orders', icon: ShoppingCartIcon },
+  { name: 'Reports', href: '/dashboard/reports', icon: ChartBarIcon },
+  { name: 'Settings', href: '/dashboard/settings', icon: Cog6ToothIcon },
 ];
 
 export function Sidebar() {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { DemoDataService, DemoProject } from '@/lib/demoData';
-import { Plus, Edit, Trash2, ExternalLink } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, FolderKanban } from 'lucide-react';
 
 export default function AdminProjects() {
     const [projects, setProjects] = useState(DemoDataService.getProjects());

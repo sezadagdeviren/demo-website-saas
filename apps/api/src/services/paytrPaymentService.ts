@@ -1,8 +1,6 @@
-import { PrismaClient, PaymentStatus, PaymentMethod } from '@prisma/client';
+import { PaymentStatus, PaymentMethod, prisma } from '@demo-saas/database';
 import { paytrClient } from './paytrClient';
 import { logger } from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 export interface CreatePaymentInput {
     organizationId: string;
@@ -15,6 +13,7 @@ export interface CreatePaymentInput {
     userName: string;
     userPhone?: string;
     userAddress?: string;
+    userId?: string;
 }
 
 export interface PayTRIframeRequest {
@@ -67,7 +66,7 @@ export class PayTRPaymentService {
             organizationId,
             siteId,
             subscriptionId,
-            userId, // Destructure userId
+            userId,
             amount,
             currency = 'TRY', // Default to TRY
             description,

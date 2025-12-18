@@ -21,13 +21,13 @@ export class SecretsManagementService {
     try {
       const iv = crypto.randomBytes(16);
       const cipher = crypto.createCipher('aes-256-cbc', this.encryptionKey);
-      
+
       let encrypted = cipher.update(secret, 'utf8', 'hex');
       encrypted += cipher.final('hex');
-      
+
       return iv.toString('hex') + ':' + encrypted;
     } catch (error) {
-      logger.error('Error encrypting secret:', error);
+      logger.error('Error encrypting secret:', error as any);
       throw new AppError('Failed to encrypt secret', 500);
     }
   }
@@ -41,18 +41,18 @@ export class SecretsManagementService {
       if (parts.length !== 2) {
         throw new Error('Invalid encrypted secret format');
       }
-      
+
       const iv = Buffer.from(parts[0], 'hex');
       const encrypted = parts[1];
-      
+
       const decipher = crypto.createDecipher('aes-256-cbc', this.encryptionKey);
-      
+
       let decrypted = decipher.update(encrypted, 'hex', 'utf8');
       decrypted += decipher.final('utf8');
-      
+
       return decrypted;
     } catch (error) {
-      logger.error('Error decrypting secret:', error);
+      logger.error('Error decrypting secret:', error as any);
       throw new AppError('Failed to decrypt secret', 500);
     }
   }
@@ -69,13 +69,13 @@ export class SecretsManagementService {
     try {
       const encryptedValue = this.encrypt(secretValue);
       const secretId = crypto.randomUUID();
-      
+
       // In a real implementation, this would store to a secure vault like:
       // - HashiCorp Vault
       // - AWS Secrets Manager
       // - Azure Key Vault
       // - Google Secret Manager
-      
+
       // For now, we'll use a simple in-memory store (NOT PRODUCTION READY)
       const secret = {
         id: secretId,
@@ -88,13 +88,13 @@ export class SecretsManagementService {
         nextRotationAt: new Date(Date.now() + this.rotationInterval).toISOString(),
         isActive: true,
       };
-      
+
       // Store in database (in production, use proper vault)
       await this.storeSecretInDatabase(secret);
-      
+
       logger.info(`Secret stored: ${secretName} for organization ${organizationId}`);
     } catch (error) {
-      logger.error('Error storing secret:', error);
+      logger.error('Error storing secret:', error as any);
       throw new AppError('Failed to store secret', 500);
     }
   }
@@ -105,26 +105,26 @@ export class SecretsManagementService {
   async getSecret(organizationId: string, secretName: string): Promise<string> {
     try {
       const secret = await this.getSecretFromDatabase(organizationId, secretName);
-      
+
       if (!secret) {
         throw new AppError('Secret not found', 404);
       }
-      
+
       if (!secret.isActive) {
         throw new AppError('Secret is inactive', 403);
       }
-      
+
       const decryptedValue = this.decrypt(secret.encryptedValue);
-      
+
       // Log secret access for audit
       logger.info(`Secret accessed: ${secretName} by organization ${organizationId}`);
-      
+
       return decryptedValue;
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
       }
-      logger.error('Error retrieving secret:', error);
+      logger.error('Error retrieving secret:', error as any);
       throw new AppError('Failed to retrieve secret', 500);
     }
   }
@@ -139,15 +139,15 @@ export class SecretsManagementService {
   ): Promise<string> {
     try {
       const secret = await this.getSecretFromDatabase(organizationId, secretName);
-      
+
       if (!secret) {
         throw new AppError('Secret not found', 404);
       }
-      
+
       // Generate new secret if not provided
       const newValue = newSecretValue || this.generateSecureSecret();
       const encryptedValue = this.encrypt(newValue);
-      
+
       // Update secret in database
       await this.updateSecretInDatabase(secret.id, {
         encryptedValue,
@@ -155,18 +155,18 @@ export class SecretsManagementService {
         nextRotationAt: new Date(Date.now() + this.rotationInterval).toISOString(),
         version: (secret.version || 1) + 1,
       });
-      
+
       // Archive old version
       await this.archiveSecretVersion(secret.id, secret.encryptedValue);
-      
+
       logger.info(`Secret rotated: ${secretName} for organization ${organizationId}`);
-      
+
       return newValue;
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
       }
-      logger.error('Error rotating secret:', error);
+      logger.error('Error rotating secret:', error as any);
       throw new AppError('Failed to rotate secret', 500);
     }
   }
@@ -184,7 +184,7 @@ export class SecretsManagementService {
   }>> {
     try {
       const secrets = await this.getSecretsFromDatabase(organizationId);
-      
+
       return secrets.map(secret => ({
         name: secret.name,
         createdAt: secret.createdAt,
@@ -194,7 +194,7 @@ export class SecretsManagementService {
         version: secret.version || 1,
       }));
     } catch (error) {
-      logger.error('Error listing secrets:', error);
+      logger.error('Error listing secrets:', error as any);
       throw new AppError('Failed to list secrets', 500);
     }
   }
@@ -205,23 +205,23 @@ export class SecretsManagementService {
   async deleteSecret(organizationId: string, secretName: string): Promise<void> {
     try {
       const secret = await this.getSecretFromDatabase(organizationId, secretName);
-      
+
       if (!secret) {
         throw new AppError('Secret not found', 404);
       }
-      
+
       // Soft delete - mark as inactive
       await this.updateSecretInDatabase(secret.id, {
         isActive: false,
         deletedAt: new Date().toISOString(),
       });
-      
+
       logger.info(`Secret deleted: ${secretName} for organization ${organizationId}`);
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
       }
-      logger.error('Error deleting secret:', error);
+      logger.error('Error deleting secret:', error as any);
       throw new AppError('Failed to delete secret', 500);
     }
   }
@@ -237,14 +237,14 @@ export class SecretsManagementService {
     try {
       const now = new Date();
       const secrets = await this.getSecretsNeedingRotationFromDatabase(now);
-      
+
       return secrets.map(secret => ({
         organizationId: secret.organizationId,
         secretName: secret.name,
         nextRotationAt: secret.nextRotationAt,
       }));
     } catch (error) {
-      logger.error('Error getting secrets needing rotation:', error);
+      logger.error('Error getting secrets needing rotation:', error as any);
       return [];
     }
   }
@@ -351,7 +351,7 @@ export class SecretsManagementService {
       'secret',
     ];
 
-    const hasCommonPattern = commonPatterns.some(pattern => 
+    const hasCommonPattern = commonPatterns.some(pattern =>
       secret.toLowerCase().includes(pattern)
     );
 
@@ -390,11 +390,11 @@ export class SecretsManagementService {
     const length = 32;
     const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
     let password = '';
-    
+
     for (let i = 0; i < length; i++) {
       password += charset.charAt(Math.floor(Math.random() * charset.length));
     }
-    
+
     return password;
   }
 }

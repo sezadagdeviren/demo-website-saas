@@ -144,7 +144,7 @@ export class AuthService {
    */
   private async createSession(userId: string) {
     // Create JWT token
-    const expiresIn = env.JWT_EXPIRATION || '1d';
+    const expiresIn = (env.JWT_EXPIRATION || '1d') as any;
     const token = jwt.sign({ userId }, env.JWT_SECRET, { expiresIn });
 
     // Calculate expiration date

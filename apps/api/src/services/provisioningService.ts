@@ -27,48 +27,48 @@ export class ProvisioningService {
     templateType?: string;
   }) {
     const { tenantId, organizationId, planId, email, templateType = 'e-commerce' } = data;
-    
+
     const log = tenantLogger(organizationId);
     log.info(`Starting tenant provisioning for ${tenantId}`);
 
     try {
       // 1. Create PostgreSQL schema for tenant
       await this.createTenantSchema(tenantId, organizationId);
-      
+
       // 2. Clone and setup template
       const sitePath = await this.cloneTemplate(tenantId, templateType);
-      
+
       // 3. Configure template for tenant
       await this.configureTemplate(sitePath, tenantId, organizationId);
-      
+
       // 4. Deploy to Vercel
       const deploymentUrl = await this.deployToVercel(sitePath, tenantId);
-      
+
       // 5. Setup DNS (if custom domain provided)
       await this.setupDNS(tenantId, deploymentUrl);
-      
+
       // 6. Load demo data
       await this.loadDemoData(organizationId, templateType);
-      
+
       // 7. Update site configuration
       await this.updateSiteConfiguration(organizationId, deploymentUrl, templateType);
-      
+
       // 8. Send provisioning complete email
       await this.sendProvisioningCompleteEmail(email, tenantId, deploymentUrl);
-      
+
       log.info(`Tenant provisioning completed successfully for ${tenantId}`);
-      
+
       return {
         success: true,
         deploymentUrl,
         sitePath,
       };
     } catch (error) {
-      log.error(`Tenant provisioning failed for ${tenantId}:`, error);
-      
+      log.error(`Tenant provisioning failed for ${tenantId}:`, error as any);
+
       // Cleanup on failure
       await this.cleanupFailedProvisioning(tenantId, organizationId);
-      
+
       throw error;
     }
   }
@@ -81,23 +81,23 @@ export class ProvisioningService {
     log.info(`Creating PostgreSQL schema for tenant ${tenantId}`);
 
     const schemaName = `tenant_${tenantId.replace(/-/g, '_')}`;
-    
+
     try {
       // Create schema
       await prisma.$executeRaw`CREATE SCHEMA IF NOT EXISTS ${schemaName}`;
-      
+
       // Create tenant-specific tables
       await this.createTenantTables(schemaName);
-      
+
       // Update organization with schema name
       await prisma.organization.update({
         where: { id: organizationId },
         data: { schemaName },
       });
-      
+
       log.info(`PostgreSQL schema created: ${schemaName}`);
     } catch (error) {
-      log.error(`Failed to create PostgreSQL schema:`, error);
+      log.error(`Failed to create PostgreSQL schema:`, error as any);
       throw new AppError('Failed to create tenant schema', 500);
     }
   }
@@ -119,7 +119,7 @@ export class ProvisioningService {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`,
-      
+
       `CREATE TABLE IF NOT EXISTS ${schemaName}.products (
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
@@ -132,7 +132,7 @@ export class ProvisioningService {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`,
-      
+
       `CREATE TABLE IF NOT EXISTS ${schemaName}.orders (
         id SERIAL PRIMARY KEY,
         customer_email VARCHAR(255) NOT NULL,
@@ -144,7 +144,7 @@ export class ProvisioningService {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`,
-      
+
       `CREATE TABLE IF NOT EXISTS ${schemaName}.order_items (
         id SERIAL PRIMARY KEY,
         order_id INTEGER REFERENCES ${schemaName}.orders(id) ON DELETE CASCADE,
@@ -153,7 +153,7 @@ export class ProvisioningService {
         price DECIMAL(10,2) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`,
-      
+
       `CREATE TABLE IF NOT EXISTS ${schemaName}.blog_posts (
         id SERIAL PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
@@ -167,7 +167,7 @@ export class ProvisioningService {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`,
-      
+
       `CREATE TABLE IF NOT EXISTS ${schemaName}.portfolio_items (
         id SERIAL PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
@@ -208,13 +208,13 @@ export class ProvisioningService {
       const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
       packageJson.name = `@demo-saas/tenant-${tenantId}`;
       packageJson.version = '1.0.0';
-      
+
       await fs.writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2));
 
       log.info(`Template cloned successfully to ${tenantPath}`);
       return tenantPath;
     } catch (error) {
-      log.error(`Failed to clone template:`, error);
+      log.error(`Failed to clone template:`, error as any);
       throw new AppError('Failed to clone template', 500);
     }
   }
@@ -242,7 +242,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
       // Update next.config.js for tenant-specific configuration
       const nextConfigPath = path.join(sitePath, 'next.config.js');
       const nextConfig = await fs.readFile(nextConfigPath, 'utf8');
-      
+
       const updatedConfig = nextConfig.replace(
         /module\.exports = \{/,
         `module.exports = {
@@ -259,7 +259,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
 
       log.info(`Template configured successfully for tenant ${tenantId}`);
     } catch (error) {
-      log.error(`Failed to configure template:`, error);
+      log.error(`Failed to configure template:`, error as any);
       throw new AppError('Failed to configure template', 500);
     }
   }
@@ -277,7 +277,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
 
       // Deploy to Vercel (assuming Vercel CLI is installed)
       const { stdout } = await execAsync(`cd "${sitePath}" && vercel --prod --yes --name tenant-${tenantId}`);
-      
+
       // Extract deployment URL from output
       const urlMatch = stdout.match(/https:\/\/[^\s]+/);
       const deploymentUrl = urlMatch ? urlMatch[0] : `https://tenant-${tenantId}.vercel.app`;
@@ -285,7 +285,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
       log.info(`Deployed to Vercel: ${deploymentUrl}`);
       return deploymentUrl;
     } catch (error) {
-      log.error(`Failed to deploy to Vercel:`, error);
+      log.error(`Failed to deploy to Vercel:`, error as any);
       // For development, return a mock URL
       return `https://tenant-${tenantId}.vercel.app`;
     }
@@ -343,7 +343,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
 
       log.info(`Demo data loaded successfully for ${templateType}`);
     } catch (error) {
-      log.error(`Failed to load demo data:`, error);
+      log.error(`Failed to load demo data:`, error as any);
       throw new AppError('Failed to load demo data', 500);
     }
   }
@@ -511,9 +511,11 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
     log.info(`Updating site configuration for organization ${organizationId}`);
 
     try {
-      // Get template
+      // Map template type string to enum
+      const templateTypeEnum = templateType.toUpperCase().replace('-', '') as any;
+
       const template = await prisma.template.findFirst({
-        where: { type: templateType.toUpperCase() },
+        where: { type: templateTypeEnum },
       });
 
       if (!template) {
@@ -543,13 +545,13 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
           name: `Demo Site - ${templateType}`,
           slug: templateType,
           environment: 'DEMO',
-          configurationId: siteConfig.id,
+          configuration: { connect: { id: siteConfig.id } },
         },
       });
 
       log.info(`Site configuration updated successfully`);
     } catch (error) {
-      log.error(`Failed to update site configuration:`, error);
+      log.error(`Failed to update site configuration:`, error as any);
       throw new AppError('Failed to update site configuration', 500);
     }
   }
@@ -581,7 +583,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
 
       log.info(`Cleanup completed for tenant ${tenantId}`);
     } catch (error) {
-      log.error(`Cleanup failed for tenant ${tenantId}:`, error);
+      log.error(`Cleanup failed for tenant ${tenantId}:`, error as any);
     }
   }
 }

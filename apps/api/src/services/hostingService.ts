@@ -1,8 +1,7 @@
-import { prisma } from '@demo-saas/database';
-import { HostingProvider, HostingType } from '@prisma/client';
+import { HostingProvider, HostingType, prisma } from '@demo-saas/database';
 import { encryptionService } from './encryptionService';
 import { logger } from '../utils/logger';
-import * as FtpClient from 'ftp';
+import Client from 'ftp';
 import { promisify } from 'util';
 
 // Prisma client imported from @demo-saas/database
@@ -119,7 +118,7 @@ export class HostingService {
             try {
                 decryptedData.ftpPassword = encryptionService.decrypt(site.ftpPassword);
             } catch (error) {
-                logger.error('Failed to decrypt FTP password', { siteId, error });
+                logger.error('Failed to decrypt FTP password', { siteId, error: error as any });
             }
         }
 
@@ -128,7 +127,7 @@ export class HostingService {
             try {
                 decryptedData.dbPassword = encryptionService.decrypt(site.dbPassword);
             } catch (error) {
-                logger.error('Failed to decrypt DB password', { siteId, error });
+                logger.error('Failed to decrypt DB password', { siteId, error: error as any });
             }
         }
 
@@ -139,7 +138,7 @@ export class HostingService {
                     site.hostingConfig.controlPanelPass
                 );
             } catch (error) {
-                logger.error('Failed to decrypt control panel password', { siteId, error });
+                logger.error('Failed to decrypt control panel password', { siteId, error: error as any });
             }
         }
 
@@ -150,7 +149,7 @@ export class HostingService {
                     site.hostingConfig.apiToken
                 );
             } catch (error) {
-                logger.error('Failed to decrypt API token', { siteId, error });
+                logger.error('Failed to decrypt API token', { siteId, error: error as any });
             }
         }
 
@@ -390,7 +389,7 @@ export class HostingService {
         password: string;
     }): Promise<boolean> {
         return new Promise((resolve) => {
-            const client = new FtpClient();
+            const client = new Client();
 
             client.on('ready', () => {
                 client.end();

@@ -1,4 +1,4 @@
-import ContactSection from '@/components/ContactSection'
+import ModularContact from '@/components/ModularContact'
 
 export default function Contact() {
   return (
@@ -9,8 +9,8 @@ export default function Contact() {
           I'm always interested in hearing about new projects and opportunities. Whether you have a question about my work, want to discuss a potential collaboration, or just want to say hello, feel free to reach out using the form below.
         </p>
       </div>
-      
-      <ContactSection />
+
+      <ModularContact />
     </div>
   )
 }

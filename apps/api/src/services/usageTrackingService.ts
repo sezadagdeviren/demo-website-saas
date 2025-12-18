@@ -156,7 +156,7 @@ export class UsageTrackingService {
         },
       });
     } catch (error) {
-      logger.error(`Error updating quota usage for ${organizationId}:`, error);
+      logger.error(`Error updating quota usage for ${organizationId}:`, error as any);
     }
   }
 
@@ -262,7 +262,7 @@ export class UsageTrackingService {
 
       return quota.used >= quota.limit;
     } catch (error) {
-      logger.error(`Error checking quota for ${organizationId}:`, error);
+      logger.error(`Error checking quota for ${organizationId}:`, error as any);
       return false;
     }
   }
@@ -313,7 +313,7 @@ export class UsageTrackingService {
 
       return warnings;
     } catch (error) {
-      logger.error(`Error getting quota warnings for ${organizationId}:`, error);
+      logger.error(`Error getting quota warnings for ${organizationId}:`, error as any);
       return [];
     }
   }

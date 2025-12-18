@@ -29,7 +29,7 @@ export class WebhookIdempotencyService {
     // Generate key from payload content
     const payloadString = JSON.stringify(payload, Object.keys(payload).sort());
     const hash = crypto.createHash('sha256').update(payloadString).digest('hex');
-    
+
     return `webhook_${hash.substring(0, 16)}`;
   }
 
@@ -40,14 +40,14 @@ export class WebhookIdempotencyService {
     try {
       const key = `${this.DEDUPLICATION_PREFIX}${idempotencyKey}`;
       const exists = await this.redis.exists(key);
-      
+
       logger.debug(`Checking webhook idempotency for key: ${idempotencyKey}`, {
         exists: !!exists,
       });
-      
+
       return exists === 1;
     } catch (error) {
-      logger.error('Error checking webhook idempotency:', error);
+      logger.error('Error checking webhook idempotency:', error as any);
       // On error, allow processing to continue (fail open)
       return false;
     }
@@ -59,7 +59,7 @@ export class WebhookIdempotencyService {
   async markWebhookProcessed(idempotencyKey: string, result?: any): Promise<void> {
     try {
       const key = `${this.DEDUPLICATION_PREFIX}${idempotencyKey}`;
-      
+
       // Store processing result with TTL
       await this.redis.setex(
         key,
@@ -69,10 +69,10 @@ export class WebhookIdempotencyService {
           result: result || null,
         })
       );
-      
+
       logger.debug(`Marked webhook as processed: ${idempotencyKey}`);
     } catch (error) {
-      logger.error('Error marking webhook as processed:', error);
+      logger.error('Error marking webhook as processed:', error as any);
       // Don't throw error as this is not critical
     }
   }
@@ -84,15 +84,15 @@ export class WebhookIdempotencyService {
     try {
       const key = `${this.DEDUPLICATION_PREFIX}${idempotencyKey}`;
       const data = await this.redis.get(key);
-      
+
       if (!data) {
         return null;
       }
-      
+
       const parsed = JSON.parse(data);
       return parsed.result;
     } catch (error) {
-      logger.error('Error getting webhook result:', error);
+      logger.error('Error getting webhook result:', error as any);
       return null;
     }
   }
@@ -104,15 +104,15 @@ export class WebhookIdempotencyService {
     try {
       const pattern = `${this.DEDUPLICATION_PREFIX}*`;
       const keys = await this.redis.keys(pattern);
-      
+
       if (keys.length === 0) {
         return 0;
       }
-      
+
       // Check TTL for each key and remove expired ones
       const pipeline = this.redis.pipeline();
       let removedCount = 0;
-      
+
       for (const key of keys) {
         const ttl = await this.redis.ttl(key);
         if (ttl === -1 || ttl === -2) { // -1: no expiry, -2: key doesn't exist
@@ -120,15 +120,15 @@ export class WebhookIdempotencyService {
           removedCount++;
         }
       }
-      
+
       if (removedCount > 0) {
         await pipeline.exec();
         logger.info(`Cleaned up ${removedCount} expired webhook idempotency keys`);
       }
-      
+
       return removedCount;
     } catch (error) {
-      logger.error('Error cleaning up expired keys:', error);
+      logger.error('Error cleaning up expired keys:', error as any);
       return 0;
     }
   }
@@ -144,7 +144,7 @@ export class WebhookIdempotencyService {
     try {
       const pattern = `${this.DEDUPLICATION_PREFIX}*`;
       const keys = await this.redis.keys(pattern);
-      
+
       let expiredCount = 0;
       for (const key of keys) {
         const ttl = await this.redis.ttl(key);
@@ -152,17 +152,17 @@ export class WebhookIdempotencyService {
           expiredCount++;
         }
       }
-      
-      const info = await this.redis.memory('usage') as number;
+
+      const info = await (this.redis as any).memory('STATS');
       const memoryUsage = info ? `${Math.round(info / 1024 / 1024)}MB` : 'Unknown';
-      
+
       return {
         totalKeys: keys.length,
         expiredKeys: expiredCount,
         memoryUsage,
       };
     } catch (error) {
-      logger.error('Error getting idempotency stats:', error);
+      logger.error('Error getting idempotency stats:', error as any);
       return {
         totalKeys: 0,
         expiredKeys: 0,

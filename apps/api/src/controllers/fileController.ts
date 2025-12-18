@@ -41,7 +41,7 @@ const getSignedUrlSchema = z.object({
 export const uploadFiles = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tenantId = req.params.tenantId;
-    const userId = req.user!.id;
+    const userId = req.userId!;
     const files = req.files as Express.Multer.File[];
     const { directory } = req.body;
 
@@ -131,7 +131,7 @@ export const deleteFile = async (req: Request, res: Response, next: NextFunction
   try {
     const tenantId = req.params.tenantId;
     const fileId = req.params.fileId;
-    const userId = req.user!.id;
+    const userId = req.userId!;
 
     await fileService.deleteFile({
       tenantId,
@@ -152,7 +152,7 @@ export const deleteFile = async (req: Request, res: Response, next: NextFunction
 export const createDirectory = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const tenantId = req.params.tenantId;
-    const userId = req.user!.id;
+    const userId = req.userId!;
 
     const validationResult = createDirectorySchema.safeParse(req.body);
     if (!validationResult.success) {
