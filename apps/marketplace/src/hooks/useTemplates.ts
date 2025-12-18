@@ -9,6 +9,9 @@ export interface Template {
   description: string;
   type: string;
   thumbnailUrl?: string;
+  isPremium: boolean;
+  features: string[];
+  metadata: Record<string, any>;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

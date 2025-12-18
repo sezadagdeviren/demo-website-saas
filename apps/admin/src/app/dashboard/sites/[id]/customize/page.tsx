@@ -184,7 +184,7 @@ export default function SiteCustomizePage() {
                     {activeTab === 'blocks' && (
                         <BlockManagementForm
                             initialValues={customization?.blockOrder}
-                            onSave={async (values) => {
+                            onSave={async (values: any) => {
                                 try {
                                     const response = await adminApi.updateSiteBlocks(siteId, values);
                                     if (response.data.status === 'success') {
