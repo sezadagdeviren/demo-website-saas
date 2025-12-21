@@ -13,7 +13,7 @@ const Header = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, customization } = useTheme()
   const isDark = theme.colors.background === darkTheme.colors.background
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen)
@@ -68,7 +68,7 @@ const Header = () => {
         <Link href="/" className="flex items-center space-x-2" onClick={closeMenu}>
           <div className="relative w-10 h-10">
             <Image
-              src="/blog-logo.svg"
+              src={customization?.brandSettings?.logo || "/blog-logo.svg"}
               alt="Blog Logo"
               fill
               className="object-contain"

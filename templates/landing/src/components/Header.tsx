@@ -9,7 +9,7 @@ import { useTheme, lightTheme, darkTheme } from '@demo-saas/themes'
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, customization } = useTheme()
   const isDark = theme.colors.background === darkTheme.colors.background
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen)
@@ -45,7 +45,7 @@ const Header = () => {
         <Link href="/" className="flex items-center space-x-2" onClick={closeMenu}>
           <div className="relative w-10 h-10">
             <Image
-              src="/landing-logo.svg"
+              src={customization?.brandSettings?.logo || "/landing-logo.svg"}
               alt="Landing Logo"
               fill
               className="object-contain"

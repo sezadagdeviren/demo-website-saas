@@ -4,9 +4,16 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
 import { BrandSettingsForm } from '@/components/BrandSettingsForm';
-import { ArrowLeft, Palette, Image, Layout, Type } from 'lucide-react';
+import { ArrowLeft, Palette, Image, Layout, Type, Code, Settings, Globe, Search } from 'lucide-react';
+import { VisualContentForm } from '@/components/customize/VisualContentForm';
+import { BlockManagementForm } from '@/components/customize/BlockManagementForm';
+import { TypographyForm } from '@/components/customize/TypographyForm';
+import { AdvancedCodeForm } from '@/components/customize/AdvancedCodeForm';
+import { BlockContentForm } from '@/components/customize/BlockContentForm';
+import { DomainManagementForm } from '@/components/customize/DomainManagementForm';
+import { SeoAnalyticsForm } from '@/components/customize/SeoAnalyticsForm';
 
-type TabType = 'branding' | 'content' | 'blocks' | 'typography';
+type TabType = 'branding' | 'content' | 'blocks' | 'typography' | 'advanced' | 'publishing' | 'seo';
 
 interface SiteCustomization {
     brandSettings?: {
@@ -22,12 +29,20 @@ interface SiteCustomization {
         galleryImages?: string[];
     };
     blockOrder?: {
-        blocks: Array<{ id: string; order: number; visible: boolean }>;
+        blocks: Array<{ id: string; order: number; visible: boolean; name?: string }>;
     };
     typography?: {
         headingFont?: string;
         bodyFont?: string;
+        baseSize?: number;
     };
+    customCode?: {
+        customCSS?: string;
+        customJS?: string;
+    };
+    contentData?: any;
+    seo?: any;
+    analytics?: any;
 }
 
 export default function SiteCustomizePage() {
@@ -36,35 +51,67 @@ export default function SiteCustomizePage() {
     const siteId = params.id as string;
 
     const [activeTab, setActiveTab] = useState<TabType>('branding');
+    const [editingBlock, setEditingBlock] = useState<{ id: string; name: string } | null>(null);
     const [loading, setLoading] = useState(true);
     const [customization, setCustomization] = useState<SiteCustomization | null>(null);
     const [site, setSite] = useState<any>(null);
 
-    useEffect(() => {
-        fetchData();
-    }, [siteId]);
-
-    const fetchData = async () => {
+    const fetchData = React.useCallback(async () => {
         try {
             setLoading(true);
-            const [customRes, siteRes] = await Promise.all([
-                adminApi.getSiteCustomization(siteId),
+            const [siteRes, customRes] = await Promise.all([
                 adminApi.getSite(siteId),
+                adminApi.getSiteCustomization(siteId)
             ]);
-
-            if (customRes.data.status === 'success') {
-                setCustomization(customRes.data.data);
-            }
 
             if (siteRes.data.status === 'success') {
                 setSite(siteRes.data.data);
             }
+
+            if (customRes.data.status === 'success') {
+                setCustomization(customRes.data.data);
+            }
         } catch (error) {
-            console.error('Error fetching customization:', error);
+            console.error('Error fetching site data:', error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [siteId]);
+
+    // Listen for messages from preview iframe
+    useEffect(() => {
+        const handleMessage = (event: MessageEvent) => {
+            if (event.data?.type === 'edit-block') {
+                const blockId = event.data.blockId;
+                setActiveTab('blocks');
+
+                // Find block name from currently loaded blocks or defaults
+                const blockList = customization?.blockOrder?.blocks || [];
+                const block = blockList.find((b: any) => b.id === blockId);
+
+                if (block) {
+                    setEditingBlock({ id: block.id, name: block.name || block.id });
+                } else {
+                    // Fallback names
+                    const names: any = {
+                        hero: 'Hero Section',
+                        about: 'About',
+                        contact: 'Contact',
+                        services: 'Services',
+                        projects: 'Projects'
+                    };
+                    setEditingBlock({ id: blockId, name: names[blockId] || blockId });
+                }
+            }
+        };
+
+        window.addEventListener('message', handleMessage);
+        return () => window.removeEventListener('message', handleMessage);
+    }, [customization]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
     const handleSaveBranding = async (values: any) => {
         try {
@@ -105,6 +152,64 @@ export default function SiteCustomizePage() {
         }
     };
 
+    const handleSaveCode = async (values: any) => {
+        try {
+            const response = await adminApi.updateSiteCode(siteId, values);
+            if (response.data.status === 'success') {
+                alert('Custom code updated successfully!');
+                fetchData();
+            }
+        } catch (error) {
+            console.error('Error saving custom code:', error);
+            alert('Failed to save custom code');
+        }
+    };
+
+    const handleSaveSeo = async (values: any) => {
+        try {
+            const response = await adminApi.updateSiteSeo(siteId, values);
+            if (response.data.status === 'success') {
+                alert('SEO settings updated successfully!');
+                fetchData();
+            }
+        } catch (error) {
+            console.error('Error saving SEO:', error);
+            alert('Failed to save SEO settings');
+        }
+    };
+
+    const handleSaveAnalytics = async (values: any) => {
+        try {
+            const response = await adminApi.updateSiteAnalytics(siteId, values);
+            if (response.data.status === 'success') {
+                alert('Analytics settings updated successfully!');
+                fetchData();
+            }
+        } catch (error) {
+            console.error('Error saving analytics:', error);
+            alert('Failed to save analytics settings');
+        }
+    };
+
+    const handleSaveBlockContent = async (blockId: string, values: any) => {
+        try {
+            const currentContent = customization?.contentData || {};
+            const updatedContent = {
+                ...currentContent,
+                [blockId]: values
+            };
+            const response = await adminApi.updateSiteContentData(siteId, updatedContent);
+            if (response.data.status === 'success') {
+                alert(`${editingBlock?.name} updated successfully!`);
+                setEditingBlock(null);
+                fetchData();
+            }
+        } catch (error) {
+            console.error('Error saving block content:', error);
+            alert('Failed to save block content');
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-screen">
@@ -118,6 +223,9 @@ export default function SiteCustomizePage() {
         { id: 'content' as TabType, name: 'Visual Content', icon: Image },
         { id: 'blocks' as TabType, name: 'Block Management', icon: Layout },
         { id: 'typography' as TabType, name: 'Typography', icon: Type },
+        { id: 'advanced' as TabType, name: 'Advanced CSS/JS', icon: Code },
+        { id: 'seo' as TabType, name: 'SEO & Analytics', icon: Search },
+        { id: 'publishing' as TabType, name: 'Domain & Publishing', icon: Globe },
     ];
 
     return (
@@ -138,332 +246,176 @@ export default function SiteCustomizePage() {
                         </p>
                     </div>
                 </div>
+                {site && (
+                    <a
+                        href={`http://${site.slug}.demosaas.local`}
+                        target="_blank"
+                        className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
+                    >
+                        View Live Site
+                    </a>
+                )}
             </div>
 
-            {/* Tabs */}
-            <div className="bg-white rounded-lg border border-gray-200">
-                <div className="border-b border-gray-200">
-                    <div className="flex gap-1 p-2">
-                        {tabs.map((tab) => {
-                            const Icon = tab.icon;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === tab.id
-                                        ? 'bg-blue-50 text-blue-600'
-                                        : 'text-gray-600 hover:bg-gray-50'
-                                        }`}
-                                >
-                                    <Icon className="h-4 w-4" />
-                                    {tab.name}
-                                </button>
-                            );
-                        })}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Editor Column */}
+                <div className="space-y-6">
+
+                    {/* Tabs */}
+                    <div className="bg-white rounded-lg border border-gray-200">
+                        <div className="border-b border-gray-200">
+                            <div className="flex gap-1 p-2">
+                                {tabs.map((tab) => {
+                                    const Icon = tab.icon;
+                                    return (
+                                        <button
+                                            key={tab.id}
+                                            onClick={() => setActiveTab(tab.id)}
+                                            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === tab.id
+                                                ? 'bg-blue-50 text-blue-600'
+                                                : 'text-gray-600 hover:bg-gray-50'
+                                                }`}
+                                        >
+                                            <Icon className="h-4 w-4" />
+                                            {tab.name}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="p-6">
+                            {/* Branding Tab */}
+                            {activeTab === 'branding' && (
+                                <BrandSettingsForm
+                                    initialValues={customization?.brandSettings}
+                                    onSave={handleSaveBranding}
+                                />
+                            )}
+
+                            {/* Visual Content Tab */}
+                            {activeTab === 'content' && (
+                                <VisualContentForm
+                                    initialValues={customization?.visualContent}
+                                    onSave={handleSaveContent}
+                                />
+                            )}
+
+                            {/* Blocks Tab */}
+                            {activeTab === 'blocks' && (
+                                <>
+                                    {editingBlock ? (
+                                        <div className="space-y-4">
+                                            <div className="flex items-center gap-2 mb-4">
+                                                <button
+                                                    onClick={() => setEditingBlock(null)}
+                                                    className="p-1 hover:bg-gray-100 rounded text-gray-500"
+                                                >
+                                                    ← Geri
+                                                </button>
+                                                <h3 className="font-semibold text-lg">{editingBlock.name} Düzenle</h3>
+                                            </div>
+                                            <BlockContentForm
+                                                blockId={editingBlock.id}
+                                                initialValues={customization?.contentData?.[editingBlock.id]}
+                                                onSave={(values: any) => handleSaveBlockContent(editingBlock.id, values)}
+                                                onCancel={() => setEditingBlock(null)}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <BlockManagementForm
+                                            initialValues={customization?.blockOrder}
+                                            templateId={site?.templateId}
+                                            onEditBlock={(id: string, name: string) => setEditingBlock({ id, name })}
+                                            onSave={async (values: any) => {
+                                                try {
+                                                    const response = await adminApi.updateSiteBlocks(siteId, values);
+                                                    if (response.data.status === 'success') {
+                                                        alert('Blocks updated successfully!');
+                                                        fetchData();
+                                                    }
+                                                } catch (error) {
+                                                    console.error('Error saving blocks:', error);
+                                                    alert('Failed to save blocks');
+                                                }
+                                            }}
+                                        />
+                                    )}
+                                </>
+                            )}
+
+                            {/* Typography Tab */}
+                            {activeTab === 'typography' && (
+                                <TypographyForm
+                                    initialValues={customization?.typography}
+                                    onSave={handleSaveTypography}
+                                />
+                            )}
+
+                            {/* Advanced Tab */}
+                            {activeTab === 'advanced' && (
+                                <AdvancedCodeForm
+                                    initialValues={customization?.customCode}
+                                    onSave={handleSaveCode}
+                                />
+                            )}
+
+                            {/* Publishing Tab */}
+                            {activeTab === 'publishing' && (
+                                <DomainManagementForm
+                                    siteId={siteId}
+                                    siteStatus={site?.status}
+                                    onStatusUpdate={async (status: string) => {
+                                        const res = await adminApi.updateSiteStatus(siteId, status);
+                                        if (res.data.status === 'success') fetchData();
+                                    }}
+                                />
+                            )}
+
+                            {/* SEO & Analytics Tab */}
+                            {activeTab === 'seo' && (
+                                <SeoAnalyticsForm
+                                    initialSeo={customization?.seo}
+                                    initialAnalytics={customization?.analytics}
+                                    onSaveSeo={handleSaveSeo}
+                                    onSaveAnalytics={handleSaveAnalytics}
+                                />
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                <div className="p-6">
-                    {/* Branding Tab */}
-                    {activeTab === 'branding' && (
-                        <BrandSettingsForm
-                            initialValues={customization?.brandSettings}
-                            onSave={handleSaveBranding}
-                        />
-                    )}
-
-                    {/* Visual Content Tab */}
-                    {activeTab === 'content' && (
-                        <VisualContentForm
-                            initialValues={customization?.visualContent}
-                            onSave={handleSaveContent}
-                        />
-                    )}
-
-                    {/* Blocks Tab */}
-                    {activeTab === 'blocks' && (
-                        <BlockManagementForm
-                            initialValues={customization?.blockOrder}
-                            onSave={async (values: any) => {
-                                try {
-                                    const response = await adminApi.updateSiteBlocks(siteId, values);
-                                    if (response.data.status === 'success') {
-                                        alert('Blocks updated successfully!');
-                                        fetchData();
-                                    }
-                                } catch (error) {
-                                    console.error('Error saving blocks:', error);
-                                    alert('Failed to save blocks');
-                                }
-                            }}
-                        />
-                    )}
-
-                    {/* Typography Tab */}
-                    {activeTab === 'typography' && (
-                        <TypographyForm
-                            initialValues={customization?.typography}
-                            onSave={handleSaveTypography}
-                        />
-                    )}
+                {/* Preview Column */}
+                <div className="hidden lg:block sticky top-6 self-start space-y-4">
+                    <div className="bg-gray-900 rounded-t-xl p-3 flex items-center justify-between">
+                        <div className="flex gap-1.5">
+                            <div className="w-3 h-3 rounded-full bg-red-500" />
+                            <div className="w-3 h-3 rounded-full bg-yellow-500" />
+                            <div className="w-3 h-3 rounded-full bg-green-500" />
+                        </div>
+                        <div className="text-xs text-gray-400 font-mono">
+                            {site?.slug}.demosaas.local
+                        </div>
+                    </div>
+                    <div className="bg-white rounded-b-xl border border-gray-200 border-t-0 shadow-2xl overflow-hidden aspect-[9/16] lg:aspect-[16/10] relative">
+                        {site ? (
+                            <iframe
+                                src={`http://${site.slug}.demosaas.local`}
+                                className="w-full h-full border-0"
+                                title="Site Preview"
+                            />
+                        ) : (
+                            <div className="absolute inset-0 flex items-center justify-center bg-gray-50">
+                                <p className="text-gray-400">Loading preview...</p>
+                            </div>
+                        )}
+                    </div>
+                    <p className="text-xs text-gray-500 text-center italic">
+                        Real-time preview updates every 5 seconds
+                    </p>
                 </div>
             </div>
         </div>
     );
 }
 
-// Visual Content Form Component
-function VisualContentForm({ initialValues = {}, onSave }: any) {
-    const [heroBanner, setHeroBanner] = useState(initialValues.heroBanner || '');
-    const [heroVideo, setHeroVideo] = useState(initialValues.heroVideo || '');
-    const [aboutImage, setAboutImage] = useState(initialValues.aboutImage || '');
-    const [isLoading, setIsLoading] = useState(false);
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsLoading(true);
-
-        try {
-            await onSave({ heroBanner, heroVideo, aboutImage });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Hero Banner URL
-                </label>
-                <input
-                    type="url"
-                    value={heroBanner}
-                    onChange={(e) => setHeroBanner(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="https://example.com/banner.jpg"
-                />
-                {heroBanner && (
-                    <div className="mt-3 p-4 bg-gray-50 rounded-lg">
-                        <img src={heroBanner} alt="Hero banner preview" className="w-full max-h-48 object-cover rounded" />
-                    </div>
-                )}
-            </div>
-
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Hero Video URL (YouTube/Vimeo)
-                </label>
-                <input
-                    type="url"
-                    value={heroVideo}
-                    onChange={(e) => setHeroVideo(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="https://youtube.com/embed/..."
-                />
-            </div>
-
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    About Section Image URL
-                </label>
-                <input
-                    type="url"
-                    value={aboutImage}
-                    onChange={(e) => setAboutImage(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="https://example.com/about.jpg"
-                />
-                {aboutImage && (
-                    <div className="mt-3 p-4 bg-gray-50 rounded-lg">
-                        <img src={aboutImage} alt="About image preview" className="w-full max-h-48 object-cover rounded" />
-                    </div>
-                )}
-            </div>
-
-            <button
-                type="submit"
-                disabled={isLoading}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
-            >
-                {isLoading ? 'Saving...' : 'Save Changes'}
-            </button>
-        </form>
-    );
-}
-
-// Block Management Form Component
-function BlockManagementForm({ initialValues = {}, onSave }: any) {
-    const defaultBlocks = [
-        { id: 'hero', order: 1, visible: true, name: 'Hero Section' },
-        { id: 'about', order: 2, visible: true, name: 'About Section' },
-        { id: 'services', order: 3, visible: true, name: 'Services Section' },
-        { id: 'portfolio', order: 4, visible: true, name: 'Portfolio Section' },
-        { id: 'testimonials', order: 5, visible: true, name: 'Testimonials' },
-        { id: 'contact', order: 6, visible: true, name: 'Contact Section' },
-    ];
-
-    const [blocks, setBlocks] = useState(initialValues.blocks || defaultBlocks);
-    const [isLoading, setIsLoading] = useState(false);
-
-    const toggleVisibility = (id: string) => {
-        setBlocks(blocks.map((block: any) =>
-            block.id === id ? { ...block, visible: !block.visible } : block
-        ));
-    };
-
-    const moveUp = (index: number) => {
-        if (index === 0) return;
-        const newBlocks = [...blocks];
-        [newBlocks[index - 1], newBlocks[index]] = [newBlocks[index], newBlocks[index - 1]];
-        newBlocks.forEach((block, idx) => block.order = idx + 1);
-        setBlocks(newBlocks);
-    };
-
-    const moveDown = (index: number) => {
-        if (index === blocks.length - 1) return;
-        const newBlocks = [...blocks];
-        [newBlocks[index], newBlocks[index + 1]] = [newBlocks[index + 1], newBlocks[index]];
-        newBlocks.forEach((block, idx) => block.order = idx + 1);
-        setBlocks(newBlocks);
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsLoading(true);
-
-        try {
-            await onSave({ blocks });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-3">
-                {blocks.map((block: any, index: number) => (
-                    <div
-                        key={block.id}
-                        className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200"
-                    >
-                        <div className="flex items-center gap-4">
-                            <div className="flex flex-col gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => moveUp(index)}
-                                    disabled={index === 0}
-                                    className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"
-                                >
-                                    ↑
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => moveDown(index)}
-                                    disabled={index === blocks.length - 1}
-                                    className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"
-                                >
-                                    ↓
-                                </button>
-                            </div>
-                            <div>
-                                <p className="font-medium text-gray-900">{block.name}</p>
-                                <p className="text-sm text-gray-500">Order: {block.order}</p>
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => toggleVisibility(block.id)}
-                            className={`px-4 py-2 rounded-lg font-medium transition-colors ${block.visible
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-gray-200 text-gray-600'
-                                }`}
-                        >
-                            {block.visible ? 'Visible' : 'Hidden'}
-                        </button>
-                    </div>
-                ))}
-            </div>
-
-            <button
-                type="submit"
-                disabled={isLoading}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
-            >
-                {isLoading ? 'Saving...' : 'Save Block Order'}
-            </button>
-        </form>
-    );
-}
-
-// Typography Form Component
-function TypographyForm({ initialValues = {}, onSave }: any) {
-    const [headingFont, setHeadingFont] = useState(initialValues.headingFont || 'Inter');
-    const [bodyFont, setBodyFont] = useState(initialValues.bodyFont || 'Inter');
-    const [isLoading, setIsLoading] = useState(false);
-
-    const fonts = ['Inter', 'Roboto', 'Montserrat', 'Playfair', 'Open Sans'];
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsLoading(true);
-
-        try {
-            await onSave({ headingFont, bodyFont });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Heading Font
-                </label>
-                <select
-                    value={headingFont}
-                    onChange={(e) => setHeadingFont(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                    {fonts.map((font) => (
-                        <option key={font} value={font} style={{ fontFamily: font }}>
-                            {font}
-                        </option>
-                    ))}
-                </select>
-                <p className="mt-2 text-2xl font-bold" style={{ fontFamily: headingFont }}>
-                    Preview Heading Text
-                </p>
-            </div>
-
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Body Font
-                </label>
-                <select
-                    value={bodyFont}
-                    onChange={(e) => setBodyFont(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                    {fonts.map((font) => (
-                        <option key={font} value={font} style={{ fontFamily: font }}>
-                            {font}
-                        </option>
-                    ))}
-                </select>
-                <p className="mt-2 text-base" style={{ fontFamily: bodyFont }}>
-                    Preview body text. This is how your content will look on the site.
-                </p>
-            </div>
-
-            <button
-                type="submit"
-                disabled={isLoading}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
-            >
-                {isLoading ? 'Saving...' : 'Save Typography'}
-            </button>
-        </form>
-    );
-}

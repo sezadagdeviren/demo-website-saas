@@ -53,11 +53,13 @@ export default function Home() {
     <>
       {visibleBlocks.map((block) => {
         const Component = COMPONENTS[block.id];
-        if (!Component) {
-          console.warn(`Component not found for block: ${block.id}`);
-          return null;
-        }
-        return <Component key={block.id} />;
+        if (!Component) return null;
+
+        return (
+          <div key={block.id} data-block-id={block.id}>
+            <Component />
+          </div>
+        );
       })}
     </>
   );

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '@demo-saas/database';
 import { authenticate } from '../middleware/authMiddleware';
 import { z } from 'zod';
+import { auditLoggingService } from '../services/auditLoggingService';
 
 const router = Router();
 
@@ -143,6 +144,20 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
                         type: true,
                     },
                 },
+            },
+        });
+
+        // Audit log
+        await auditLoggingService.logEvent({
+            organizationId: userOrg.organizationId,
+            userId,
+            action: 'SITE_CREATED',
+            resource: 'Site',
+            resourceId: site.id,
+            metadata: {
+                name: site.name,
+                template: site.template.name,
+                environment: site.environment,
             },
         });
 
@@ -352,6 +367,19 @@ router.delete('/:id', authenticate, async (req: Request, res: Response) => {
             where: { id },
         });
 
+        // Audit log
+        await auditLoggingService.logEvent({
+            organizationId: site.organizationId,
+            userId,
+            action: 'SITE_DELETED',
+            resource: 'Site',
+            resourceId: id,
+            metadata: {
+                name: site.name,
+                slug: site.slug,
+            },
+        });
+
         res.json({
             status: 'success',
             message: 'Site deleted successfully',
@@ -361,6 +389,56 @@ router.delete('/:id', authenticate, async (req: Request, res: Response) => {
         res.status(500).json({
             status: 'error',
             message: 'Failed to delete site',
+        });
+    }
+});
+
+/**
+ * GET /api/v1/sites/public/:slug
+ * Get site configuration for public access (no auth required)
+ */
+router.get('/public/:slug', async (req: Request, res: Response) => {
+    try {
+        const { slug } = req.params;
+
+        const site = await prisma.site.findFirst({
+            where: {
+                slug,
+                status: 'ACTIVE',
+            },
+            include: {
+                template: true,
+                configuration: {
+                    select: {
+                        brandSettings: true,
+                        visualContent: true,
+                        blockOrder: true,
+                        typography: true,
+                        customCode: true,
+                        contentData: true,
+                        seo: true,
+                        analytics: true,
+                    }
+                },
+            },
+        });
+
+        if (!site) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Site not found',
+            });
+        }
+
+        res.json({
+            status: 'success',
+            data: site,
+        });
+    } catch (error) {
+        console.error('Error fetching public site:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch site data',
         });
     }
 });

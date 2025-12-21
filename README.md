@@ -2,6 +2,15 @@
 
 A SaaS platform for creating and managing multi-tenant demo websites with various templates including e-commerce, portfolio, blog, and landing pages.
 
+## 🗺️ Proje Yol Haritası (Roadmap)
+
+Projenin mevcut durumu ve gelecek planları için `roadmap/` klasöründeki sıralı dökümanları takip ediniz:
+
+1. [01 - Sistem Özeti ve Mevcut Durum](roadmap/01-SISTEM-OZETI-VE-DURUM.md)
+2. [02 - Kritik Geliştirmeler](roadmap/02-KRITIK-GELISTIRMELER.md)
+3. [03 - Gelişmiş Modüller](roadmap/03-GELISMIS-MODULLER.md)
+4. [04 - Production ve Final Raporu](roadmap/04-FINAL-VE-PRODUCTION.md)
+
 ## Project Structure
 
 ```

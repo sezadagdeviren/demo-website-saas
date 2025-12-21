@@ -12,7 +12,8 @@ import {
     Settings,
     LogOut,
     Shield,
-    ShoppingCart
+    ShoppingCart,
+    Activity,
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -25,6 +26,7 @@ const navigation = [
     { name: 'Sites', href: '/dashboard/sites', icon: Globe },
     { name: 'Orders', href: '/dashboard/orders', icon: ShoppingCart },
     { name: 'Templates', href: '/dashboard/templates', icon: Package },
+    { name: 'Logs', href: '/dashboard/audit-logs', icon: Activity },
     { name: 'Settings', href: '/dashboard/settings', icon: Settings },
 ];
 

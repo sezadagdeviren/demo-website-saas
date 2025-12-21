@@ -1,5 +1,44 @@
 /**
- * Theme configuration interface
+ * Brand settings interface
+ */
+export interface BrandSettings {
+  primaryColor?: string;
+  secondaryColor?: string;
+  logo?: string;
+  favicon?: string;
+}
+
+/**
+ * Visual content interface (banners, images, etc.)
+ */
+export interface VisualContent {
+  heroBanner?: string;
+  heroVideo?: string;
+  aboutImage?: string;
+  galleryImages?: string[];
+}
+
+/**
+ * Block configuration for section management
+ */
+export interface BlockConfig {
+  id: string;
+  order: number;
+  visible: boolean;
+  name?: string;
+}
+
+/**
+ * Typography configuration
+ */
+export interface Typography {
+  headingFont?: string;
+  bodyFont?: string;
+  baseSize?: number;
+}
+
+/**
+ * Theme configuration interface (Internal styles mapping)
  */
 export interface ThemeConfig {
   colors: {
@@ -29,6 +68,37 @@ export interface ThemeConfig {
     small: string;
     medium: string;
     large: string;
+  };
+}
+
+/**
+ * Global site customization interface
+ */
+export interface SiteCustomization {
+  brandSettings?: BrandSettings;
+  visualContent?: VisualContent;
+  blockOrder?: {
+    blocks: BlockConfig[];
+  };
+  typography?: Typography;
+  customCode?: {
+    customCSS?: string;
+    customJS?: string;
+    headScripts?: string[];
+    bodyScripts?: string[];
+  };
+  contentData?: any;
+  seo?: {
+    title?: string;
+    description?: string;
+    keywords?: string;
+    ogImage?: string;
+    noIndex?: boolean;
+  };
+  analytics?: {
+    googleAnalyticsId?: string;
+    facebookPixelId?: string;
+    tagManagerId?: string;
   };
 }
 

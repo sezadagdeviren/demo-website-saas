@@ -4,13 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
-import { Users, Globe, Building, DollarSign, TrendingUp, Activity } from 'lucide-react';
+import { Users, Globe, Building, DollarSign, TrendingUp, Activity, Download, Calendar, Percent } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 interface Stats {
   totalUsers: number;
   totalSites: number;
-  activeSites: number;
   totalOrganizations: number;
   revenue: number;
   growth: {
@@ -23,9 +22,11 @@ interface Stats {
 interface Activity {
   id: string;
   action: string;
+  resource: string;
+  resourceId?: string;
   user: string;
   timestamp: string;
-  siteName?: string;
+  metadata?: any;
 }
 
 export default function AdminDashboard() {
@@ -33,6 +34,11 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<Stats | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [growthData, setGrowthData] = useState<any[]>([]);
+  const [revenueData, setRevenueData] = useState<any[]>([]);
+  const [health, setHealth] = useState<any>(null);
+  const [churnRate, setChurnRate] = useState<number | null>(null);
+  const [dateFilter, setDateFilter] = useState('30'); // Default 30 days
 
   useEffect(() => {
     const adminAuth = sessionStorage.getItem('adminAuth');
@@ -42,14 +48,28 @@ export default function AdminDashboard() {
     }
 
     fetchData();
-  }, [router]);
+  }, [router, dateFilter]);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [statsRes, activityRes] = await Promise.all([
-        adminApi.getStats(),
+
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setDate(endDate.getDate() - parseInt(dateFilter));
+
+      const params = {
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+      };
+
+      const [statsRes, activityRes, growthRes, revenueRes, healthRes, churnRes] = await Promise.all([
+        adminApi.getStats(params),
         adminApi.getActivity(),
+        adminApi.getGrowthStats({ endDate: endDate.toISOString() }),
+        adminApi.getRevenueStats({ endDate: endDate.toISOString() }),
+        adminApi.getHealth(),
+        adminApi.getChurnRate(),
       ]);
 
       if (statsRes.data.status === 'success') {
@@ -59,6 +79,22 @@ export default function AdminDashboard() {
       if (activityRes.data.status === 'success') {
         setActivities(activityRes.data.data);
       }
+
+      if (growthRes.data.status === 'success') {
+        setGrowthData(growthRes.data.data);
+      }
+
+      if (revenueRes.data.status === 'success') {
+        setRevenueData(revenueRes.data.data);
+      }
+
+      if (healthRes.data.status === 'success') {
+        setHealth(healthRes.data.data);
+      }
+
+      if (churnRes.data.status === 'success') {
+        setChurnRate(churnRes.data.data.churnRate);
+      }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     } finally {
@@ -66,33 +102,24 @@ export default function AdminDashboard() {
     }
   };
 
-  // Mock chart data (replace with real API data later)
-  const userGrowthData = [
-    { name: 'Jan', users: 40 },
-    { name: 'Feb', users: 65 },
-    { name: 'Mar', users: 85 },
-    { name: 'Apr', users: 120 },
-    { name: 'May', users: 145 },
-    { name: 'Jun', users: stats?.totalUsers || 180 },
-  ];
+  const handleExport = (type: 'users' | 'sites' | 'payments') => {
+    const url = adminApi.exportReport(type);
+    window.open(url, '_blank');
+  };
 
-  const siteGrowthData = [
-    { name: 'Jan', sites: 12 },
-    { name: 'Feb', sites: 25 },
-    { name: 'Mar', sites: 38 },
-    { name: 'Apr', sites: 52 },
-    { name: 'May', sites: 68 },
-    { name: 'Jun', sites: stats?.totalSites || 85 },
-  ];
+  const renderActivityAction = (item: Activity) => {
+    const action = item.action.replace(/_/g, ' ').toLowerCase();
+    const siteName = item.metadata?.name || item.metadata?.siteName;
 
-  const revenueData = [
-    { name: 'Jan', revenue: 2400 },
-    { name: 'Feb', revenue: 3800 },
-    { name: 'Mar', revenue: 5200 },
-    { name: 'Apr', revenue: 7100 },
-    { name: 'May', revenue: 9500 },
-    { name: 'Jun', revenue: stats?.revenue || 12450 },
-  ];
+    return (
+      <span>
+        {action.charAt(0).toUpperCase() + action.slice(1)}
+        {siteName && <span className="font-semibold text-purple-600"> {siteName}</span>}
+        {item.resource && !siteName && <span className="text-gray-500"> on {item.resource}</span>}
+      </span>
+    );
+  };
+
 
   if (loading) {
     return (
@@ -113,11 +140,56 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-        <p className="mt-2 text-gray-600">
-          Welcome to your Super Admin dashboard
-        </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+          <p className="mt-2 text-gray-600">
+            Welcome to your Super Admin dashboard
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <select
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600"
+            >
+              <option value="7">Last 7 Days</option>
+              <option value="30">Last 30 Days</option>
+              <option value="90">Last 90 Days</option>
+              <option value="365">Last Year</option>
+            </select>
+          </div>
+
+          <div className="relative group">
+            <button className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
+              <Download className="h-4 w-4" />
+              Export
+            </button>
+            <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+              <button
+                onClick={() => handleExport('users')}
+                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg"
+              >
+                Export Users (CSV)
+              </button>
+              <button
+                onClick={() => handleExport('sites')}
+                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                Export Sites (CSV)
+              </button>
+              <button
+                onClick={() => handleExport('payments')}
+                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-b-lg"
+              >
+                Export Payments (CSV)
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Stats Grid */}
@@ -129,7 +201,7 @@ export default function AdminDashboard() {
               <p className="mt-2 text-3xl font-bold text-gray-900">{stats.totalUsers}</p>
               <p className="mt-1 text-sm text-green-600 flex items-center gap-1">
                 <TrendingUp className="h-4 w-4" />
-                +{stats.growth.users}% this month
+                +{stats.growth.users}% period growth
               </p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -145,7 +217,7 @@ export default function AdminDashboard() {
               <p className="mt-2 text-3xl font-bold text-gray-900">{stats.totalSites}</p>
               <p className="mt-1 text-sm text-green-600 flex items-center gap-1">
                 <TrendingUp className="h-4 w-4" />
-                +{stats.growth.sites}% this month
+                +{stats.growth.sites}% period growth
               </p>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -157,12 +229,17 @@ export default function AdminDashboard() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-500">Organizations</p>
-              <p className="mt-2 text-3xl font-bold text-gray-900">{stats.totalOrganizations}</p>
-              <p className="mt-1 text-sm text-gray-500">Active accounts</p>
+              <p className="text-sm font-medium text-gray-500">Churn Rate (30d)</p>
+              <p className="mt-2 text-3xl font-bold text-gray-900">
+                {churnRate !== null ? `${churnRate.toFixed(1)}%` : '...'}
+              </p>
+              <p className="mt-1 text-sm text-gray-500 flex items-center gap-1">
+                <Percent className="h-4 w-4" />
+                Cancellation rate
+              </p>
             </div>
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <Building className="h-6 w-6 text-green-600" />
+            <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+              <Percent className="h-6 w-6 text-red-600" />
             </div>
           </div>
         </div>
@@ -174,7 +251,7 @@ export default function AdminDashboard() {
               <p className="mt-2 text-3xl font-bold text-gray-900">${stats.revenue.toLocaleString()}</p>
               <p className="mt-1 text-sm text-green-600 flex items-center gap-1">
                 <TrendingUp className="h-4 w-4" />
-                +{stats.growth.revenue}% this month
+                +{stats.growth.revenue}% period growth
               </p>
             </div>
             <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
@@ -187,30 +264,17 @@ export default function AdminDashboard() {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">User Growth</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Platform Growth</h2>
           <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={userGrowthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+            <LineChart data={growthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
               <XAxis dataKey="name" stroke="#888888" />
               <YAxis stroke="#888888" />
               <Tooltip cursor={{ fill: 'transparent' }} />
               <Legend />
-              <Line type="monotone" dataKey="users" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="users" name="New Users" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="sites" name="New Sites" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
             </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Site Growth</h2>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={siteGrowthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-              <XAxis dataKey="name" stroke="#888888" />
-              <YAxis stroke="#888888" />
-              <Tooltip cursor={{ fill: 'transparent' }} />
-              <Legend />
-              <Bar dataKey="sites" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-            </BarChart>
           </ResponsiveContainer>
         </div>
 
@@ -226,9 +290,27 @@ export default function AdminDashboard() {
                 formatter={(value: number) => [`$${value.toLocaleString()}`, 'Revenue']}
               />
               <Legend />
-              <Line type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
             </LineChart>
           </ResponsiveContainer>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">System Status Overview</h2>
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <span className="text-sm text-gray-600">Total Users</span>
+              <span className="font-bold">{stats.totalUsers}</span>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <span className="text-sm text-gray-600">Total Sites</span>
+              <span className="font-bold">{stats.totalSites}</span>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <span className="text-sm text-gray-600">Organization Count</span>
+              <span className="font-bold">{stats.totalOrganizations}</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -244,17 +326,16 @@ export default function AdminDashboard() {
           <div className="p-6">
             <div className="space-y-4">
               {activities.length > 0 ? (
-                activities.slice(0, 5).map((item: Activity) => (
+                activities.slice(0, 10).map((item: Activity) => (
                   <div
                     key={item.id}
-                    className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                    className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0"
                   >
                     <div className="w-2 h-2 bg-purple-600 rounded-full mt-2"></div>
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900">{item.user}</p>
                       <p className="text-sm text-gray-600">
-                        {item.action === 'created_site' ? 'Created site' : item.action}
-                        {item.siteName ? `: ${item.siteName}` : ''}
+                        {renderActivityAction(item)}
                       </p>
                       <p className="text-xs text-gray-400 mt-1">
                         {new Date(item.timestamp).toLocaleString()}
@@ -294,24 +375,24 @@ export default function AdminDashboard() {
         <h2 className="text-lg font-semibold text-gray-900 mb-4">System Status</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+            <div className={`w-3 h-3 rounded-full ${health?.api === 'operational' ? 'bg-green-500' : 'bg-red-500'} animate-pulse`}></div>
             <div>
               <p className="text-sm font-medium text-gray-900">API Server</p>
-              <p className="text-xs text-gray-500">Operational</p>
+              <p className="text-xs text-gray-500 uppercase">{health?.api || 'Checking...'}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+            <div className={`w-3 h-3 rounded-full ${health?.database === 'operational' ? 'bg-green-500' : 'bg-red-500'} animate-pulse`}></div>
             <div>
               <p className="text-sm font-medium text-gray-900">Database</p>
-              <p className="text-xs text-gray-500">Operational</p>
+              <p className="text-xs text-gray-500 uppercase">{health?.database || 'Checking...'}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+            <div className={`w-3 h-3 rounded-full ${health?.storage === 'operational' ? 'bg-green-500' : 'bg-red-500'} animate-pulse`}></div>
             <div>
               <p className="text-sm font-medium text-gray-900">Storage</p>
-              <p className="text-xs text-gray-500">Operational</p>
+              <p className="text-xs text-gray-500 uppercase">{health?.storage || 'Checking...'}</p>
             </div>
           </div>
         </div>

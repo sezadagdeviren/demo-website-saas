@@ -4,7 +4,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { ThemeProvider, lightTheme, SiteConfig } from '@demo-saas/themes';
+import { ThemeProvider, lightTheme, SiteConfig, useTheme } from '@demo-saas/themes';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -37,15 +37,30 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
+    <ThemeProvider theme={lightTheme}>
+      <LayoutContent>{children}</LayoutContent>
+    </ThemeProvider>
+  );
+}
+
+function LayoutContent({ children }: { children: React.ReactNode }) {
+  const { customization } = useTheme();
+
+  // Dynamic site configuration merged with defaults
+  const dynamicSiteConfig: SiteConfig = {
+    ...siteConfig,
+    name: customization?.brandSettings?.logo ? "" : (customization?.brandSettings?.primaryColor ? "My Store" : siteConfig.name),
+    logo: customization?.brandSettings?.logo || siteConfig.logo,
+  };
+
+  return (
     <html lang="en">
       <body className={inter.className}>
-        <ThemeProvider theme={lightTheme}>
-          <div className="flex flex-col min-h-screen">
-            <Header siteConfig={siteConfig} />
-            <main className="flex-grow">{children}</main>
-            <Footer siteConfig={siteConfig} />
-          </div>
-        </ThemeProvider>
+        <div className="flex flex-col min-h-screen">
+          <Header siteConfig={dynamicSiteConfig} />
+          <main className="flex-grow">{children}</main>
+          <Footer siteConfig={dynamicSiteConfig} />
+        </div>
       </body>
     </html>
   );

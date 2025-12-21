@@ -28,7 +28,15 @@ export const adminApi = {
         apiClient.post('/admin/login', { email, password }),
 
     // Statistics
-    getStats: () => apiClient.get('/admin/stats'),
+    getStats: (params?: any) => apiClient.get('/admin/stats', { params }),
+    getGrowthStats: (params?: any) => apiClient.get('/admin/stats/growth', { params }),
+    getRevenueStats: (params?: any) => apiClient.get('/admin/stats/revenue', { params }),
+    getTopTemplates: () => apiClient.get('/admin/stats/top-templates'),
+    getHealth: () => apiClient.get('/admin/health'),
+    getChurnRate: () => apiClient.get('/admin/stats/churn'),
+
+    exportReport: (type: 'users' | 'sites' | 'payments') =>
+        `${API_URL}/admin/stats/export?type=${type}`,
 
     // Users
     getUsers: (page = 1, limit = 10, filters?: any) =>
@@ -65,8 +73,13 @@ export const adminApi = {
     activateSite: (id: string) =>
         apiClient.post(`/admin/sites/${id}/activate`),
 
-    // Activity
+    // Activity & Logs
     getActivity: () => apiClient.get('/admin/activity'),
+    getLogs: (params?: any) => apiClient.get('/admin/logs', { params }),
+
+    // Settings
+    getSettings: () => apiClient.get('/admin/settings'),
+    updateSettings: (data: any) => apiClient.put('/admin/settings', data),
 
     // Orders
     getOrders: (page = 1, limit = 20) =>
@@ -90,12 +103,45 @@ export const adminApi = {
     updateSiteTypography: (id: string, data: any) =>
         apiClient.put(`/sites/${id}/customization/typography`, data),
 
+    updateSiteCode: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/code`, data),
+
+    updateSiteContentData: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/content-data`, data),
+
+    updateSiteSeo: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/seo`, data),
+
+    updateSiteAnalytics: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/customization/analytics`, data),
+
+    updateSiteStatus: (id: string, status: string) =>
+        apiClient.put(`/sites/${id}/status`, { status }),
+
+    getSiteDomains: (id: string) =>
+        apiClient.get(`/sites/${id}/domains`),
+
+    addSiteDomain: (id: string, domain: string) =>
+        apiClient.post(`/sites/${id}/domains`, { domain }),
+
+    removeSiteDomain: (id: string, domainId: string) =>
+        apiClient.delete(`/sites/${id}/domains/${domainId}`),
+
+    verifySiteDomain: (id: string, domainId: string) =>
+        apiClient.post(`/sites/${id}/domains/${domainId}/verify`),
+
     // Advanced Settings (Super Admin)
     getAdvancedConfig: (id: string) =>
         apiClient.get(`/admin/sites/${id}/advanced-config`),
 
     updateGlobalStyles: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}/global-styles`, data),
+
+    updateBrandSettings: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/brand-settings`, data),
+
+    updateTypography: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/typography`, data),
 
     updateApiKeys: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}/api-keys`, data),
@@ -122,25 +168,6 @@ export const adminApi = {
     // Advanced Styles (NEW)
     updateAdvancedStyles: (id: string, data: any) =>
         apiClient.put(`/sites/${id}/advanced-styles`, data),
-
-    // Domain Management
-    getDomains: (page = 1, limit = 20, status?: string) =>
-        apiClient.get('/domains', { params: { page, limit, status } }),
-
-    getSiteDomains: (siteId: string) =>
-        apiClient.get(`/domains/site/${siteId}`),
-
-    addDomain: (data: { siteId: string; domain: string; isPrimary?: boolean }) =>
-        apiClient.post('/domains', data),
-
-    verifyDomain: (domainId: string) =>
-        apiClient.get(`/domains/${domainId}/verify`),
-
-    setupSSL: (domainId: string) =>
-        apiClient.post(`/domains/${domainId}/ssl`),
-
-    deleteDomain: (domainId: string) =>
-        apiClient.delete(`/domains/${domainId}`),
 
     // Hosting Management
     getHostingInfo: (siteId: string) =>

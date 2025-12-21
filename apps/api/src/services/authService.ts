@@ -4,6 +4,7 @@ import { compare, hash } from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../middleware/errorHandler';
 import { logger } from '../utils/logger';
+import { auditLoggingService } from './auditLoggingService';
 
 /**
  * Registration data
@@ -79,6 +80,14 @@ export class AuthService {
     // Create session and token
     const { token, expiresAt } = await this.createSession(result.user.id);
 
+    // Audit log
+    await auditLoggingService.logAuthentication(
+      result.organization.id,
+      result.user.id,
+      'LOGIN', // First login after register
+      { isFirstLogin: true }
+    );
+
     logger.info(`User registered: ${result.user.id} with organization: ${result.organization.id}`);
 
     return {
@@ -114,6 +123,20 @@ export class AuthService {
 
     // Create session and token
     const { token, expiresAt } = await this.createSession(user.id);
+
+    // Get user's primary organization for audit logging
+    const primaryOrg = await prisma.organizationUser.findFirst({
+      where: { userId: user.id },
+      select: { organizationId: true }
+    });
+
+    if (primaryOrg) {
+      await auditLoggingService.logAuthentication(
+        primaryOrg.organizationId,
+        user.id,
+        'LOGIN'
+      );
+    }
 
     logger.info(`User logged in: ${user.id}`);
 

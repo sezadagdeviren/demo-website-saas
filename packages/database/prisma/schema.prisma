@@ -182,6 +182,8 @@ model SiteConfiguration {
   visualContent  Json?
   advancedStyles Json?
   contentData    Json?
+  seo            Json?
+  analytics      Json?
   site           Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
   theme          Theme?   @relation(fields: [themeId], references: [id])
 }
@@ -491,4 +493,15 @@ enum HostingProvider {
   PLESK
   DIRECTADMIN
   CUSTOM
+}
+
+model GlobalSetting {
+  id               String   @id @default(cuid())
+  platformName     String   @default("DemoSaaS Platform")
+  supportEmail     String?
+  maintenanceMode  Boolean  @default(false)
+  smtpSettings     Json?    // { host, port, user, pass, from }
+  logoUrl          String?
+  contactSettings  Json?    // { address, phone, socialLinks }
+  updatedAt        DateTime @updatedAt
 }

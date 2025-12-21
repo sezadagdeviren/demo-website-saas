@@ -18,6 +18,8 @@ interface HeroPost {
   category: string
 }
 
+import { useTheme } from '@demo-saas/themes'
+
 const heroPost: HeroPost = {
   title: 'The Evolution of Artificial Intelligence: From Science Fiction to Reality',
   excerpt: 'Artificial Intelligence has evolved from a concept in science fiction to a technology that impacts our daily lives. This article explores the journey of AI, its current applications, and what the future might hold.',
@@ -32,6 +34,9 @@ const heroPost: HeroPost = {
 }
 
 const Hero = () => {
+  const { customization } = useTheme();
+  const heroImage = customization?.visualContent?.heroBanner || heroPost.coverImage;
+
   return (
     <section className="pt-24 pb-12">
       <div className="container">
@@ -44,7 +49,7 @@ const Hero = () => {
           {/* Image */}
           <div className="relative aspect-[4/3] lg:aspect-auto lg:h-[500px] rounded-xl overflow-hidden">
             <Image
-              src={heroPost.coverImage}
+              src={heroImage}
               alt={heroPost.title}
               fill
               className="object-cover"
@@ -56,7 +61,7 @@ const Hero = () => {
               </span>
             </div>
           </div>
-          
+
           {/* Content */}
           <div className="lg:pl-8">
             <span className="text-sm text-muted">

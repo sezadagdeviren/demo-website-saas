@@ -26,6 +26,8 @@ app.use(cors({
     'http://my-blog.demosaas.local',
     'http://my-store.demosaas.local',
     'http://my-landing.demosaas.local',
+    'https://admin.digitalcrossmarketing.com',
+    'https://api.digitalcrossmarketing.com',
     env.APP_URL,
   ].filter(Boolean),
   credentials: true,

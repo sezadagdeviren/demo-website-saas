@@ -4,17 +4,21 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { FiArrowRight, FiPlay } from 'react-icons/fi'
+import { useTheme } from '@demo-saas/themes'
 
 const Hero = () => {
   const [showVideo, setShowVideo] = useState(false)
-  
+  const { customization } = useTheme()
+  const heroImage = customization?.visualContent?.heroBanner || "https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=1000"
+  const heroVideo = customization?.visualContent?.heroVideo || "https://www.youtube.com/embed/dQw4w9WgXcQ"
+
   return (
     <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 overflow-hidden">
       {/* Background Pattern */}
       <div className="absolute inset-0 z-0 opacity-5">
         <div className="absolute inset-0 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:20px_20px]"></div>
       </div>
-      
+
       {/* Main Content */}
       <div className="container relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -38,7 +42,7 @@ const Hero = () => {
                 Get Started Free
                 <FiArrowRight className="ml-2" />
               </a>
-              <button 
+              <button
                 onClick={() => setShowVideo(true)}
                 className="flex items-center justify-center text-primary-600 hover:text-primary-700"
               >
@@ -48,7 +52,7 @@ const Hero = () => {
                 Watch Demo
               </button>
             </div>
-            
+
             {/* Metrics */}
             <div className="mt-12 grid grid-cols-3 gap-4">
               <div>
@@ -65,7 +69,7 @@ const Hero = () => {
               </div>
             </div>
           </motion.div>
-          
+
           {/* Image/Video */}
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -75,8 +79,8 @@ const Hero = () => {
           >
             <div className="relative aspect-[4/3] rounded-xl overflow-hidden shadow-2xl">
               {showVideo ? (
-                <iframe 
-                  src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1" 
+                <iframe
+                  src={`${heroVideo}${heroVideo.includes('?') ? '&' : '?'}autoplay=1`}
                   title="Product Demo"
                   className="absolute inset-0 w-full h-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -84,7 +88,7 @@ const Hero = () => {
                 ></iframe>
               ) : (
                 <Image
-                  src="https://images.unsplash.com/photo-1551434678-e076c223a692?q=80&w=1000"
+                  src={heroImage}
                   alt="Product Dashboard"
                   fill
                   className="object-cover"
@@ -92,7 +96,7 @@ const Hero = () => {
                 />
               )}
             </div>
-            
+
             {/* Floating elements */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -112,7 +116,7 @@ const Hero = () => {
                 </div>
               </div>
             </motion.div>
-            
+
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -133,7 +137,7 @@ const Hero = () => {
             </motion.div>
           </motion.div>
         </div>
-        
+
         {/* Trusted By */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

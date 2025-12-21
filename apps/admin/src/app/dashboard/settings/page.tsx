@@ -2,15 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Settings as SettingsIcon, Save, Database, Shield, Bell } from 'lucide-react';
+import { Save, Database, Shield, Bell, Globe, Mail, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { adminApi } from '@/lib/api-client';
 
 export default function SettingsPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [settings, setSettings] = useState<any>({
+        platformName: '',
+        supportEmail: '',
+        maintenanceMode: false,
+        smtpSettings: {}
+    });
 
     useEffect(() => {
         const adminAuth = sessionStorage.getItem('adminAuth');
@@ -19,18 +26,38 @@ export default function SettingsPage() {
             return;
         }
 
-        setLoading(false);
+        fetchSettings();
     }, [router]);
+
+    const fetchSettings = async () => {
+        try {
+            setLoading(true);
+            const response = await adminApi.getSettings();
+            if (response.data.status === 'success') {
+                setSettings(response.data.data);
+            }
+        } catch (error) {
+            console.error('Error fetching settings:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
 
-        // Simulate save
-        setTimeout(() => {
+        try {
+            const response = await adminApi.updateSettings(settings);
+            if (response.data.status === 'success') {
+                alert('Settings saved successfully!');
+            }
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            alert('Failed to save settings');
+        } finally {
             setSaving(false);
-            alert('Settings saved successfully!');
-        }, 1000);
+        }
     };
 
     if (loading) {
@@ -58,7 +85,7 @@ export default function SettingsPage() {
                     <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                                <SettingsIcon className="h-5 w-5 text-purple-600" />
+                                <Globe className="h-5 w-5 text-purple-600" />
                             </div>
                             <div>
                                 <h2 className="text-lg font-semibold text-gray-900">General Settings</h2>
@@ -66,48 +93,90 @@ export default function SettingsPage() {
                             </div>
                         </div>
 
-                        <form onSubmit={handleSave} className="space-y-4">
-                            <div>
-                                <Label htmlFor="platformName">Platform Name</Label>
-                                <Input
-                                    id="platformName"
-                                    defaultValue="DemoSaaS Platform"
-                                    className="mt-1"
-                                />
+                        <form onSubmit={handleSave} className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <Label htmlFor="platformName">Platform Name</Label>
+                                    <Input
+                                        id="platformName"
+                                        value={settings.platformName}
+                                        onChange={(e) => setSettings({ ...settings, platformName: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="supportEmail">Support Email</Label>
+                                    <Input
+                                        id="supportEmail"
+                                        type="email"
+                                        value={settings.supportEmail}
+                                        onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
                             </div>
 
-                            <div>
-                                <Label htmlFor="supportEmail">Support Email</Label>
-                                <Input
-                                    id="supportEmail"
-                                    type="email"
-                                    defaultValue="support@demosaas.local"
-                                    className="mt-1"
-                                />
+                            <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-100">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                                            <Shield className="h-5 w-5 text-yellow-600" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-semibold text-gray-900">Maintenance Mode</p>
+                                            <p className="text-xs text-gray-500">Only Super Admins can access the platform</p>
+                                        </div>
+                                    </div>
+                                    <div className="relative inline-block w-12 h-6">
+                                        <input
+                                            type="checkbox"
+                                            checked={settings.maintenanceMode}
+                                            onChange={(e) => setSettings({ ...settings, maintenanceMode: e.target.checked })}
+                                            className="sr-only peer"
+                                        />
+                                        <div className="w-12 h-6 bg-gray-200 rounded-full peer peer-checked:bg-yellow-600 transition-colors cursor-pointer"></div>
+                                        <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-6"></div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div>
-                                <Label htmlFor="maxSitesPerUser">Max Sites Per User</Label>
-                                <Input
-                                    id="maxSitesPerUser"
-                                    type="number"
-                                    defaultValue="10"
-                                    className="mt-1"
-                                />
+                            <div className="pt-4 border-t border-gray-100">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <Mail className="h-4 w-4 text-gray-400" />
+                                    <h3 className="text-sm font-medium text-gray-900">SMTP Server Configuration (Email)</h3>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="md:col-span-2">
+                                        <Label htmlFor="smtpHost">Host</Label>
+                                        <Input
+                                            id="smtpHost"
+                                            value={settings.smtpSettings?.host || ''}
+                                            onChange={(e) => setSettings({
+                                                ...settings,
+                                                smtpSettings: { ...settings.smtpSettings, host: e.target.value }
+                                            })}
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="smtpPort">Port</Label>
+                                        <Input
+                                            id="smtpPort"
+                                            type="number"
+                                            value={settings.smtpSettings?.port || ''}
+                                            onChange={(e) => setSettings({
+                                                ...settings,
+                                                smtpSettings: { ...settings.smtpSettings, port: parseInt(e.target.value) }
+                                            })}
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                </div>
                             </div>
 
-                            <Button type="submit" disabled={saving} className="w-full">
-                                {saving ? (
-                                    <>
-                                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                        Saving...
-                                    </>
-                                ) : (
-                                    <>
-                                        <Save className="h-4 w-4 mr-2" />
-                                        Save Changes
-                                    </>
-                                )}
+                            <Button type="submit" disabled={saving} className="w-full bg-purple-600 hover:bg-purple-700">
+                                {saving ? 'Saving...' : 'Save All Settings'}
                             </Button>
                         </form>
                     </div>

@@ -189,27 +189,46 @@ export default function CheckoutPage() {
 
             // 3. Create Sites
             // Note: organizationId is automatically detected from authenticated user
-            // hostingPlanId is not part of the create schema (would need separate update)
             for (const item of items) {
-                await api.sites.create({
+                const domain = item.domain || `site-${Math.random().toString(36).substring(7)}`;
+                const cleanSlug = domain.toLowerCase()
+                    .replace(/[^a-z0-9-]/g, '-')
+                    .replace(/-+/g, '-')
+                    .replace(/^-|-$/g, '');
+
+                const siteRes = await api.sites.create({
                     templateId: item.template.id,
                     name: item.template.name,
-                    slug: item.domain,
-                    environment: 'PRODUCTION' // Payment is being made, so PRODUCTION
+                    slug: cleanSlug,
+                    environment: 'PRODUCTION'
                 });
-            }
 
-            // 4. Create Payment
-            const totalAmount = calculateTotal();
-            if (totalAmount > 0) {
-                // For production setup without PayTR credentials, we bypass real payment
-                alert('Ödeme sistemi yapılandırılıyor (PayTR Henüz Aktif Değil). Siparişiniz ve siteleriniz oluşturulmaya devam ediliyor.');
+                const siteId = siteRes.data.data.id;
+
+                // 4. Create Payment Record (So it shows up in dashboard)
+                const plan = hostingPlans.find(p => p.id === item.hostingPlan);
+                await api.payments.paytr.create({
+                    organizationId,
+                    siteId,
+                    amount: plan?.price || 0,
+                    currency: plan?.currency || 'TL',
+                    description: `${item.template.name} - ${plan?.name || 'Hosting'} Planı`,
+                    userEmail: billingInfo.email,
+                    userName: billingInfo.fullName,
+                    userAddress: `${billingInfo.address}, ${billingInfo.city}`
+                });
             }
 
             // 5. Cleanup
             clearCart();
             alert('Siparişiniz ve üyeliğiniz başarıyla oluşturuldu! Yönetim paneline yönlendiriliyorsunuz.');
-            router.push('http://admin.demosaas.local'); // Redirect to admin app
+
+            // Redirect to admin panel (production domain)
+            const adminUrl = window.location.hostname === 'localhost'
+                ? 'http://admin.demosaas.local'
+                : 'https://admin.digitalcrossmarketing.com';
+
+            router.push(adminUrl);
 
         } catch (error: any) {
             console.error('Order failed', error);

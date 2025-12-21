@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
+import { Skeleton } from '@demo-saas/ui';
 import { useCustomization } from '@/contexts/CustomizationContext';
 
 const ModularHero = () => {
@@ -28,8 +29,22 @@ const ModularHero = () => {
 
     if (loading) {
         return (
-            <section className="relative min-h-screen flex items-center justify-center pt-16">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <section className="relative min-h-screen flex items-center pt-16">
+                <div className="container">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                        <div className="space-y-6">
+                            <Skeleton className="w-48 h-8 rounded-full" />
+                            <Skeleton className="w-full h-16" />
+                            <Skeleton className="w-3/4 h-12" />
+                            <Skeleton className="w-full h-24" />
+                            <div className="flex gap-4">
+                                <Skeleton className="w-32 h-12" />
+                                <Skeleton className="w-32 h-12" />
+                            </div>
+                        </div>
+                        <Skeleton className="aspect-square w-full rounded-3xl" />
+                    </div>
+                </div>
             </section>
         );
     }
@@ -124,8 +139,8 @@ const ModularHero = () => {
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: 0.4 + index * 0.1 }}
                                     className={`px-8 py-3 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 ${button.variant === 'primary'
-                                            ? 'text-white shadow-lg hover:shadow-xl'
-                                            : 'border-2 hover:shadow-md'
+                                        ? 'text-white shadow-lg hover:shadow-xl'
+                                        : 'border-2 hover:shadow-md'
                                         }`}
                                     style={
                                         button.variant === 'primary'
