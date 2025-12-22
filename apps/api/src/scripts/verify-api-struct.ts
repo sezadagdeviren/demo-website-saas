@@ -8,20 +8,11 @@ async function main() {
         take: 5,
         orderBy: { createdAt: 'desc' },
         include: {
-            organization: {
-                include: {
-                    organizationUsers: {
-                        where: { role: 'OWNER' },
-                        include: {
-                            user: {
-                                select: {
-                                    id: true,
-                                    name: true,
-                                    email: true,
-                                },
-                            },
-                        },
-                    },
+            user: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
                 },
             },
             site: {
@@ -47,7 +38,7 @@ async function main() {
     });
 
     const formatted = payments.map(payment => {
-        const user = payment.organization.organizationUsers[0]?.user;
+        const user = payment.user;
         return {
             id: payment.id,
             amount: payment.amount,

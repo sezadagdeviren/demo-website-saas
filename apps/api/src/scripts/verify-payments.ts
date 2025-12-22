@@ -15,15 +15,7 @@ async function main() {
                 orderBy: { createdAt: 'desc' },
                 include: {
                     site: true,
-                    organization: {
-                        include: {
-                            organizationUsers: {
-                                include: {
-                                    user: true
-                                }
-                            }
-                        }
-                    }
+                    user: true
                 }
             });
 

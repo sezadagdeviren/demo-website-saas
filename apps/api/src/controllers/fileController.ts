@@ -56,7 +56,6 @@ export const uploadFiles = async (req: Request, res: Response, next: NextFunctio
             file: file.buffer,
             filename: file.originalname,
             contentType: file.mimetype,
-            tenantId,
             userId,
             directory,
             metadata: {
@@ -111,7 +110,7 @@ export const listFiles = async (req: Request, res: Response, next: NextFunction)
     const { directory, limit, cursor } = validationResult.data;
 
     const result = await fileService.listFiles({
-      tenantId,
+      userId: req.userId!,
       directory,
       limit,
       cursor,
@@ -134,7 +133,6 @@ export const deleteFile = async (req: Request, res: Response, next: NextFunction
     const userId = req.userId!;
 
     await fileService.deleteFile({
-      tenantId,
       fileId,
       userId,
     });
@@ -165,7 +163,6 @@ export const createDirectory = async (req: Request, res: Response, next: NextFun
     const { directory } = validationResult.data;
 
     const result = await fileService.createDirectory({
-      tenantId,
       userId,
       directory,
     });
@@ -192,7 +189,7 @@ export const getFile = async (req: Request, res: Response, next: NextFunction) =
     const tenantId = req.params.tenantId;
     const fileId = req.params.fileId;
 
-    const file = await fileService.getFile(tenantId, fileId);
+    const file = await fileService.getFile(req.userId!, fileId);
 
     return res.json(file);
   } catch (error) {
@@ -218,7 +215,7 @@ export const getSignedUrl = async (req: Request, res: Response, next: NextFuncti
 
     const { fileId, expiresIn } = validationResult.data;
 
-    const result = await fileService.getSignedUrl(tenantId, fileId, expiresIn);
+    const result = await fileService.getSignedUrl(req.userId!, fileId, expiresIn);
 
     return res.json(result);
   } catch (error) {
