@@ -30,7 +30,7 @@ Local'de `demosaas.local` üzerinden subdomain yönetimi yaptık. Gerçek sunucu
 ### Production'da Ne Yapmalı?
 *   **Wildcard DNS:** `*.demosaas.com` şeklinde bir A kaydı oluşturarak tüm subdomainleri sunucuya yönlendirin.
 *   **Nginx Wildcard SSL:** Tüm subdomainler için wildcard SSL sertifikası alın.
-*   **CloudPanel/Plesk:** Eğer bir panel kullanıyorsanız, subdomainlerin ana uygulamaya (Marketplace) yönlendiğinden emin olun.
+*   **CloudPanel:** Eğer bir panel kullanıyorsanız, subdomainlerin ana uygulamaya (Marketplace) yönlendiğinden emin olun.
 
 ## 4. Environment Variables (Çevre Değişkenleri) ⚙️
 
