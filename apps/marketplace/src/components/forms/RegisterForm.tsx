@@ -62,7 +62,11 @@ export function RegisterForm() {
       setError(null);
 
       // API call to register
-      const response = await api.auth.register(data.name, data.email, data.password);
+      const response = await api.auth.register({
+        name: data.name,
+        email: data.email,
+        password: data.password
+      });
 
       if (response.data.status === 'success') {
         // Redirect to login page after successful registration
