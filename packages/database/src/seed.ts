@@ -285,14 +285,14 @@ async function seedPostgres() {
     },
     update: {},
     create: {
-      userId: user.id,
-      templateId: portfolioTemplate.id,
+      user: { connect: { id: user.id } },
+      template: { connect: { id: portfolioTemplate.id } },
       name: 'My Portfolio',
       slug: 'my-portfolio',
       environment: 'DEMO',
       configuration: {
         create: {
-          themeId: lightTheme.id,
+          theme: { connect: { id: lightTheme.id } },
           config: {
             logo: 'https://example.com/logo.png',
             socialLinks: {
@@ -323,14 +323,14 @@ async function seedPostgres() {
     },
     update: {},
     create: {
-      userId: user.id,
-      templateId: blogTemplate.id,
+      user: { connect: { id: user.id } },
+      template: { connect: { id: blogTemplate.id } },
       name: 'My Blog',
       slug: 'my-blog',
       environment: 'DEMO',
       configuration: {
         create: {
-          themeId: darkTheme.id,
+          theme: { connect: { id: darkTheme.id } },
           config: {
             logo: 'https://example.com/blog-logo.png',
             postsPerPage: 10,
