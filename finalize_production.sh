@@ -1,15 +1,17 @@
 #!/bin/bash
 set -e
 
-PROJECT_DIR="/root/demo-website-saas"
-cd $PROJECT_DIR
+# Use current directory
+PROJECT_DIR=$(pwd)
+echo "Project directory: $PROJECT_DIR"
+cd "$PROJECT_DIR"
 
 echo "Creating .env files..."
 API_FULL_URL="https://api.digitalcrossmarketing.com"
 APP_FULL_URL="https://digitalcrossmarketing.com"
 API_PATH_URL="https://api.digitalcrossmarketing.com/api/v1"
 
-cat > .env.production <<EOF
+cat > .env.production <<ENVEOF
 NODE_ENV=production
 PORT=4000
 API_URL=$API_FULL_URL
@@ -23,7 +25,7 @@ COOKIE_SECRET=I5cMglbX2igua426z2XHDG53kuqcPb3FrKUBmrWAXGk=
 NEXTAUTH_SECRET=q33xI+6tM1c/mhjWVqu8xgy2SkB33P/sebtmpyl80mw=
 NEXTAUTH_URL=$APP_FULL_URL
 NEXT_PUBLIC_API_URL=$API_PATH_URL
-EOF
+ENVEOF
 
 cp .env.production apps/api/.env.production
 cp .env.production apps/marketplace/.env.production

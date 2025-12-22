@@ -3,16 +3,23 @@ set -e
 
 echo "Applying Nginx configuration..."
 
+# Use current directory
+APPLY_PWD=$(pwd)
+
 # Copy config to sites-available
-cp /root/demo-website-saas/nginx_prod.conf /etc/nginx/sites-available/demosaas
+echo "Copying nginx config (requires sudo)..."
+sudo cp "$APPLY_PWD/nginx_prod.conf" /etc/nginx/sites-available/demosaas
 
 # Enable site
-ln -sf /etc/nginx/sites-available/demosaas /etc/nginx/sites-enabled/default
+echo "Enabling site..."
+sudo ln -sf /etc/nginx/sites-available/demosaas /etc/nginx/sites-enabled/default
 
 # Test config
-nginx -t
+echo "Testing Nginx config..."
+sudo nginx -t
 
 # Restart Nginx
-systemctl restart nginx
+echo "Restarting Nginx..."
+sudo systemctl restart nginx
 
 echo "Nginx setup completed!"
