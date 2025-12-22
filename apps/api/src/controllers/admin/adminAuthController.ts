@@ -23,19 +23,24 @@ export const login = async (req: Request, res: Response) => {
         }
 
         const { email, password } = validationResult.data;
+        console.log(`Login attempt for email: ${email}`);
 
         const user = await prisma.user.findUnique({
             where: { email },
         });
 
         if (!user) {
+            console.log(`User not found: ${email}`);
             return res.status(401).json({
                 status: 'error',
                 message: 'Invalid credentials',
             });
         }
 
+        console.log(`User found: ${user.email}, role: ${user.role}`);
+
         if (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN') {
+            console.log(`Access denied for role: ${user.role}`);
             return res.status(403).json({
                 status: 'error',
                 message: 'Access denied. Admin access required.',
@@ -43,6 +48,7 @@ export const login = async (req: Request, res: Response) => {
         }
 
         const isPasswordValid = await compare(password, user.password);
+        console.log(`Password valid: ${isPasswordValid}`);
 
         if (!isPasswordValid) {
             return res.status(401).json({

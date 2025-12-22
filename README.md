@@ -10,6 +10,8 @@ Projenin mevcut durumu ve gelecek planları için `roadmap/` klasöründeki sır
 2. [02 - Kritik Geliştirmeler](roadmap/02-KRITIK-GELISTIRMELER.md)
 3. [03 - Gelişmiş Modüller](roadmap/03-GELISMIS-MODULLER.md)
 4. [04 - Production ve Final Raporu](roadmap/04-FINAL-VE-PRODUCTION.md)
+5. [05 - Production Geçiş Rehberi](roadmap/05-PRODUCTION-GECIS-REHBERI.md)
+6. [06 - Environment (Çevre Değişkenleri) Yönetimi](roadmap/06-ENV-YONETIMI-VE-DUZENLEME.md)
 
 ## Project Structure
 

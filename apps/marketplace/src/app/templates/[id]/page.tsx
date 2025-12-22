@@ -116,7 +116,8 @@ export default function TemplateDetailPage() {
     const getDemoUrl = () => {
         if (!template) return '#';
         const subdomain = TEMPLATE_SUBDOMAINS[template.id];
-        return subdomain ? `http://${subdomain}.demosaas.local` : '#';
+        const mainDomain = process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local';
+        return subdomain ? `http://${subdomain}.${mainDomain}` : '#';
     };
 
     const getFeatures = () => {

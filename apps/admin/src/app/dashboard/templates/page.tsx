@@ -1,60 +1,44 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Package, Eye, Star } from 'lucide-react';
+import { Package, Eye, Star, RefreshCw, AlertCircle } from 'lucide-react';
+import { adminApi } from '@/lib/api-client';
 
 interface Template {
     id: string;
     name: string;
     description: string;
     type: string;
-    category: string;
     isActive: boolean;
     thumbnailUrl?: string;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export default function TemplatesPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
-    const [templates] = useState<Template[]>([
-        {
-            id: 'template_portfolio',
-            name: 'Portfolio',
-            description: 'Modern portfolio template for showcasing your work',
-            type: 'PORTFOLIO',
-            category: 'Personal',
-            isActive: true,
-            thumbnailUrl: 'https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?w=500',
-        },
-        {
-            id: 'template_blog',
-            name: 'Blog',
-            description: 'Clean and minimal blog template',
-            type: 'BLOG',
-            category: 'Content',
-            isActive: true,
-            thumbnailUrl: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=500',
-        },
-        {
-            id: 'template_ecommerce',
-            name: 'E-Commerce',
-            description: 'Full-featured online store template',
-            type: 'ECOMMERCE',
-            category: 'Business',
-            isActive: true,
-            thumbnailUrl: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=500',
-        },
-        {
-            id: 'template_landing',
-            name: 'Landing Page',
-            description: 'High-converting landing page template',
-            type: 'LANDING',
-            category: 'Marketing',
-            isActive: true,
-            thumbnailUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=500',
-        },
-    ]);
+    const [templates, setTemplates] = useState<Template[]>([]);
+    const [error, setError] = useState<string | null>(null);
+
+    const fetchTemplates = useCallback(async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            const response = await adminApi.getTemplates();
+            if (response.data.success) {
+                setTemplates(response.data.data);
+            } else {
+                setError('Templates could not be loaded');
+            }
+        } catch (err: any) {
+            console.error('Error fetching templates:', err);
+            setError(err.response?.data?.error || 'An error occurred while fetching templates');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
         const adminAuth = sessionStorage.getItem('adminAuth');
@@ -63,10 +47,22 @@ export default function TemplatesPage() {
             return;
         }
 
-        setLoading(false);
-    }, [router]);
+        fetchTemplates();
+    }, [router, fetchTemplates]);
 
-    if (loading) {
+    const handleToggleStatus = async (templateId: string, currentStatus: boolean) => {
+        try {
+            const response = await adminApi.updateTemplate(templateId, { isActive: !currentStatus });
+            if (response.data.success) {
+                fetchTemplates();
+            }
+        } catch (err) {
+            console.error('Error updating template status:', err);
+            alert('Failed to update template status');
+        }
+    };
+
+    if (loading && templates.length === 0) {
         return (
             <div className="flex items-center justify-center min-h-screen">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
@@ -84,10 +80,26 @@ export default function TemplatesPage() {
                         Manage available templates for the platform
                     </p>
                 </div>
-                <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-                    Add New Template
-                </button>
+                <div className="flex gap-2">
+                    <button
+                        onClick={fetchTemplates}
+                        className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
+                        title="Refresh"
+                    >
+                        <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        Add New Template
+                    </button>
+                </div>
             </div>
+
+            {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-lg flex items-center gap-3">
+                    <AlertCircle className="h-5 w-5" />
+                    <p>{error}</p>
+                </div>
+            )}
 
             {/* Templates Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -110,14 +122,15 @@ export default function TemplatesPage() {
                                 </div>
                             )}
                             <div className="absolute top-3 right-3">
-                                <span
-                                    className={`px-3 py-1 rounded-full text-xs font-medium ${template.isActive
-                                            ? 'bg-green-500 text-white'
-                                            : 'bg-gray-500 text-white'
+                                <button
+                                    onClick={() => handleToggleStatus(template.id, template.isActive)}
+                                    className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${template.isActive
+                                        ? 'bg-green-500 text-white hover:bg-green-600'
+                                        : 'bg-gray-500 text-white hover:bg-gray-600'
                                         }`}
                                 >
                                     {template.isActive ? 'Active' : 'Inactive'}
-                                </span>
+                                </button>
                             </div>
                         </div>
 
@@ -126,12 +139,12 @@ export default function TemplatesPage() {
                             <div className="flex items-start justify-between mb-3">
                                 <div>
                                     <h3 className="font-semibold text-lg text-gray-900">{template.name}</h3>
-                                    <p className="text-sm text-gray-500">{template.category}</p>
+                                    <p className="text-sm text-gray-500">{template.type}</p>
                                 </div>
                                 <Star className="h-5 w-5 text-yellow-400 fill-current" />
                             </div>
 
-                            <p className="text-sm text-gray-600 mb-4">
+                            <p className="text-sm text-gray-600 mb-4 h-12 overflow-hidden line-clamp-2">
                                 {template.description}
                             </p>
 
@@ -139,11 +152,14 @@ export default function TemplatesPage() {
                                 <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs font-medium">
                                     {template.type}
                                 </span>
+                                <span className="text-xs text-gray-400">
+                                    Added: {new Date(template.createdAt).toLocaleDateString()}
+                                </span>
                             </div>
 
                             <div className="flex gap-2">
                                 <a
-                                    href={`http://my-${template.type.toLowerCase()}.demosaas.local`}
+                                    href={`http://my-${template.type.toLowerCase()}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"
@@ -160,27 +176,39 @@ export default function TemplatesPage() {
                 ))}
             </div>
 
+            {templates.length === 0 && !loading && (
+                <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl p-12 text-center">
+                    <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900">No templates found</h3>
+                    <p className="text-gray-500">Start by adding a new template to the platform.</p>
+                </div>
+            )}
+
             {/* Stats */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
                     <p className="text-sm text-gray-500">Total Templates</p>
                     <p className="text-2xl font-bold text-gray-900">{templates.length}</p>
                 </div>
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
                     <p className="text-sm text-gray-500">Active</p>
                     <p className="text-2xl font-bold text-green-600">
                         {templates.filter(t => t.isActive).length}
                     </p>
                 </div>
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <p className="text-sm text-gray-500">Categories</p>
-                    <p className="text-2xl font-bold text-gray-900">
-                        {new Set(templates.map(t => t.category)).size}
+                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
+                    <p className="text-sm text-gray-500">Inactive</p>
+                    <p className="text-2xl font-bold text-gray-400">
+                        {templates.filter(t => !t.isActive).length}
                     </p>
                 </div>
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <p className="text-sm text-gray-500">Most Popular</p>
-                    <p className="text-lg font-semibold text-purple-600">Portfolio</p>
+                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
+                    <p className="text-sm text-gray-500">Latest Update</p>
+                    <p className="text-lg font-semibold text-purple-600">
+                        {templates.length > 0
+                            ? new Date(Math.max(...templates.map(t => new Date(t.updatedAt).getTime()))).toLocaleDateString()
+                            : 'N/A'}
+                    </p>
                 </div>
             </div>
         </div>

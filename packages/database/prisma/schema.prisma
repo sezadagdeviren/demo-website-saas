@@ -13,15 +13,24 @@ model User {
   name              String?
   password          String
   role              UserRole           @default(USER)
+  userType          UserType           @default(INDIVIDUAL)
+  companyName       String?
+  taxOffice         String?
+  taxNumber         String?
+  phone             String?
+  address           String?
+  city              String?
+  district          String?
+  zip               String?
   isEmailVerified   Boolean            @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   status            UserStatus         @default(ACTIVE)
   deployments       Deployment[]
+  mediaAssets       MediaAsset[]
   organizationUsers OrganizationUser[]
   payments          Payment[]
   sessions          Session[]
-  mediaAssets       MediaAsset[]
 }
 
 model Session {
@@ -42,6 +51,7 @@ model Organization {
   updatedAt           DateTime             @updatedAt
   auditLogs           AuditLog[]
   featureFlags        FeatureFlag[]
+  mediaAssets         MediaAsset[]
   organizationUsers   OrganizationUser[]
   payments            Payment[]
   paymentIntegrations PaymentIntegration[]
@@ -49,7 +59,6 @@ model Organization {
   subscriptions       Subscription[]
   tenantSettings      TenantSettings?
   usageQuotas         UsageQuota[]
-  mediaAssets         MediaAsset[]
 }
 
 model OrganizationUser {
@@ -101,14 +110,14 @@ model Template {
   description   String?
   type          TemplateType
   thumbnailUrl  String?
-  previewUrl    String?
-  githubRepoUrl String?
-  features      Json?        @default("[]")
-  isPremium     Boolean      @default(false)
   isActive      Boolean      @default(true)
-  metadata      Json?        @default("{}")
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  features      Json?        @default("[]")
+  githubRepoUrl String?
+  isPremium     Boolean      @default(false)
+  metadata      Json?        @default("{}")
+  previewUrl    String?
   sites         Site[]
 }
 
@@ -127,7 +136,6 @@ model Site {
   deploymentStatus DeploymentStatus      @default(PENDING)
   deploymentUrl    String?
   hostingType      HostingType           @default(SHARED)
-  hostingPlanId    String?
   serverId         String?
   dbHost           String?
   dbName           String?
@@ -142,11 +150,12 @@ model Site {
   hostingProvider  HostingProvider       @default(PLATFORM)
   serverHostname   String?
   serverIp         String?
+  hostingPlanId    String?
   deployments      Deployment[]
   domains          Domain[]
   hostingConfig    HostingConfiguration?
-  hostingPlan      HostingPlan?          @relation(fields: [hostingPlanId], references: [id])
   payments         Payment[]
+  hostingPlan      HostingPlan?          @relation(fields: [hostingPlanId], references: [id])
   organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   template         Template              @relation(fields: [templateId], references: [id])
   configuration    SiteConfiguration?
@@ -182,8 +191,8 @@ model SiteConfiguration {
   visualContent  Json?
   advancedStyles Json?
   contentData    Json?
-  seo            Json?
   analytics      Json?
+  seo            Json?
   site           Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
   theme          Theme?   @relation(fields: [themeId], references: [id])
 }
@@ -265,8 +274,8 @@ model MediaAsset {
   metadata       Json?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdBy      User         @relation(fields: [createdById], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([createdById])
@@ -371,14 +380,23 @@ model HostingPlan {
   name        String
   description String?
   price       Float
-  currency    String   @default("TRY") // Changed default to TRY based on user preference
-  features    Json     // { diskSpace: "10GB", bandwidth: "100GB", ssl: true }
+  currency    String   @default("TRY")
+  features    Json
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-
-  // Relations
   sites       Site[]
+}
+
+model GlobalSetting {
+  id              String   @id @default(cuid())
+  platformName    String   @default("DemoSaaS Platform")
+  supportEmail    String?
+  maintenanceMode Boolean  @default(false)
+  smtpSettings    Json?
+  logoUrl         String?
+  contactSettings Json?
+  updatedAt       DateTime @updatedAt
 }
 
 enum UserRole {
@@ -391,6 +409,11 @@ enum UserStatus {
   ACTIVE
   SUSPENDED
   BANNED
+}
+
+enum UserType {
+  INDIVIDUAL
+  CORPORATE
 }
 
 enum OrganizationRole {
@@ -493,15 +516,4 @@ enum HostingProvider {
   PLESK
   DIRECTADMIN
   CUSTOM
-}
-
-model GlobalSetting {
-  id               String   @id @default(cuid())
-  platformName     String   @default("DemoSaaS Platform")
-  supportEmail     String?
-  maintenanceMode  Boolean  @default(false)
-  smtpSettings     Json?    // { host, port, user, pass, from }
-  logoUrl          String?
-  contactSettings  Json?    // { address, phone, socialLinks }
-  updatedAt        DateTime @updatedAt
 }

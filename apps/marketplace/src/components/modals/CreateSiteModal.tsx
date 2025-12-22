@@ -152,7 +152,7 @@ export function CreateSiteModal({
                                     disabled={loading}
                                 />
                                 <span className="text-sm text-gray-500 whitespace-nowrap">
-                                    .demosaas.com
+                                    .{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
                                 </span>
                             </div>
                             <p className="text-xs text-gray-500">
@@ -163,7 +163,7 @@ export function CreateSiteModal({
                         <div className="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-md text-sm">
                             <p className="font-medium mb-1">📍 Site URL'iniz:</p>
                             <p className="font-mono">
-                                http://{formData.slug || 'site-adiniz'}.demosaas.local
+                                http://{formData.slug || 'site-adiniz'}.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
                             </p>
                         </div>
                     </div>

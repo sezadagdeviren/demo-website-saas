@@ -13,6 +13,15 @@ interface RegisterData {
   email: string;
   password: string;
   name: string;
+  userType?: 'INDIVIDUAL' | 'CORPORATE';
+  companyName?: string;
+  taxOffice?: string;
+  taxNumber?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  district?: string;
+  zip?: string;
 }
 
 /**
@@ -31,7 +40,20 @@ export class AuthService {
    * Register a new user
    */
   async register(data: RegisterData) {
-    const { email, password, name } = data;
+    const {
+      email,
+      password,
+      name,
+      userType,
+      companyName,
+      taxOffice,
+      taxNumber,
+      phone,
+      address,
+      city,
+      district,
+      zip
+    } = data;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
@@ -53,13 +75,22 @@ export class AuthService {
           email,
           password: hashedPassword,
           name,
-        },
+          userType: (userType || 'INDIVIDUAL') as any,
+          companyName,
+          taxOffice,
+          taxNumber,
+          phone,
+          address,
+          city,
+          district,
+          zip,
+        } as any,
       });
 
       // Create default organization for user
       const organization = await tx.organization.create({
         data: {
-          name: `${name}'s Organization`,
+          name: companyName || `${name}'s Organization`,
           slug: email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-'),
           schemaName: `org_${email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
         },
@@ -111,11 +142,13 @@ export class AuthService {
     });
 
     if (!user) {
+      console.log(`[AuthService] Login failed: User not found - ${email}`);
       throw new AppError('Invalid email or password', 401);
     }
 
     // Check password
     const isPasswordValid = await compare(password, user.password);
+    console.log(`[AuthService] Login attempt for ${email}: Password valid: ${isPasswordValid}`);
 
     if (!isPasswordValid) {
       throw new AppError('Invalid email or password', 401);
@@ -208,6 +241,15 @@ export class AuthService {
         email: true,
         name: true,
         role: true,
+        userType: true,
+        companyName: true,
+        taxOffice: true,
+        taxNumber: true,
+        phone: true,
+        address: true,
+        city: true,
+        district: true,
+        zip: true,
         isEmailVerified: true,
         createdAt: true,
         organizationUsers: {
@@ -215,21 +257,31 @@ export class AuthService {
             organization: true,
           },
         },
-      },
+      } as any,
     });
 
     if (!user) {
       throw new AppError('User not found', 404);
     }
 
+    const userData = user as any;
     return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      isEmailVerified: user.isEmailVerified,
-      createdAt: user.createdAt,
-      organizations: user.organizationUsers.map(ou => ({
+      id: userData.id,
+      email: userData.email,
+      name: userData.name,
+      role: userData.role,
+      userType: userData.userType,
+      companyName: userData.companyName,
+      taxOffice: userData.taxOffice,
+      taxNumber: userData.taxNumber,
+      phone: userData.phone,
+      address: userData.address,
+      city: userData.city,
+      district: userData.district,
+      zip: userData.zip,
+      isEmailVerified: userData.isEmailVerified,
+      createdAt: userData.createdAt,
+      organizations: (userData.organizationUsers || []).map((ou: any) => ({
         id: ou.organization.id,
         name: ou.organization.name,
         slug: ou.organization.slug,

@@ -20,8 +20,34 @@ const EXTRA_SERVICES = [
     { id: 'seo', name: 'Temel SEO Paketi', price: 100 },
 ];
 
+import { useSession } from 'next-auth/react';
+// Remove missing Select imports
+
+const TURKEY_CITIES = [
+    { name: 'İstanbul', districts: ['Kadıköy', 'Beşiktaş', 'Şişli', 'Üsküdar', 'Ataşehir', 'Beylikdüzü', 'Bakırköy', 'Fatih', 'Maltepe', 'Sarıyer'] },
+    { name: 'Ankara', districts: ['Çankaya', 'Keçiören', 'Yenimahalle', 'Mamak', 'Etimesgut', 'Sincan', 'Altındağ', 'Gölbaşı'] },
+    { name: 'İzmir', districts: ['Konak', 'Bornova', 'Karşıyaka', 'Buca', 'Çiğli', 'Gaziemir', 'Balçova', 'Narlıdere'] },
+    { name: 'Bursa', districts: ['Nilüfer', 'Osmangazi', 'Yıldırım', 'İnegöl', 'Gürsu'] },
+    { name: 'Antalya', districts: ['Muratpaşa', 'Kepez', 'Konyaaltı', 'Alanya', 'Manavgat'] },
+    { name: 'Adana', districts: ['Seyhan', 'Çukurova', 'Sarıçam', 'Yüreğir'] },
+    { name: 'Konya', districts: ['Selçuklu', 'Meram', 'Karatay'] },
+    { name: 'Gaziantep', districts: ['Şahinbey', 'Şehitkamil'] },
+];
+
+const getPasswordStrength = (password: string) => {
+    if (!password) return { label: '', color: 'bg-gray-200', score: 0 };
+    if (password.length < 6) return { label: 'Zayıf', color: 'bg-red-500', score: 1 };
+    if (password.length < 10) return { label: 'Orta', color: 'bg-yellow-500', score: 2 };
+    const hasCapital = /[A-Z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const hasSpecial = /[^A-Za-z0-9]/.test(password);
+    if (hasCapital && hasNumber && hasSpecial) return { label: 'Çok Güçlü', color: 'bg-green-600', score: 4 };
+    return { label: 'Güçlü', color: 'bg-green-500', score: 3 };
+};
+
 export default function CheckoutPage() {
     const { items, removeFromCart, updateItem, clearCart } = useCart();
+    const { data: session } = useSession();
     const [currentStep, setCurrentStep] = useState(1);
     const router = useRouter();
 
@@ -30,11 +56,17 @@ export default function CheckoutPage() {
     const [isLoadingPlans, setIsLoadingPlans] = useState(true);
 
     const [billingInfo, setBillingInfo] = useState({
+        userType: 'INDIVIDUAL', // INDIVIDUAL or CORPORATE
         fullName: '',
         email: '',
+        phone: '',
         password: '',
+        companyName: '',
+        taxOffice: '',
+        taxNumber: '',
         address: '',
         city: '',
+        district: '',
         zip: '',
         country: 'Turkey',
     });
@@ -58,15 +90,25 @@ export default function CheckoutPage() {
         fetchPlans();
     }, []);
 
+    // Session pre-fill
+    useEffect(() => {
+        if (session?.user) {
+            setBillingInfo(prev => ({
+                ...prev,
+                fullName: session.user.name || prev.fullName,
+                email: session.user.email || prev.email,
+            }));
+            // Optionally fetch full profile if backend allows
+        }
+    }, [session]);
+
     // Calculate Total
     const calculateTotal = () => {
         let total = 0;
         items.forEach(item => {
-            // Hosting
             const plan = hostingPlans.find(p => p.id === item.hostingPlan);
             if (plan) total += plan.price;
 
-            // Extras
             if (item.extraServices) {
                 item.extraServices.forEach(extraId => {
                     const extra = EXTRA_SERVICES.find(e => e.id === extraId);
@@ -79,7 +121,6 @@ export default function CheckoutPage() {
 
     const validateStep = (step: number) => {
         if (step === 2) {
-            // Validate Domain
             for (const item of items) {
                 if (!item.domain || item.domain.trim().length < 3) {
                     alert('Lütfen tüm siteler için geçerli bir domain adı giriniz (en az 3 karakter).');
@@ -89,13 +130,9 @@ export default function CheckoutPage() {
         }
 
         if (step === 3) {
-            // Validate Hosting Plan selection
             for (const item of items) {
                 if (!item.hostingPlan) {
-                    // Auto-select first plan if none selected? Or force user?
-                    // Let's force user or set default if not set.
-                    // Actually usually we set a default when adding to cart, but let's check
-                    if (hostingPlans.length > 0 && !item.hostingPlan) {
+                    if (hostingPlans.length > 0) {
                         alert('Lütfen tüm siteler için bir hosting planı seçiniz.');
                         return false;
                     }
@@ -104,15 +141,28 @@ export default function CheckoutPage() {
         }
 
         if (step === 5) {
-            // Validate Billing Info
-            const { fullName, email, password, address, city, zip } = billingInfo;
-            if (!fullName || !email || !password || !address || !city || !zip) {
-                alert('Lütfen tüm fatura ve üyelik bilgilerini eksiksiz doldurunuz.');
+            // İletişim Bilgileri
+            if (!billingInfo.fullName || !billingInfo.email || !billingInfo.phone) {
+                alert('Lütfen iletişim bilgilerini eksiksiz doldurunuz.');
                 return false;
             }
-            if (password.length < 6) {
-                alert('Şifreniz en az 6 karakter olmalıdır.');
+            if (!session && !billingInfo.password) {
+                alert('Lütfen hesap güvenliğiniz için bir şifre belirleyin.');
                 return false;
+            }
+        }
+
+        if (step === 6) {
+            // Adres & Fatura Bilgileri
+            if (!billingInfo.address || !billingInfo.city || !billingInfo.district || !billingInfo.zip) {
+                alert('Lütfen adres bilgilerini eksiksiz doldurunuz.');
+                return false;
+            }
+            if (billingInfo.userType === 'CORPORATE') {
+                if (!billingInfo.companyName || !billingInfo.taxOffice || !billingInfo.taxNumber) {
+                    alert('Kurumsal fatura için firma bilgilerini eksiksiz doldurunuz.');
+                    return false;
+                }
             }
         }
 
@@ -121,10 +171,8 @@ export default function CheckoutPage() {
 
     const nextStep = () => {
         if (currentStep === 1 && items.length === 0) return;
-
         if (!validateStep(currentStep)) return;
-
-        if (currentStep < 5) {
+        if (currentStep < 7) {
             setCurrentStep(curr => curr + 1);
         }
     };
@@ -136,41 +184,42 @@ export default function CheckoutPage() {
     };
 
     const handleCompleteOrder = async () => {
-        if (!validateStep(5)) return;
+        if (!validateStep(6)) return;
 
         setIsProcessing(true);
         try {
-            // 1. Register User
-            // Note: If user is already logged in, we should skip this or handle differently.
-            // For now, assuming new user flow as per requirement "forms mandatory"
             let token = localStorage.getItem('auth_token');
             let userId = null;
 
-            if (!token) {
+            if (!token && !session) {
                 try {
-                    const registerRes = await api.auth.register(
-                        billingInfo.fullName,
-                        billingInfo.email,
-                        billingInfo.password
-                    );
+                    const registerRes = await api.auth.register({
+                        name: billingInfo.fullName,
+                        email: billingInfo.email,
+                        password: billingInfo.password,
+                        userType: billingInfo.userType,
+                        companyName: billingInfo.companyName,
+                        taxOffice: billingInfo.taxOffice,
+                        taxNumber: billingInfo.taxNumber,
+                        phone: billingInfo.phone,
+                        address: billingInfo.address,
+                        city: billingInfo.city,
+                        district: billingInfo.district,
+                        zip: billingInfo.zip
+                    });
                     token = registerRes.data.data.token;
                     userId = registerRes.data.data.userId;
                     localStorage.setItem('auth_token', token!);
-
                 } catch (regError: any) {
                     const errorMessage = regError.response?.data?.message || regError.message;
-
-                    // If user already exists, try to login
-                    if (errorMessage.includes('User with this email already exists') || errorMessage.includes('already exists')) {
+                    if (errorMessage.includes('User with this email already exists')) {
                         try {
-                            console.log('User exists, attempting login...');
                             const loginRes = await api.auth.login(billingInfo.email, billingInfo.password);
                             token = loginRes.data.data.token;
                             userId = loginRes.data.data.userId;
                             localStorage.setItem('auth_token', token!);
-                            // Optionally refresh user state here
                         } catch (loginError) {
-                            throw new Error('Bu e-posta adresi zaten kayıtlı ancak girdiğiniz şifre hatalı. Lütfen doğru şifreyle tekrar deneyin veya farklı bir e-posta adresi kullanın.');
+                            throw new Error('Bu e-posta adresi zaten kayıtlı ancak girdiğiniz şifre hatalı.');
                         }
                     } else {
                         throw new Error('Kayıt başarısız: ' + errorMessage);
@@ -178,17 +227,14 @@ export default function CheckoutPage() {
                 }
             }
 
-            // 2. Get Organization
-            let organizationId = null;
             const orgRes = await api.organizations.getAll();
+            let organizationId = null;
             if (orgRes.data.data && orgRes.data.data.length > 0) {
                 organizationId = orgRes.data.data[0].id;
             } else {
                 throw new Error('Organizasyon bulunamadı.');
             }
 
-            // 3. Create Sites
-            // Note: organizationId is automatically detected from authenticated user
             for (const item of items) {
                 const domain = item.domain || `site-${Math.random().toString(36).substring(7)}`;
                 const cleanSlug = domain.toLowerCase()
@@ -204,9 +250,8 @@ export default function CheckoutPage() {
                 });
 
                 const siteId = siteRes.data.data.id;
-
-                // 4. Create Payment Record (So it shows up in dashboard)
                 const plan = hostingPlans.find(p => p.id === item.hostingPlan);
+
                 await api.payments.paytr.create({
                     organizationId,
                     siteId,
@@ -215,19 +260,16 @@ export default function CheckoutPage() {
                     description: `${item.template.name} - ${plan?.name || 'Hosting'} Planı`,
                     userEmail: billingInfo.email,
                     userName: billingInfo.fullName,
-                    userAddress: `${billingInfo.address}, ${billingInfo.city}`
+                    userAddress: `${billingInfo.address}, ${billingInfo.district} / ${billingInfo.city}`
                 });
             }
 
-            // 5. Cleanup
             clearCart();
-            alert('Siparişiniz ve üyeliğiniz başarıyla oluşturuldu! Yönetim paneline yönlendiriliyorsunuz.');
-
-            // Redirect to admin panel (production domain)
-            const adminUrl = window.location.hostname === 'localhost'
-                ? 'http://admin.demosaas.local'
-                : 'https://admin.digitalcrossmarketing.com';
-
+            alert('Siparişiniz başarıyla oluşturuldu! Yönetim paneline yönlendiriliyorsunuz.');
+            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '192.168.64.2';
+            const adminUrl = isLocal
+                ? `http://${window.location.hostname}:3001`
+                : `https://admin.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`;
             router.push(adminUrl);
 
         } catch (error: any) {
@@ -237,6 +279,8 @@ export default function CheckoutPage() {
             setIsProcessing(false);
         }
     };
+
+    const selectedCityData = TURKEY_CITIES.find(c => c.name === billingInfo.city);
 
     if (items.length === 0 && currentStep === 1) {
         return (
@@ -250,26 +294,27 @@ export default function CheckoutPage() {
 
     return (
         <div className="container mx-auto py-12 px-4 max-w-5xl">
-            {/* Steps Indicator - SAME AS BEFORE */}
             <div className="mb-12">
                 <div className="flex items-center justify-between relative">
                     <div className="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-1 bg-gray-200 -z-10"></div>
-                    {[1, 2, 3, 4, 5].map((step) => (
-                        <div key={step} className={`flex flex-col items-center bg-white px-2`}>
+                    {[1, 2, 3, 4, 5, 6, 7].map((step) => (
+                        <div key={step} className="flex flex-col items-center bg-white px-2">
                             <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 transition-colors
-                  ${step === currentStep ? 'bg-indigo-600 border-indigo-600 text-white' :
+                                className={`w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center font-bold border-2 transition-colors
+                                ${step === currentStep ? 'bg-indigo-600 border-indigo-600 text-white' :
                                         step < currentStep ? 'bg-green-500 border-green-500 text-white' : 'bg-white border-gray-300 text-gray-500'}
-                `}
+                                `}
                             >
-                                {step < currentStep ? <Check className="h-6 w-6" /> : step}
+                                {step < currentStep ? <Check className="h-5 w-5 md:h-6 md:w-6" /> : step}
                             </div>
-                            <span className={`text-xs mt-2 font-medium ${step === currentStep ? 'text-indigo-600' : 'text-gray-500'}`}>
+                            <span className={`text-[10px] md:text-xs mt-2 font-medium hidden sm:block ${step === currentStep ? 'text-indigo-600' : 'text-gray-500'}`}>
                                 {step === 1 && 'Sepet'}
                                 {step === 2 && 'Domain'}
                                 {step === 3 && 'Hosting'}
-                                {step === 4 && 'Hizmetler'}
-                                {step === 5 && 'Ödeme'}
+                                {step === 4 && 'Ekstra'}
+                                {step === 5 && 'İletişim'}
+                                {step === 6 && 'Adres'}
+                                {step === 7 && 'Ödeme'}
                             </span>
                         </div>
                     ))}
@@ -277,18 +322,14 @@ export default function CheckoutPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Main Content */}
                 <div className="lg:col-span-2 space-y-6">
-
                     {/* Step 1: Cart Summary */}
                     {currentStep === 1 && (
                         <div className="space-y-4">
                             <h2 className="text-2xl font-bold">Seçilen Ürünler</h2>
                             {items.map((item) => (
                                 <Card key={item.id} className="flex flex-col sm:flex-row items-center p-4 gap-4">
-                                    <div className="w-full sm:w-24 h-24 bg-gray-100 rounded-md flex items-center justify-center text-4xl">
-                                        🎨
-                                    </div>
+                                    <div className="w-full sm:w-24 h-24 bg-gray-100 rounded-md flex items-center justify-center text-4xl">🎨</div>
                                     <div className="flex-grow text-center sm:text-left">
                                         <h3 className="font-bold text-lg">{item.template.name}</h3>
                                         <p className="text-sm text-gray-500">{item.template.description}</p>
@@ -302,17 +343,13 @@ export default function CheckoutPage() {
                         </div>
                     )}
 
-                    {/* Step 2: Domain Configuration */}
+                    {/* Step 2: Domain */}
                     {currentStep === 2 && (
                         <div className="space-y-6">
                             <h2 className="text-2xl font-bold">Domain Ayarları</h2>
-                            <p className="text-gray-600">Her web sitesi için bir domain (subdomain) belirleyin.</p>
-
                             {items.map((item, index) => (
                                 <Card key={item.id}>
-                                    <CardHeader>
-                                        <CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle>
-                                    </CardHeader>
+                                    <CardHeader><CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle></CardHeader>
                                     <CardContent className="space-y-4">
                                         <div className="grid w-full items-center gap-1.5">
                                             <Label htmlFor={`domain-${item.id}`}>Site Adı / Subdomain <span className="text-red-500">*</span></Label>
@@ -323,9 +360,8 @@ export default function CheckoutPage() {
                                                     value={item.domain || ''}
                                                     onChange={(e) => updateItem(item.id, { domain: e.target.value })}
                                                 />
-                                                <span className="text-gray-500 font-medium">.demosaas.local</span>
+                                                <span className="text-gray-500 font-medium">.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}</span>
                                             </div>
-                                            <p className="text-xs text-gray-400">Ücretsiz subdomain. Özel domain eklemek için Pro pakete geçin.</p>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -333,20 +369,16 @@ export default function CheckoutPage() {
                         </div>
                     )}
 
-                    {/* Step 3: Hosting Selection */}
+                    {/* Step 3: Hosting */}
                     {currentStep === 3 && (
                         <div className="space-y-6">
-                            <h2 className="text-2xl font-bold">Hosting Planı Seçimi</h2>
-                            <p className="text-gray-600">Projeleriniz için uygun hosting planını seçin.</p>
-
+                            <h2 className="text-2xl font-bold">Hosting Planı</h2>
                             {isLoadingPlans ? (
                                 <div className="p-8 text-center text-gray-500">Planlar yükleniyor...</div>
                             ) : (
                                 items.map((item, index) => (
                                     <Card key={item.id}>
-                                        <CardHeader>
-                                            <CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle>
-                                        </CardHeader>
+                                        <CardHeader><CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle></CardHeader>
                                         <CardContent>
                                             <RadioGroup
                                                 value={item.hostingPlan || (hostingPlans[0]?.id)}
@@ -358,14 +390,13 @@ export default function CheckoutPage() {
                                                         <RadioGroupItem value={plan.id} id={`${item.id}-${plan.id}`} className="peer sr-only" />
                                                         <Label
                                                             htmlFor={`${item.id}-${plan.id}`}
-                                                            className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary h-full cursor-pointer"
+                                                            className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary h-full cursor-pointer"
                                                         >
                                                             <span className="mb-2 font-bold text-center">{plan.name}</span>
-                                                            <span className="text-xl font-bold mb-2">{plan.price} {plan.currency}<span className="text-sm font-normal">/ay</span></span>
+                                                            <span className="text-xl font-bold mb-2">{plan.price} {plan.currency}</span>
                                                             <ul className="text-xs space-y-1 text-center text-gray-500">
-                                                                {plan.features?.diskSpace && <li>{plan.features.diskSpace} Disk</li>}
-                                                                {plan.features?.bandwidth && <li>{plan.features.bandwidth} Trafik</li>}
-                                                                {plan.features?.ssl && <li>SSL Sertifikası</li>}
+                                                                <li>{plan.features?.diskSpace && plan.features.diskSpace} Disk</li>
+                                                                <li>{plan.features?.bandwidth && plan.features.bandwidth} Trafik</li>
                                                             </ul>
                                                         </Label>
                                                     </div>
@@ -378,43 +409,29 @@ export default function CheckoutPage() {
                         </div>
                     )}
 
-                    {/* Step 4: Extra Services */}
+                    {/* Step 4: Extras */}
                     {currentStep === 4 && (
                         <div className="space-y-6">
                             <h2 className="text-2xl font-bold">Ek Hizmetler</h2>
-                            <p className="text-gray-600">Sitenizi güçlendirmek için ek hizmetler seçin.</p>
-
                             {items.map((item, index) => (
                                 <Card key={item.id}>
-                                    <CardHeader>
-                                        <CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle>
-                                    </CardHeader>
+                                    <CardHeader><CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle></CardHeader>
                                     <CardContent>
                                         <div className="space-y-4">
                                             {EXTRA_SERVICES.map((service) => (
-                                                <div key={service.id} className="flex items-start space-x-3 space-y-0 rounded-md border p-4">
+                                                <div key={service.id} className="flex items-start space-x-3 rounded-md border p-4">
                                                     <Checkbox
                                                         id={`${item.id}-${service.id}`}
                                                         checked={item.extraServices?.includes(service.id) || false}
                                                         onCheckedChange={(checked) => {
                                                             const currentExtras = item.extraServices || [];
-                                                            if (checked) {
-                                                                updateItem(item.id, { extraServices: [...currentExtras, service.id] });
-                                                            } else {
-                                                                updateItem(item.id, { extraServices: currentExtras.filter(id => id !== service.id) });
-                                                            }
+                                                            if (checked) updateItem(item.id, { extraServices: [...currentExtras, service.id] });
+                                                            else updateItem(item.id, { extraServices: currentExtras.filter(id => id !== service.id) });
                                                         }}
                                                     />
                                                     <div className="space-y-1 leading-none">
-                                                        <Label
-                                                            htmlFor={`${item.id}-${service.id}`}
-                                                            className="text-sm font-medium leading-none cursor-pointer"
-                                                        >
-                                                            {service.name}
-                                                        </Label>
-                                                        <p className="text-sm text-muted-foreground">
-                                                            {service.price} TL / ay
-                                                        </p>
+                                                        <Label htmlFor={`${item.id}-${service.id}`} className="text-sm font-medium cursor-pointer">{service.name}</Label>
+                                                        <p className="text-sm text-muted-foreground">{service.price} TL / ay</p>
                                                     </div>
                                                 </div>
                                             ))}
@@ -425,25 +442,39 @@ export default function CheckoutPage() {
                         </div>
                     )}
 
-                    {/* Step 5: Billing & Payment */}
+                    {/* Step 5: Account & Contact */}
                     {currentStep === 5 && (
                         <div className="space-y-6">
-                            <h2 className="text-2xl font-bold">Fatura ve Üyelik</h2>
-
+                            <h2 className="text-2xl font-bold">1. Adım: Hesap Seçimi ve İletişim</h2>
                             <Card>
-                                <CardHeader>
-                                    <CardTitle>Hesap ve Fatura Bilgileri</CardTitle>
-                                    <CardDescription>Siparişiniz için bir hesap oluşturulacaktır. Tüm alanlar zorunludur.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="grid grid-cols-2 gap-4">
+                                <CardContent className="p-6 space-y-6">
+                                    <div className="space-y-4">
+                                        <Label>Hesap Tipi <span className="text-red-500">*</span></Label>
+                                        <RadioGroup
+                                            value={billingInfo.userType}
+                                            onValueChange={(val) => setBillingInfo({ ...billingInfo, userType: val })}
+                                            className="grid grid-cols-2 gap-4"
+                                        >
+                                            <div className="flex items-center space-x-2 border p-4 rounded-lg cursor-pointer hover:bg-gray-50">
+                                                <RadioGroupItem value="INDIVIDUAL" id="type-ind" />
+                                                <Label htmlFor="type-ind" className="flex-grow cursor-pointer font-medium">Bireysel</Label>
+                                            </div>
+                                            <div className="flex items-center space-x-2 border p-4 rounded-lg cursor-pointer hover:bg-gray-50">
+                                                <RadioGroupItem value="CORPORATE" id="type-corp" />
+                                                <Label htmlFor="type-corp" className="flex-grow cursor-pointer font-medium">Kurumsal</Label>
+                                            </div>
+                                        </RadioGroup>
+                                    </div>
+
+                                    <Separator />
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label>Ad Soyad <span className="text-red-500">*</span></Label>
                                             <Input
                                                 value={billingInfo.fullName}
                                                 onChange={e => setBillingInfo({ ...billingInfo, fullName: e.target.value })}
-                                                placeholder="Ad Soyad"
-                                                required
+                                                placeholder="John Doe"
                                             />
                                         </div>
                                         <div className="space-y-2">
@@ -451,88 +482,167 @@ export default function CheckoutPage() {
                                             <Input
                                                 value={billingInfo.email}
                                                 onChange={e => setBillingInfo({ ...billingInfo, email: e.target.value })}
-                                                placeholder="ornek@email.com"
+                                                placeholder="john@example.com"
                                                 type="email"
-                                                required
+                                                disabled={!!session}
                                             />
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label>Şifre (Hesap Güvenliği İçin) <span className="text-red-500">*</span></Label>
+                                        <Label>Telefon Numarası <span className="text-red-500">*</span></Label>
                                         <Input
-                                            value={billingInfo.password}
-                                            onChange={e => setBillingInfo({ ...billingInfo, password: e.target.value })}
-                                            placeholder="••••••••"
-                                            type="password"
-                                            required
-                                            minLength={6}
+                                            value={billingInfo.phone}
+                                            onChange={e => setBillingInfo({ ...billingInfo, phone: e.target.value })}
+                                            placeholder="05xx xxx xx xx"
+                                            type="tel"
                                         />
-                                        <p className="text-xs text-gray-500">En az 6 karakter.</p>
                                     </div>
 
-                                    <div className="space-y-2">
-                                        <Label>Adres <span className="text-red-500">*</span></Label>
-                                        <Input
-                                            value={billingInfo.address}
-                                            onChange={e => setBillingInfo({ ...billingInfo, address: e.target.value })}
-                                            placeholder="Sokak, Mahalle, No"
-                                            required
-                                        />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label>Şehir <span className="text-red-500">*</span></Label>
+                                    {!session && (
+                                        <div className="space-y-3">
+                                            <Label>Şifre Oluştur <span className="text-red-500">*</span></Label>
                                             <Input
-                                                value={billingInfo.city}
-                                                onChange={e => setBillingInfo({ ...billingInfo, city: e.target.value })}
-                                                placeholder="İstanbul"
-                                                required
+                                                value={billingInfo.password}
+                                                onChange={e => setBillingInfo({ ...billingInfo, password: e.target.value })}
+                                                placeholder="••••••••"
+                                                type="password"
                                             />
+                                            {billingInfo.password && (
+                                                <div className="space-y-1">
+                                                    <div className="flex justify-between text-xs font-medium">
+                                                        <span>Şifre Gücü: {getPasswordStrength(billingInfo.password).label}</span>
+                                                    </div>
+                                                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                                        <div
+                                                            className={`h-full transition-all duration-300 ${getPasswordStrength(billingInfo.password).color}`}
+                                                            style={{ width: `${(getPasswordStrength(billingInfo.password).score / 4) * 100}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </div>
+                    )}
+
+                    {/* Step 6: Address & Billing */}
+                    {currentStep === 6 && (
+                        <div className="space-y-6">
+                            <h2 className="text-2xl font-bold">2. Adım: Adres ve Fatura Bilgileri</h2>
+                            <Card>
+                                <CardContent className="p-6 space-y-6">
+                                    {billingInfo.userType === 'CORPORATE' && (
+                                        <>
+                                            <div className="space-y-4">
+                                                <h3 className="font-bold flex items-center gap-2"><Check className="h-4 w-4 text-indigo-600" /> Firma Bilgileri</h3>
+                                                <div className="space-y-2">
+                                                    <Label>Firma Ünvanı <span className="text-red-500">*</span></Label>
+                                                    <Input
+                                                        value={billingInfo.companyName}
+                                                        onChange={e => setBillingInfo({ ...billingInfo, companyName: e.target.value })}
+                                                        placeholder="Örn: Demo Yazılım LTD. ŞTİ."
+                                                    />
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-4">
+                                                    <div className="space-y-2">
+                                                        <Label>Vergi Dairesi <span className="text-red-500">*</span></Label>
+                                                        <Input
+                                                            value={billingInfo.taxOffice}
+                                                            onChange={e => setBillingInfo({ ...billingInfo, taxOffice: e.target.value })}
+                                                            placeholder="Örn: Beyoğlu"
+                                                        />
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <Label>Vergi No <span className="text-red-500">*</span></Label>
+                                                        <Input
+                                                            value={billingInfo.taxNumber}
+                                                            onChange={e => setBillingInfo({ ...billingInfo, taxNumber: e.target.value })}
+                                                            placeholder="10 Haneli Vergi No"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <Separator />
+                                        </>
+                                    )}
+
+                                    <div className="space-y-4">
+                                        <h3 className="font-bold flex items-center gap-2"><Check className="h-4 w-4 text-indigo-600" /> Adres Detayları</h3>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <Label>İl <span className="text-red-500">*</span></Label>
+                                                <select
+                                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                                    value={billingInfo.city}
+                                                    onChange={(e) => setBillingInfo({ ...billingInfo, city: e.target.value, district: '' })}
+                                                >
+                                                    <option value="">Şehir Seçin</option>
+                                                    {TURKEY_CITIES.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                                                </select>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>İlçe <span className="text-red-500">*</span></Label>
+                                                <select
+                                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                                    value={billingInfo.district}
+                                                    onChange={(e) => setBillingInfo({ ...billingInfo, district: e.target.value })}
+                                                    disabled={!billingInfo.city}
+                                                >
+                                                    <option value="">İlçe Seçin</option>
+                                                    {selectedCityData?.districts.map(d => <option key={d} value={d}>{d}</option>)}
+                                                </select>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
+                                            <Label>Açık Adres <span className="text-red-500">*</span></Label>
+                                            <Input
+                                                value={billingInfo.address}
+                                                onChange={e => setBillingInfo({ ...billingInfo, address: e.target.value })}
+                                                placeholder="Sokak, Mahalle, No/Daire"
+                                            />
+                                        </div>
+                                        <div className="space-y-2 w-1/2">
                                             <Label>Posta Kodu <span className="text-red-500">*</span></Label>
                                             <Input
                                                 value={billingInfo.zip}
                                                 onChange={e => setBillingInfo({ ...billingInfo, zip: e.target.value })}
-                                                placeholder="34000"
-                                                required
+                                                placeholder="34xxx"
                                             />
                                         </div>
                                     </div>
                                 </CardContent>
                             </Card>
+                        </div>
+                    )}
 
+                    {/* Step 7: Payment & Confirm */}
+                    {currentStep === 7 && (
+                        <div className="space-y-6">
+                            <h2 className="text-2xl font-bold">3. Adım: Ödeme ve Onay</h2>
                             <Card>
-                                <CardHeader>
-                                    <CardTitle>Ödeme Yöntemi</CardTitle>
-                                </CardHeader>
+                                <CardHeader><CardTitle>Ödeme Yöntemi</CardTitle></CardHeader>
                                 <CardContent>
-                                    <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="space-y-4">
-                                        <div className="flex items-center space-x-2 rounded-md border p-4">
-                                            <RadioGroupItem value="credit_card" id="cc" />
-                                            <Label htmlFor="cc" className="flex items-center gap-2 cursor-pointer flex-grow">
-                                                <CreditCard className="h-5 w-5 text-indigo-600" />
-                                                <span>Kredi Kartı / Banka Kartı</span>
-                                            </Label>
+                                    <div className="flex items-center space-x-2 border p-4 rounded-lg bg-indigo-50 border-indigo-200">
+                                        <CreditCard className="h-6 w-6 text-indigo-600" />
+                                        <div className="flex-grow">
+                                            <p className="font-bold">Kredi / Banka Kartı</p>
+                                            <p className="text-xs text-indigo-700">PayTR altyapısı ile 256-bit SSL korumalı ödeme.</p>
                                         </div>
-                                    </RadioGroup>
+                                    </div>
                                 </CardContent>
                             </Card>
 
-                            {paymentMethod === 'credit_card' && (
-                                <Card className="bg-blue-50 border-blue-200">
-                                    <CardContent className="p-4 flex items-center gap-4">
-                                        <div className="bg-blue-100 p-2 rounded-full">
-                                            <Shield className="h-6 w-6 text-blue-600" />
-                                        </div>
-                                        <div>
-                                            <p className="font-medium text-blue-900">Güvenli Ödeme</p>
-                                            <p className="text-sm text-blue-700">Ödemeniz PayTR güvencesiyle işlenecektir.</p>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            )}
+                            <div className="space-y-4">
+                                <div className="flex items-start space-x-2">
+                                    <Checkbox id="terms" required />
+                                    <Label htmlFor="terms" className="text-xs text-gray-600 leading-normal">
+                                        <span className="text-indigo-600 cursor-pointer underline">Mesafeli Satış Sözleşmesi</span>'ni ve <span className="text-indigo-600 cursor-pointer underline">Kullanım Koşulları</span>'nı okudum, onaylıyorum.
+                                    </Label>
+                                </div>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -540,87 +650,45 @@ export default function CheckoutPage() {
                 {/* Sidebar Summary */}
                 <div className="lg:col-span-1">
                     <Card className="sticky top-24">
-                        <CardHeader className="bg-gray-50 border-b">
-                            <CardTitle>Sipariş Özeti</CardTitle>
-                        </CardHeader>
+                        <CardHeader className="bg-gray-50 border-b"><CardTitle>Sipariş Özeti</CardTitle></CardHeader>
                         <CardContent className="p-6 space-y-4">
                             {items.map((item, i) => {
                                 let itemTotal = 0;
-                                const plan = hostingPlans.find(p => p.id === item.hostingPlan); // Look up in API plans
+                                const plan = hostingPlans.find(p => p.id === item.hostingPlan);
                                 if (plan) itemTotal += plan.price;
-
                                 if (item.extraServices) {
                                     item.extraServices.forEach(eid => {
                                         const e = EXTRA_SERVICES.find(ex => ex.id === eid);
                                         if (e) itemTotal += e.price;
                                     });
                                 }
-
                                 return (
                                     <div key={item.id} className="text-sm border-b pb-4 last:border-0 last:pb-0">
                                         <div className="font-medium">{item.template.name}</div>
-                                        <div className="text-gray-500 text-xs mb-2">Site {i + 1}</div>
-
-                                        {/* Plan Line */}
-                                        {plan ? (
-                                            <div className="flex justify-between text-gray-600">
-                                                <span>Hosting ({plan.name})</span>
-                                                <span>{plan.price} {plan.currency}</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex justify-between text-gray-400">
-                                                <span>Hosting (Seçilmedi)</span>
-                                                <span>--</span>
-                                            </div>
-                                        )}
-
-                                        {/* Extras Line */}
-                                        {item.extraServices && item.extraServices.length > 0 && (
-                                            <div className="mt-1 space-y-1">
-                                                {item.extraServices.map(eid => {
-                                                    const e = EXTRA_SERVICES.find(ex => ex.id === eid);
-                                                    return e ? (
-                                                        <div key={eid} className="flex justify-between text-gray-500 text-xs">
-                                                            <span>+ {e.name}</span>
-                                                            <span>{e.price} TL</span>
-                                                        </div>
-                                                    ) : null;
-                                                })}
-                                            </div>
-                                        )}
+                                        <div className="text-gray-500 text-xs mb-1">Site {i + 1}</div>
+                                        {plan && <div className="flex justify-between text-gray-600 text-xs"><span>Hosting ({plan.name})</span><span>{plan.price} TL</span></div>}
+                                        {item.extraServices?.map(eid => {
+                                            const e = EXTRA_SERVICES.find(ex => ex.id === eid);
+                                            return e && <div key={eid} className="flex justify-between text-gray-500 text-[10px]"><span>+ {e.name}</span><span>{e.price} TL</span></div>;
+                                        })}
                                     </div>
                                 );
                             })}
-
                             <Separator />
-
                             <div className="flex justify-between items-center text-lg font-bold">
                                 <span>Toplam</span>
                                 <span className="text-indigo-600">{calculateTotal().toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}</span>
                             </div>
                         </CardContent>
                         <CardFooter className="p-6 bg-gray-50 border-t flex flex-col gap-3">
-                            {currentStep < 5 ? (
-                                <Button className="w-full h-12 text-lg gap-2" onClick={nextStep}>
-                                    Devam Et <ArrowRight className="h-4 w-4" />
-                                </Button>
+                            {currentStep < 7 ? (
+                                <Button className="w-full h-12 text-lg gap-2" onClick={nextStep}>Devam Et <ArrowRight className="h-4 w-4" /></Button>
                             ) : (
                                 <Button className="w-full h-12 text-lg gap-2 bg-green-600 hover:bg-green-700" onClick={handleCompleteOrder} disabled={isProcessing}>
-                                    {isProcessing ? 'İşleniyor...' : (
-                                        <>
-                                            <Check className="h-5 w-5" />
-                                            Siparişi Tamamla
-                                        </>
-                                    )}
+                                    {isProcessing ? 'İşleniyor...' : <><Check className="h-5 w-5" /> Siparişi Tamamla</>}
                                 </Button>
                             )}
-
-                            {currentStep > 1 && (
-                                <Button variant="outline" className="w-full" onClick={prevStep}>
-                                    <ArrowLeft className="h-4 w-4 mr-2" />
-                                    Geri Dön
-                                </Button>
-                            )}
+                            {currentStep > 1 && <Button variant="outline" className="w-full" onClick={prevStep}><ArrowLeft className="h-4 w-4 mr-2" /> Geri Dön</Button>}
                         </CardFooter>
                     </Card>
                 </div>

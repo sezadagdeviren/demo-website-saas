@@ -285,8 +285,16 @@ async function seedPostgres() {
   console.log(`Created demo organization: ${demoOrg.name}`);
 
   // Create demo sites
-  const portfolioSite = await prisma.site.create({
-    data: {
+  const portfolioSite = await prisma.site.upsert({
+    where: {
+      organizationId_slug_environment: {
+        organizationId: demoOrg.id,
+        slug: 'my-portfolio',
+        environment: 'DEMO'
+      }
+    },
+    update: {},
+    create: {
       organization: { connect: { id: demoOrg.id } },
       template: { connect: { id: portfolioTemplate.id } },
       name: 'My Portfolio',
@@ -315,8 +323,16 @@ async function seedPostgres() {
     },
   });
 
-  const blogSite = await prisma.site.create({
-    data: {
+  const blogSite = await prisma.site.upsert({
+    where: {
+      organizationId_slug_environment: {
+        organizationId: demoOrg.id,
+        slug: 'my-blog',
+        environment: 'DEMO'
+      }
+    },
+    update: {},
+    create: {
       organization: { connect: { id: demoOrg.id } },
       template: { connect: { id: blogTemplate.id } },
       name: 'My Blog',
@@ -336,6 +352,28 @@ async function seedPostgres() {
   });
 
   console.log('Created demo sites');
+
+  // Create global settings
+  await prisma.globalSetting.upsert({
+    where: { id: 'default_settings' },
+    update: {},
+    create: {
+      id: 'default_settings',
+      platformName: 'DemoSaaS Platform',
+      supportEmail: 'support@demosaas.com',
+      maintenanceMode: false,
+      contactSettings: {
+        address: 'Istanbul, Turkey',
+        phone: '+90 212 000 00 00',
+        socialLinks: {
+          twitter: 'https://twitter.com/demosaas',
+          linkedin: 'https://linkedin.com/company/demosaas'
+        }
+      }
+    }
+  });
+
+  console.log('Created global settings');
 }
 
 async function seedMongoDB() {

@@ -143,7 +143,7 @@ export default function SitesPage() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="font-semibold text-gray-900 truncate">{site.name}</h3>
-                                    <p className="text-sm text-gray-500 truncate">{site.slug}.demosaas.local</p>
+                                    <p className="text-sm text-gray-500 truncate">{site.slug}.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}</p>
                                 </div>
                             </div>
                             <span
@@ -194,7 +194,7 @@ export default function SitesPage() {
                                 <>
                                     <div className="flex items-center gap-2">
                                         <a
-                                            href={`http://${site.slug}.demosaas.local`}
+                                            href={`http://${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"

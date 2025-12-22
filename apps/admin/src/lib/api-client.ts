@@ -38,6 +38,16 @@ export const adminApi = {
     exportReport: (type: 'users' | 'sites' | 'payments') =>
         `${API_URL}/admin/stats/export?type=${type}`,
 
+    // Templates
+    getTemplates: (params?: { type?: string; isActive?: boolean }) =>
+        apiClient.get('/templates', { params }),
+
+    updateTemplate: (id: string, data: any) =>
+        apiClient.put(`/templates/${id}`, data),
+
+    deleteTemplate: (id: string) =>
+        apiClient.delete(`/templates/${id}`),
+
     // Users
     getUsers: (page = 1, limit = 10, filters?: any) =>
         apiClient.get('/admin/users', { params: { page, limit, ...filters } }),
@@ -196,6 +206,22 @@ export const adminApi = {
 
     getHostingProviders: () =>
         apiClient.get('/admin/hosting/providers'),
+
+    // Domains (NEW)
+    getDomains: (page = 1, limit = 20, status?: string) =>
+        apiClient.get('/domains', { params: { page, limit, status } }),
+
+    verifyDomain: (id: string) =>
+        apiClient.get(`/domains/${id}/verify`),
+
+    deleteDomain: (id: string) =>
+        apiClient.delete(`/domains/${id}`),
+
+    setupSSL: (id: string) =>
+        apiClient.post(`/domains/${id}/ssl`),
+
+    setPrimaryDomain: (id: string) =>
+        apiClient.post(`/domains/${id}/primary`),
 };
 
 export default apiClient;

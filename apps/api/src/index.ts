@@ -17,18 +17,28 @@ const app = express();
 app.use(helmet());
 app.use(cors({
   origin: [
-    'http://localhost:3000',
-    'http://localhost:3001',
+    'http://192.168.64.2:3000',
+    'http://192.168.64.2:3001',
+    'http://192.168.64.2:3002',
+    'http://192.168.64.2:3003',
+    'http://192.168.64.2:3004',
+    'http://192.168.64.2:3005',
     'http://demosaas.local',
     'http://admin.demosaas.local',
     'http://api.demosaas.local',
-    'http://my-portfolio.demosaas.local',
-    'http://my-blog.demosaas.local',
-    'http://my-store.demosaas.local',
-    'http://my-landing.demosaas.local',
+    'https://demosaas.local',
+    'https://admin.demosaas.local',
+    'https://api.demosaas.local',
+    'https://marketplace.demosaas.local',
+    'http://marketplace.demosaas.local',
+    /\.demosaas\.local$/, // Allow all subdomains of demosaas.local
     'https://admin.digitalcrossmarketing.com',
     'https://api.digitalcrossmarketing.com',
+    'http://192.168.64.2',
+    'https://192.168.64.2',
+    /^http:\/\/192\.168\.64\.2(:\d+)?$/, // Allow any port on VM IP
     env.APP_URL,
+    'http://localhost:3000', // Keep as backup but prioritize IP
   ].filter(Boolean),
   credentials: true,
 }));

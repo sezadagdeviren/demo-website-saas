@@ -24,10 +24,10 @@ export class S3Storage {
   constructor(client?: S3Client, bucket?: string) {
     if (!client || !bucket) {
       if (!s3Client || !S3_BUCKET) {
-        throw new Error('AWS S3 credentials not configured');
+        console.warn('⚠️ AWS S3 credentials not configured. S3Storage will not work properly.');
       }
-      this.client = s3Client;
-      this.bucket = S3_BUCKET;
+      this.client = s3Client as S3Client;
+      this.bucket = S3_BUCKET as string;
     } else {
       this.client = client;
       this.bucket = bucket;

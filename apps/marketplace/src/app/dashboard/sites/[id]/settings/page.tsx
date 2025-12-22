@@ -127,7 +127,8 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
         return null;
     }
 
-    const siteUrl = `http://${formData.slug}.demosaas.local`;
+    const mainDomain = process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local';
+    const siteUrl = `http://${formData.slug}.${mainDomain}`;
 
     return (
         <div className="min-h-screen bg-gray-50 py-8">
@@ -198,7 +199,7 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
                                             maxLength={30}
                                         />
                                         <span className="text-sm text-gray-500 whitespace-nowrap">
-                                            .demosaas.local
+                                            .{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
                                         </span>
                                     </div>
                                     <p className="text-sm text-gray-500">
@@ -275,8 +276,8 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
                                     <dt className="text-sm font-medium text-gray-500">Environment</dt>
                                     <dd>
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${site.environment === 'PRODUCTION'
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-yellow-100 text-yellow-800'
+                                            ? 'bg-green-100 text-green-800'
+                                            : 'bg-yellow-100 text-yellow-800'
                                             }`}>
                                             {site.environment}
                                         </span>

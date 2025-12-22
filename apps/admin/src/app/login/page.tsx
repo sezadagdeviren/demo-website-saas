@@ -91,7 +91,7 @@ export default function AdminLoginPage() {
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="admin@demosaas.local"
+                                    placeholder="admin@example.com"
                                     required
                                     className="h-12"
                                     disabled={loading}
@@ -149,7 +149,7 @@ export default function AdminLoginPage() {
                                 <div className="mt-2 p-3 bg-gray-50 rounded-md font-mono text-xs space-y-1">
                                     <div className="flex justify-between">
                                         <span className="text-gray-600">Email:</span>
-                                        <span className="text-gray-900 font-semibold">admin@demosaas.local</span>
+                                        <span className="text-gray-900 font-semibold">admin@example.com</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-gray-600">Pass:</span>

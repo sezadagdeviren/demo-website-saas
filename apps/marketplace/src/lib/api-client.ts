@@ -1,11 +1,16 @@
 import axios from 'axios';
+import https from 'https';
+
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://192.168.64.2:4000/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
   withCredentials: true,
+  // Geliştirme ortamında self-signed sertifikalara izin ver
+  httpsAgent: isDevelopment ? new https.Agent({ rejectUnauthorized: false }) : undefined,
 });
 
 // Request interceptor
@@ -51,8 +56,8 @@ export const api = {
   auth: {
     login: (email: string, password: string) =>
       apiClient.post('/auth/login', { email, password }),
-    register: (name: string, email: string, password: string) =>
-      apiClient.post('/auth/register', { name, email, password }),
+    register: (data: any) =>
+      apiClient.post('/auth/register', data),
     logout: () => apiClient.post('/auth/logout'),
     me: () => apiClient.get('/auth/me'),
   },

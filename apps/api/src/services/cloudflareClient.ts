@@ -253,7 +253,8 @@ export function getCloudflareClient(): CloudflareClient {
         const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 
         if (!apiToken || !accountId) {
-            throw new Error('Cloudflare credentials not configured. Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in environment variables.');
+            console.warn('⚠️ Cloudflare credentials not configured. Cloudflare integration will not work.');
+            return null as any;
         }
 
         cloudflareClient = new CloudflareClient({

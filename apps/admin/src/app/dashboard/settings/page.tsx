@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Database, Shield, Bell, Globe, Mail, Info } from 'lucide-react';
+import { Save, Database, Shield, Bell, Globe, Mail, Phone, MapPin, Image as ImageIcon, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,7 +16,19 @@ export default function SettingsPage() {
         platformName: '',
         supportEmail: '',
         maintenanceMode: false,
-        smtpSettings: {}
+        logoUrl: '',
+        smtpSettings: {
+            host: '',
+            port: 587,
+            user: '',
+            pass: '',
+            from: ''
+        },
+        contactSettings: {
+            phone: '',
+            address: '',
+            socialLinks: {}
+        }
     });
 
     useEffect(() => {
@@ -34,7 +46,13 @@ export default function SettingsPage() {
             setLoading(true);
             const response = await adminApi.getSettings();
             if (response.data.status === 'success') {
-                setSettings(response.data.data);
+                const data = response.data.data;
+                setSettings({
+                    ...settings,
+                    ...data,
+                    smtpSettings: data.smtpSettings || settings.smtpSettings,
+                    contactSettings: data.contactSettings || settings.contactSettings
+                });
             }
         } catch (error) {
             console.error('Error fetching settings:', error);
@@ -71,14 +89,25 @@ export default function SettingsPage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-                <p className="mt-2 text-gray-600">
-                    Manage platform settings and configurations
-                </p>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
+                    <p className="mt-2 text-gray-600">
+                        Manage platform settings and configurations
+                    </p>
+                </div>
+                <Button
+                    onClick={fetchSettings}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                    disabled={loading}
+                >
+                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                    Refresh
+                </Button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Settings Form */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* General Settings */}
@@ -93,7 +122,7 @@ export default function SettingsPage() {
                             </div>
                         </div>
 
-                        <form onSubmit={handleSave} className="space-y-6">
+                        <div className="space-y-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="platformName">Platform Name</Label>
@@ -102,6 +131,7 @@ export default function SettingsPage() {
                                         value={settings.platformName}
                                         onChange={(e) => setSettings({ ...settings, platformName: e.target.value })}
                                         className="mt-1"
+                                        placeholder="e.g. My SaaS Platform"
                                     />
                                 </div>
 
@@ -110,10 +140,32 @@ export default function SettingsPage() {
                                     <Input
                                         id="supportEmail"
                                         type="email"
-                                        value={settings.supportEmail}
+                                        value={settings.supportEmail || ''}
                                         onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })}
                                         className="mt-1"
+                                        placeholder="support@example.com"
                                     />
+                                </div>
+                            </div>
+
+                            <div>
+                                <Label htmlFor="logoUrl">Logo URL</Label>
+                                <div className="flex gap-2 mt-1">
+                                    <div className="relative flex-1">
+                                        <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                        <Input
+                                            id="logoUrl"
+                                            value={settings.logoUrl || ''}
+                                            onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
+                                            className="pl-10"
+                                            placeholder="https://example.com/logo.png"
+                                        />
+                                    </div>
+                                    {settings.logoUrl && (
+                                        <div className="w-10 h-10 border rounded bg-gray-50 flex items-center justify-center overflow-hidden">
+                                            <img src={settings.logoUrl} alt="Logo Preview" className="max-w-full max-h-full object-contain" />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -140,162 +192,174 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                             </div>
-
-                            <div className="pt-4 border-t border-gray-100">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <Mail className="h-4 w-4 text-gray-400" />
-                                    <h3 className="text-sm font-medium text-gray-900">SMTP Server Configuration (Email)</h3>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div className="md:col-span-2">
-                                        <Label htmlFor="smtpHost">Host</Label>
-                                        <Input
-                                            id="smtpHost"
-                                            value={settings.smtpSettings?.host || ''}
-                                            onChange={(e) => setSettings({
-                                                ...settings,
-                                                smtpSettings: { ...settings.smtpSettings, host: e.target.value }
-                                            })}
-                                            className="mt-1"
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="smtpPort">Port</Label>
-                                        <Input
-                                            id="smtpPort"
-                                            type="number"
-                                            value={settings.smtpSettings?.port || ''}
-                                            onChange={(e) => setSettings({
-                                                ...settings,
-                                                smtpSettings: { ...settings.smtpSettings, port: parseInt(e.target.value) }
-                                            })}
-                                            className="mt-1"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <Button type="submit" disabled={saving} className="w-full bg-purple-600 hover:bg-purple-700">
-                                {saving ? 'Saving...' : 'Save All Settings'}
-                            </Button>
-                        </form>
+                        </div>
                     </div>
 
-                    {/* Database Settings */}
+                    {/* Contact Settings */}
                     <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                                <Database className="h-5 w-5 text-blue-600" />
+                                <Phone className="h-5 w-5 text-blue-600" />
                             </div>
                             <div>
-                                <h2 className="text-lg font-semibold text-gray-900">Database</h2>
-                                <p className="text-sm text-gray-500">Database connection and backups</p>
+                                <h2 className="text-lg font-semibold text-gray-900">Contact Information</h2>
+                                <p className="text-sm text-gray-500">Public contact details</p>
                             </div>
                         </div>
 
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                                    <div>
-                                        <p className="text-sm font-medium text-gray-900">Connection Status</p>
-                                        <p className="text-xs text-gray-500">PostgreSQL</p>
-                                    </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <Label htmlFor="phone">Phone Number</Label>
+                                    <Input
+                                        id="phone"
+                                        value={settings.contactSettings?.phone || ''}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            contactSettings: { ...settings.contactSettings, phone: e.target.value }
+                                        })}
+                                        className="mt-1"
+                                        placeholder="+1 234 567 890"
+                                    />
                                 </div>
-                                <span className="text-green-600 text-sm font-medium">Connected</span>
+                                <div>
+                                    <Label htmlFor="address">Address</Label>
+                                    <Input
+                                        id="address"
+                                        value={settings.contactSettings?.address || ''}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            contactSettings: { ...settings.contactSettings, address: e.target.value }
+                                        })}
+                                        className="mt-1"
+                                        placeholder="123 Street, City, Country"
+                                    />
+                                </div>
                             </div>
-
-                            <button className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                                Create Backup
-                            </button>
                         </div>
                     </div>
 
-                    {/* Security Settings */}
+                    {/* SMTP Settings */}
                     <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                         <div className="flex items-center gap-3 mb-6">
-                            <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                                <Shield className="h-5 w-5 text-red-600" />
+                            <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <Mail className="h-5 w-5 text-orange-600" />
                             </div>
                             <div>
-                                <h2 className="text-lg font-semibold text-gray-900">Security</h2>
-                                <p className="text-sm text-gray-500">Authentication and access control</p>
+                                <h2 className="text-lg font-semibold text-gray-900">Email (SMTP) Settings</h2>
+                                <p className="text-sm text-gray-500">Configuration for system emails</p>
                             </div>
                         </div>
 
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm font-medium text-gray-900">Two-Factor Authentication</p>
-                                    <p className="text-xs text-gray-500">Extra security for admin accounts</p>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="md:col-span-2">
+                                    <Label htmlFor="smtpHost">Host</Label>
+                                    <Input
+                                        id="smtpHost"
+                                        value={settings.smtpSettings?.host || ''}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            smtpSettings: { ...settings.smtpSettings, host: e.target.value }
+                                        })}
+                                        className="mt-1"
+                                        placeholder="smtp.example.com"
+                                    />
                                 </div>
-                                <div className="relative inline-block w-12 h-6">
-                                    <input type="checkbox" className="sr-only peer" />
-                                    <div className="w-12 h-6 bg-gray-200 rounded-full peer peer-checked:bg-purple-600 transition-colors"></div>
-                                    <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-6"></div>
+                                <div>
+                                    <Label htmlFor="smtpPort">Port</Label>
+                                    <Input
+                                        id="smtpPort"
+                                        type="number"
+                                        value={settings.smtpSettings?.port || ''}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            smtpSettings: { ...settings.smtpSettings, port: parseInt(e.target.value) }
+                                        })}
+                                        className="mt-1"
+                                        placeholder="587"
+                                    />
                                 </div>
                             </div>
-
-                            <div className="flex items-center justify-between">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-sm font-medium text-gray-900">Session Timeout</p>
-                                    <p className="text-xs text-gray-500">Auto logout after inactivity</p>
+                                    <Label htmlFor="smtpUser">Username</Label>
+                                    <Input
+                                        id="smtpUser"
+                                        value={settings.smtpSettings?.user || ''}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            smtpSettings: { ...settings.smtpSettings, user: e.target.value }
+                                        })}
+                                        className="mt-1"
+                                    />
                                 </div>
-                                <select className="px-3 py-1 border border-gray-300 rounded-md text-sm">
-                                    <option>30 minutes</option>
-                                    <option>1 hour</option>
-                                    <option>2 hours</option>
-                                    <option>1 day</option>
-                                </select>
+                                <div>
+                                    <Label htmlFor="smtpPass">Password</Label>
+                                    <Input
+                                        id="smtpPass"
+                                        type="password"
+                                        value={settings.smtpSettings?.pass || ''}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            smtpSettings: { ...settings.smtpSettings, pass: e.target.value }
+                                        })}
+                                        className="mt-1"
+                                    />
+                                </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3">
+                        <Button type="button" variant="outline" onClick={fetchSettings}>Discard Changes</Button>
+                        <Button type="submit" disabled={saving} className="bg-purple-600 hover:bg-purple-700 min-w-[120px]">
+                            {saving ? 'Saving...' : 'Save Settings'}
+                        </Button>
                     </div>
                 </div>
 
                 {/* Quick Info Sidebar */}
                 <div className="space-y-6">
-                    {/* System Info */}
-                    <div className="bg-gradient-to-br from-purple-600 to-blue-600 rounded-xl p-6 text-white">
-                        <h3 className="text-lg font-semibold mb-4">System Information</h3>
-                        <div className="space-y-3 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-purple-100">Version</span>
-                                <span className="font-semibold">1.0.0</span>
+                    {/* System Status */}
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                        <div className="flex items-center gap-3 mb-6">
+                            <Database className="h-5 w-5 text-blue-600" />
+                            <h3 className="font-semibold text-gray-900">System Status</h3>
+                        </div>
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span className="text-sm font-medium text-gray-900">Database</span>
+                                </div>
+                                <span className="text-green-600 text-xs font-bold uppercase">Online</span>
                             </div>
-                            <div className="flex justify-between">
-                                <span className="text-purple-100">Environment</span>
-                                <span className="font-semibold">Development</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-purple-100">Uptime</span>
-                                <span className="font-semibold">99.9%</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-purple-100">Last Backup</span>
-                                <span className="font-semibold">2 hours ago</span>
+                            <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span className="text-sm font-medium text-gray-900">API Server</span>
+                                </div>
+                                <span className="text-green-600 text-xs font-bold uppercase">Online</span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Notifications */}
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                        <div className="flex items-center gap-3 mb-4">
-                            <Bell className="h-5 w-5 text-purple-600" />
-                            <h3 className="font-semibold text-gray-900">Notifications</h3>
-                        </div>
+                    <div className="bg-gradient-to-br from-purple-600 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                        <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
                         <div className="space-y-3">
-                            <div className="text-sm p-3 bg-blue-50 rounded-lg">
-                                <p className="font-medium text-blue-900">System Update Available</p>
-                                <p className="text-blue-600 text-xs mt-1">Version 1.1.0 is ready</p>
-                            </div>
-                            <div className="text-sm p-3 bg-green-50 rounded-lg">
-                                <p className="font-medium text-green-900">Backup Completed</p>
-                                <p className="text-green-600 text-xs mt-1">All data backed up</p>
-                            </div>
+                            <Button className="w-full bg-white/20 hover:bg-white/30 border-none text-white justify-start gap-2">
+                                <RefreshCw className="h-4 w-4" />
+                                Clear System Cache
+                            </Button>
+                            <Button className="w-full bg-white/20 hover:bg-white/30 border-none text-white justify-start gap-2">
+                                <Save className="h-4 w-4" />
+                                Download DB Backup
+                            </Button>
                         </div>
                     </div>
                 </div>
-            </div>
+            </form>
         </div>
     );
 }

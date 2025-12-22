@@ -5,6 +5,7 @@ Bu aşama, projenin MVP (Minimum Viable Product) seviyesinden tam işlevsel bir 
 ## 🎯 Hedef: Tam İşlevsel Site Yönetimi (%80 Tamamlanma)
 
 ### 1. Site Ayarları & Düzenleme 🔴 (KRİTİK)
+> **Detaylı Plan:** [2.a - Site Ayarları & Düzenleme](file:///Users/seza/Desktop/demo-website-saas/roadmap/2.a-site-settings.md)
 - [ ] **Site Ayarları Sayfası**: Site adı, slug ve temel SEO (title, description) düzenleme ekranı.
 - [ ] **Update API**: `PUT /api/v1/sites/:id` endpoint'inin validasyonlarla birlikte tamamlanması.
 - [ ] **Silme İyileştirmesi**: Kalıcı silme öncesi onay mekanizması ve bağlı verilerin temizlenmesi.

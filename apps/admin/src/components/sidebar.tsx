@@ -18,6 +18,7 @@ import {
   XMarkIcon,
   ServerIcon,
   ShoppingCartIcon,
+  ListBulletIcon,
 } from '@heroicons/react/24/outline';
 
 const navigation = [
@@ -28,6 +29,7 @@ const navigation = [
   { name: 'Domains', href: '/dashboard/domains', icon: ServerIcon },
   { name: 'Orders', href: '/dashboard/orders', icon: ShoppingCartIcon },
   { name: 'Reports', href: '/dashboard/reports', icon: ChartBarIcon },
+  { name: 'Audit Logs', href: '/dashboard/audit-logs', icon: ListBulletIcon },
   { name: 'Settings', href: '/dashboard/settings', icon: Cog6ToothIcon },
 ];
 

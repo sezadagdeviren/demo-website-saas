@@ -20,7 +20,7 @@ export function useAuth() {
     }
 
     if (result?.ok) {
-      window.location.href = 'http://demosaas.local/';
+      window.location.href = '/';
     }
   }, [router]);
 

@@ -248,7 +248,7 @@ export default function SiteCustomizePage() {
                 </div>
                 {site && (
                     <a
-                        href={`http://${site.slug}.demosaas.local`}
+                        href={`http://${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
                         target="_blank"
                         className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
                     >
@@ -394,13 +394,13 @@ export default function SiteCustomizePage() {
                             <div className="w-3 h-3 rounded-full bg-green-500" />
                         </div>
                         <div className="text-xs text-gray-400 font-mono">
-                            {site?.slug}.demosaas.local
+                            {site?.slug}.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
                         </div>
                     </div>
                     <div className="bg-white rounded-b-xl border border-gray-200 border-t-0 shadow-2xl overflow-hidden aspect-[9/16] lg:aspect-[16/10] relative">
                         {site ? (
                             <iframe
-                                src={`http://${site.slug}.demosaas.local`}
+                                src={`http://${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
                                 className="w-full h-full border-0"
                                 title="Site Preview"
                             />
