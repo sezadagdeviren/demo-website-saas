@@ -13,8 +13,6 @@ import { AppError } from '../middleware/errorHandler';
  * Tenant onboarding data
  */
 interface TenantOnboardingData {
-  name: string;
-  slug: string;
   userId: string;
   planId: string;
   email: string;
@@ -24,7 +22,7 @@ interface TenantOnboardingData {
  * Tenant offboarding data
  */
 interface TenantOffboardingData {
-  organizationId: string;
+  userId: string;
   reason?: string;
 }
 
@@ -36,36 +34,19 @@ export class TenantService {
    * Create a new tenant and start onboarding process
    */
   async createTenant(data: TenantOnboardingData) {
-    const { name, slug, userId, planId, email } = data;
+    const { userId, planId, email } = data;
 
-    logger.info(`Starting tenant creation for ${name} (${slug})`);
-
-    // Check if slug is available
-    const existingOrg = await prisma.organization.findUnique({
-      where: { slug },
-    });
-
-    if (existingOrg) {
-      throw new AppError('Organization slug already taken', 400);
-    }
+    logger.info(`Starting tenant setup for user ${userId}`);
 
     // Generate schema name
-    const schemaName = `tenant_${slug.replace(/-/g, '_')}`;
+    const schemaName = `tenant_user_${userId.replace(/-/g, '_')}`;
 
     // Start a transaction
     return prisma.$transaction(async (tx) => {
-      // 1. Create organization
-      const organization = await tx.organization.create({
+      // 1. Update user with tenant settings
+      await tx.user.update({
+        where: { id: userId },
         data: {
-          name,
-          slug,
-          schemaName,
-          organizationUsers: {
-            create: {
-              userId,
-              role: 'OWNER',
-            },
-          },
           tenantSettings: {
             create: {
               status: 'ACTIVE',
@@ -78,7 +59,7 @@ export class TenantService {
       // 2. Create subscription
       const subscription = await tx.subscription.create({
         data: {
-          organizationId: organization.id,
+          userId,
           planId,
           status: 'TRIALING',
           startDate: new Date(),
@@ -101,7 +82,7 @@ export class TenantService {
 
       await tx.usageQuota.createMany({
         data: Object.entries(quotas).map(([quotaType, limit]) => ({
-          organizationId: organization.id,
+          userId,
           quotaType: quotaType as QuotaType,
           limit,
           used: 0,
@@ -113,7 +94,7 @@ export class TenantService {
 
       await tx.featureFlag.createMany({
         data: Object.entries(featureFlags).map(([name, isEnabled]) => ({
-          organizationId: organization.id,
+          userId,
           name,
           isEnabled: isEnabled as boolean,
         })),
@@ -122,11 +103,10 @@ export class TenantService {
       // 5. Create audit log entry
       await tx.auditLog.create({
         data: {
-          organizationId: organization.id,
           userId,
           action: 'TENANT_CREATED',
-          resource: 'Organization',
-          resourceId: organization.id,
+          resource: 'User',
+          resourceId: userId,
           metadata: {
             planId,
             trialEndsAt: subscription.trialEndsAt,
@@ -138,13 +118,12 @@ export class TenantService {
       await queues[QueueName.TENANT_PROVISIONING].add(
         'provision-tenant',
         {
-          tenantId: organization.slug,
-          organizationId: organization.id,
+          userId,
           planId,
           email,
         },
         {
-          jobId: `provision-tenant-${organization.id}`,
+          jobId: `provision-tenant-${userId}`,
           removeOnComplete: true,
         }
       );
@@ -157,21 +136,20 @@ export class TenantService {
           subject: 'Welcome to Demo Website SaaS Platform',
           template: 'welcome',
           templateData: {
-            name,
-            organizationName: name,
+            userId,
+            email,
           },
         },
         {
-          jobId: `welcome-email-${organization.id}`,
+          jobId: `welcome-email-${userId}`,
           removeOnComplete: true,
         }
       );
 
-      logger.info(`Tenant created successfully: ${organization.id} (${slug})`);
+      logger.info(`Tenant setup successfully for user: ${userId}`);
 
       return {
-        organizationId: organization.id,
-        slug: organization.slug,
+        userId,
         subscriptionId: subscription.id,
       };
     });
@@ -180,12 +158,12 @@ export class TenantService {
   /**
    * Complete tenant onboarding
    */
-  async completeOnboarding(organizationId: string) {
-    const log = tenantLogger(organizationId);
-    log.info(`Completing onboarding for tenant ${organizationId}`);
+  async completeOnboarding(userId: string) {
+    const log = tenantLogger(userId);
+    log.info(`Completing onboarding for user ${userId}`);
 
     const tenantSettings = await prisma.tenantSettings.findUnique({
-      where: { organizationId },
+      where: { userId },
     });
 
     if (!tenantSettings) {
@@ -199,14 +177,14 @@ export class TenantService {
 
     // Update tenant settings
     await prisma.tenantSettings.update({
-      where: { organizationId },
+      where: { userId },
       data: { onboardingCompleted: true },
     });
 
     // Create audit log entry
     await prisma.auditLog.create({
       data: {
-        organizationId,
+        userId,
         action: 'ONBOARDING_COMPLETED',
         resource: 'TenantSettings',
         resourceId: tenantSettings.id,
@@ -222,30 +200,30 @@ export class TenantService {
    * Start tenant offboarding process
    */
   async startOffboarding(data: TenantOffboardingData) {
-    const { organizationId, reason } = data;
+    const { userId, reason } = data;
 
-    const log = tenantLogger(organizationId);
-    log.info(`Starting offboarding for tenant ${organizationId}`);
+    const log = tenantLogger(userId);
+    log.info(`Starting offboarding for user ${userId}`);
 
-    // Get organization details
-    const organization = await prisma.organization.findUnique({
-      where: { id: organizationId },
+    // Get user details
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
       include: {
         tenantSettings: true,
       },
     });
 
-    if (!organization) {
-      throw new AppError('Organization not found', 404);
+    if (!user) {
+      throw new AppError('User not found', 404);
     }
 
-    if (!organization.tenantSettings) {
+    if (!user.tenantSettings) {
       throw new AppError('Tenant settings not found', 404);
     }
 
     // Update tenant settings
     await prisma.tenantSettings.update({
-      where: { organizationId },
+      where: { userId },
       data: {
         status: 'SUSPENDED',
         offboardingReason: reason,
@@ -256,7 +234,7 @@ export class TenantService {
     // Cancel active subscriptions
     await prisma.subscription.updateMany({
       where: {
-        organizationId,
+        userId,
         status: { in: ['ACTIVE', 'TRIALING'] },
       },
       data: {
@@ -268,10 +246,10 @@ export class TenantService {
     // Create audit log entry
     await prisma.auditLog.create({
       data: {
-        organizationId,
+        userId,
         action: 'OFFBOARDING_STARTED',
         resource: 'TenantSettings',
-        resourceId: organization.tenantSettings.id,
+        resourceId: user.tenantSettings.id,
         metadata: {
           reason,
         },
@@ -282,12 +260,11 @@ export class TenantService {
     await queues[QueueName.TENANT_OFFBOARDING].add(
       'offboard-tenant',
       {
-        tenantId: organization.slug,
-        organizationId,
+        userId,
         reason,
       },
       {
-        jobId: `offboard-tenant-${organizationId}`,
+        jobId: `offboard-tenant-${userId}`,
         removeOnComplete: true,
       }
     );
@@ -300,29 +277,29 @@ export class TenantService {
   /**
    * Complete tenant offboarding and archive tenant
    */
-  async completeOffboarding(organizationId: string) {
-    const log = tenantLogger(organizationId);
-    log.info(`Completing offboarding for tenant ${organizationId}`);
+  async completeOffboarding(userId: string) {
+    const log = tenantLogger(userId);
+    log.info(`Completing offboarding for user ${userId}`);
 
-    // Get organization details
-    const organization = await prisma.organization.findUnique({
-      where: { id: organizationId },
+    // Get user details
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
       include: {
         tenantSettings: true,
       },
     });
 
-    if (!organization) {
-      throw new AppError('Organization not found', 404);
+    if (!user) {
+      throw new AppError('User not found', 404);
     }
 
-    if (!organization.tenantSettings) {
+    if (!user.tenantSettings) {
       throw new AppError('Tenant settings not found', 404);
     }
 
     // Update tenant settings
     await prisma.tenantSettings.update({
-      where: { organizationId },
+      where: { userId },
       data: {
         status: 'ARCHIVED',
       },
@@ -331,10 +308,10 @@ export class TenantService {
     // Create audit log entry
     await prisma.auditLog.create({
       data: {
-        organizationId,
+        userId,
         action: 'OFFBOARDING_COMPLETED',
         resource: 'TenantSettings',
-        resourceId: organization.tenantSettings.id,
+        resourceId: user.tenantSettings.id,
       },
     });
 
@@ -346,9 +323,9 @@ export class TenantService {
   /**
    * Get tenant lifecycle status
    */
-  async getTenantStatus(organizationId: string) {
+  async getTenantStatus(userId: string) {
     const tenantSettings = await prisma.tenantSettings.findUnique({
-      where: { organizationId },
+      where: { userId },
     });
 
     if (!tenantSettings) {
@@ -357,7 +334,7 @@ export class TenantService {
 
     // Get subscription info
     const subscription = await prisma.subscription.findFirst({
-      where: { organizationId },
+      where: { userId },
       orderBy: { createdAt: 'desc' },
       include: {
         plan: true,
@@ -366,12 +343,12 @@ export class TenantService {
 
     // Get usage quotas
     const usageQuotas = await prisma.usageQuota.findMany({
-      where: { organizationId },
+      where: { userId },
     });
 
     // Get feature flags
     const featureFlags = await prisma.featureFlag.findMany({
-      where: { organizationId },
+      where: { userId },
     });
 
     return {

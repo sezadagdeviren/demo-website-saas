@@ -114,19 +114,13 @@ export const checkTenantAccess = async (
       return next();
     }
 
-    if (!req.userId || !req.organizationId) {
+    if (!req.userId || !req.tenantId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
 
-    // Check if user belongs to the organization
-    const organizationUser = await prisma.organizationUser.findFirst({
-      where: {
-        userId: req.userId,
-        organizationId: req.organizationId,
-      },
-    });
-
-    if (!organizationUser) {
+    // In the new model, tenant ID IS the user ID (or the ID of the resource owner)
+    // Check if user has access to this tenant
+    if (req.userId !== req.tenantId) {
       return next(new AppError('You do not have access to this tenant', 403));
     }
 

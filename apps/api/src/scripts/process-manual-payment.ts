@@ -6,8 +6,7 @@ async function main() {
 
     try {
         const latestSite = await prisma.site.findFirst({
-            orderBy: { createdAt: 'desc' },
-            include: { organization: true }
+            orderBy: { createdAt: 'desc' }
         });
 
         if (!latestSite) {
@@ -41,7 +40,7 @@ async function main() {
                     status: 'COMPLETED',
                     method: 'CREDIT_CARD',
                     provider: 'PAYTR_SIMULATION',
-                    organizationId: latestSite.organizationId,
+                    userId: latestSite.userId,
                     siteId: latestSite.id,
                     invoiceNumber: `INV-${Date.now()}`,
                     description: `Premium Plan Purchase (Simulated)`,

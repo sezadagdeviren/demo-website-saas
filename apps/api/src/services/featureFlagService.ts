@@ -22,12 +22,12 @@ export class FeatureFlagService {
   /**
    * Check if a feature is enabled for a tenant
    */
-  async isFeatureEnabled(organizationId: string, featureName: string): Promise<boolean> {
-    const log = tenantLogger(organizationId);
+  async isFeatureEnabled(userId: string, featureName: string): Promise<boolean> {
+    const log = tenantLogger(userId);
 
     try {
       // Check cache first
-      const cacheKey = `${this.CACHE_PREFIX}${organizationId}:${featureName}`;
+      const cacheKey = `${this.CACHE_PREFIX}${userId}:${featureName}`;
       const cached = await this.redis.get(cacheKey);
 
       if (cached !== null) {
@@ -37,8 +37,8 @@ export class FeatureFlagService {
       // Get from database
       const featureFlag = await prisma.featureFlag.findUnique({
         where: {
-          organizationId_name: {
-            organizationId,
+          userId_name: {
+            userId,
             name: featureName,
           },
         },
@@ -62,14 +62,14 @@ export class FeatureFlagService {
   /**
    * Enable a feature for a tenant
    */
-  async enableFeature(organizationId: string, featureName: string): Promise<void> {
-    const log = tenantLogger(organizationId);
+  async enableFeature(userId: string, featureName: string): Promise<void> {
+    const log = tenantLogger(userId);
 
     try {
       await prisma.featureFlag.upsert({
         where: {
-          organizationId_name: {
-            organizationId,
+          userId_name: {
+            userId,
             name: featureName,
           },
         },
@@ -77,19 +77,19 @@ export class FeatureFlagService {
           isEnabled: true,
         },
         create: {
-          organizationId,
+          userId,
           name: featureName,
           isEnabled: true,
         },
       });
 
       // Clear cache
-      await this.clearFeatureCache(organizationId, featureName);
+      await this.clearFeatureCache(userId, featureName);
 
       // Create audit log
       await prisma.auditLog.create({
         data: {
-          organizationId,
+          userId,
           action: 'FEATURE_ENABLED',
           resource: 'FeatureFlag',
           resourceId: featureName,
@@ -109,14 +109,14 @@ export class FeatureFlagService {
   /**
    * Disable a feature for a tenant
    */
-  async disableFeature(organizationId: string, featureName: string): Promise<void> {
-    const log = tenantLogger(organizationId);
+  async disableFeature(userId: string, featureName: string): Promise<void> {
+    const log = tenantLogger(userId);
 
     try {
       await prisma.featureFlag.upsert({
         where: {
-          organizationId_name: {
-            organizationId,
+          userId_name: {
+            userId,
             name: featureName,
           },
         },
@@ -124,19 +124,19 @@ export class FeatureFlagService {
           isEnabled: false,
         },
         create: {
-          organizationId,
+          userId,
           name: featureName,
           isEnabled: false,
         },
       });
 
       // Clear cache
-      await this.clearFeatureCache(organizationId, featureName);
+      await this.clearFeatureCache(userId, featureName);
 
       // Create audit log
       await prisma.auditLog.create({
         data: {
-          organizationId,
+          userId,
           action: 'FEATURE_DISABLED',
           resource: 'FeatureFlag',
           resourceId: featureName,
@@ -156,12 +156,12 @@ export class FeatureFlagService {
   /**
    * Get all feature flags for a tenant
    */
-  async getFeatureFlags(organizationId: string): Promise<Record<string, boolean>> {
-    const log = tenantLogger(organizationId);
+  async getFeatureFlags(userId: string): Promise<Record<string, boolean>> {
+    const log = tenantLogger(userId);
 
     try {
       // Check cache first
-      const cacheKey = `${this.CACHE_PREFIX}${organizationId}:all`;
+      const cacheKey = `${this.CACHE_PREFIX}${userId}:all`;
       const cached = await this.redis.get(cacheKey);
 
       if (cached) {
@@ -170,7 +170,7 @@ export class FeatureFlagService {
 
       // Get from database
       const featureFlags = await prisma.featureFlag.findMany({
-        where: { organizationId },
+        where: { userId },
       });
 
       const flags = featureFlags.reduce((acc, flag) => {
@@ -194,17 +194,17 @@ export class FeatureFlagService {
    * Set multiple feature flags at once
    */
   async setFeatureFlags(
-    organizationId: string,
+    userId: string,
     flags: Record<string, boolean>
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const operations = Object.entries(flags).map(([name, isEnabled]) =>
         prisma.featureFlag.upsert({
           where: {
-            organizationId_name: {
-              organizationId,
+            userId_name: {
+              userId,
               name,
             },
           },
@@ -212,7 +212,7 @@ export class FeatureFlagService {
             isEnabled,
           },
           create: {
-            organizationId,
+            userId,
             name,
             isEnabled,
           },
@@ -222,12 +222,12 @@ export class FeatureFlagService {
       await Promise.all(operations);
 
       // Clear cache
-      await this.clearAllFeatureCache(organizationId);
+      await this.clearAllFeatureCache(userId);
 
       // Create audit log
       await prisma.auditLog.create({
         data: {
-          organizationId,
+          userId,
           action: 'FEATURE_FLAGS_UPDATED',
           resource: 'FeatureFlag',
           metadata: {
@@ -260,16 +260,16 @@ export class FeatureFlagService {
   /**
    * Check if tenant has access to a feature based on their plan
    */
-  async checkFeatureAccess(organizationId: string, featureName: string): Promise<{
+  async checkFeatureAccess(userId: string, featureName: string): Promise<{
     hasAccess: boolean;
     reason?: string;
   }> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
-      // Get organization's subscription
+      // Get user's subscription
       const subscription = await prisma.subscription.findFirst({
-        where: { organizationId },
+        where: { userId },
         orderBy: { createdAt: 'desc' },
         include: { plan: true },
       });
@@ -282,7 +282,7 @@ export class FeatureFlagService {
       }
 
       // Check if feature is enabled
-      const isEnabled = await this.isFeatureEnabled(organizationId, featureName);
+      const isEnabled = await this.isFeatureEnabled(userId, featureName);
 
       if (!isEnabled) {
         return {
@@ -341,13 +341,13 @@ export class FeatureFlagService {
   /**
    * Get feature usage statistics
    */
-  async getFeatureUsageStats(organizationId: string): Promise<{
+  async getFeatureUsageStats(userId: string): Promise<{
     enabledFeatures: string[];
     availableFeatures: string[];
     usagePercentage: number;
   }> {
     try {
-      const enabledFlags = await this.getFeatureFlags(organizationId);
+      const enabledFlags = await this.getFeatureFlags(userId);
       const availableFeatures = Object.keys(this.getAvailableFeatures());
       const enabledFeatures = Object.keys(enabledFlags).filter(
         flag => enabledFlags[flag]
@@ -363,7 +363,7 @@ export class FeatureFlagService {
         usagePercentage,
       };
     } catch (error) {
-      logger.error(`Error getting feature usage stats for ${organizationId}:`, error as any);
+      logger.error(`Error getting feature usage stats for ${userId}:`, error as any);
       return {
         enabledFeatures: [],
         availableFeatures: [],
@@ -375,11 +375,11 @@ export class FeatureFlagService {
   /**
    * Clear feature flag cache
    */
-  private async clearFeatureCache(organizationId: string, featureName: string): Promise<void> {
+  private async clearFeatureCache(userId: string, featureName: string): Promise<void> {
     try {
       const keys = [
-        `${this.CACHE_PREFIX}${organizationId}:${featureName}`,
-        `${this.CACHE_PREFIX}${organizationId}:all`,
+        `${this.CACHE_PREFIX}${userId}:${featureName}`,
+        `${this.CACHE_PREFIX}${userId}:all`,
       ];
 
       await this.redis.del(...keys);
@@ -391,9 +391,9 @@ export class FeatureFlagService {
   /**
    * Clear all feature flag cache for a tenant
    */
-  private async clearAllFeatureCache(organizationId: string): Promise<void> {
+  private async clearAllFeatureCache(userId: string): Promise<void> {
     try {
-      const pattern = `${this.CACHE_PREFIX}${organizationId}:*`;
+      const pattern = `${this.CACHE_PREFIX}${userId}:*`;
       const keys = await this.redis.keys(pattern);
 
       if (keys.length > 0) {
@@ -410,13 +410,13 @@ export class FeatureFlagService {
   createFeatureMiddleware(featureName: string) {
     return async (req: any, res: any, next: any) => {
       try {
-        const organizationId = req.organizationId;
+        const userId = req.userId;
 
-        if (!organizationId) {
-          return res.status(400).json({ error: 'Organization ID required' });
+        if (!userId) {
+          return res.status(400).json({ error: 'User ID required' });
         }
 
-        const { hasAccess, reason } = await this.checkFeatureAccess(organizationId, featureName);
+        const { hasAccess, reason } = await this.checkFeatureAccess(userId, featureName);
 
         if (!hasAccess) {
           return res.status(403).json({

@@ -61,7 +61,7 @@ export class SecretsManagementService {
    * Store a secret securely
    */
   async storeSecret(
-    organizationId: string,
+    userId: string,
     secretName: string,
     secretValue: string,
     metadata?: Record<string, any>
@@ -79,7 +79,7 @@ export class SecretsManagementService {
       // For now, we'll use a simple in-memory store (NOT PRODUCTION READY)
       const secret = {
         id: secretId,
-        organizationId,
+        userId,
         name: secretName,
         encryptedValue,
         metadata: metadata || {},
@@ -92,7 +92,7 @@ export class SecretsManagementService {
       // Store in database (in production, use proper vault)
       await this.storeSecretInDatabase(secret);
 
-      logger.info(`Secret stored: ${secretName} for organization ${organizationId}`);
+      logger.info(`Secret stored: ${secretName} for user ${userId}`);
     } catch (error) {
       logger.error('Error storing secret:', error as any);
       throw new AppError('Failed to store secret', 500);
@@ -102,9 +102,9 @@ export class SecretsManagementService {
   /**
    * Retrieve a secret
    */
-  async getSecret(organizationId: string, secretName: string): Promise<string> {
+  async getSecret(userId: string, secretName: string): Promise<string> {
     try {
-      const secret = await this.getSecretFromDatabase(organizationId, secretName);
+      const secret = await this.getSecretFromDatabase(userId, secretName);
 
       if (!secret) {
         throw new AppError('Secret not found', 404);
@@ -117,7 +117,7 @@ export class SecretsManagementService {
       const decryptedValue = this.decrypt(secret.encryptedValue);
 
       // Log secret access for audit
-      logger.info(`Secret accessed: ${secretName} by organization ${organizationId}`);
+      logger.info(`Secret accessed: ${secretName} by user ${userId}`);
 
       return decryptedValue;
     } catch (error) {
@@ -133,12 +133,12 @@ export class SecretsManagementService {
    * Rotate a secret
    */
   async rotateSecret(
-    organizationId: string,
+    userId: string,
     secretName: string,
     newSecretValue?: string
   ): Promise<string> {
     try {
-      const secret = await this.getSecretFromDatabase(organizationId, secretName);
+      const secret = await this.getSecretFromDatabase(userId, secretName);
 
       if (!secret) {
         throw new AppError('Secret not found', 404);
@@ -159,14 +159,14 @@ export class SecretsManagementService {
       // Archive old version
       await this.archiveSecretVersion(secret.id, secret.encryptedValue);
 
-      logger.info(`Secret rotated: ${secretName} for organization ${organizationId}`);
+      logger.info(`Secrets rotation completed for user ${userId}`);
 
       return newValue;
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
       }
-      logger.error('Error rotating secret:', error as any);
+      logger.error(`Secrets rotation failed for user ${userId}:`, error as any);
       throw new AppError('Failed to rotate secret', 500);
     }
   }
@@ -174,7 +174,7 @@ export class SecretsManagementService {
   /**
    * List all secrets for an organization
    */
-  async listSecrets(organizationId: string): Promise<Array<{
+  async listSecrets(userId: string): Promise<Array<{
     name: string;
     createdAt: string;
     lastRotatedAt: string;
@@ -183,7 +183,7 @@ export class SecretsManagementService {
     version: number;
   }>> {
     try {
-      const secrets = await this.getSecretsFromDatabase(organizationId);
+      const secrets = await this.getSecretsFromDatabase(userId);
 
       return secrets.map(secret => ({
         name: secret.name,
@@ -194,7 +194,7 @@ export class SecretsManagementService {
         version: secret.version || 1,
       }));
     } catch (error) {
-      logger.error('Error listing secrets:', error as any);
+      logger.error(`Error listing secrets for user ${userId}:`, error as any);
       throw new AppError('Failed to list secrets', 500);
     }
   }
@@ -202,9 +202,9 @@ export class SecretsManagementService {
   /**
    * Delete a secret
    */
-  async deleteSecret(organizationId: string, secretName: string): Promise<void> {
+  async deleteSecret(userId: string, secretName: string): Promise<void> {
     try {
-      const secret = await this.getSecretFromDatabase(organizationId, secretName);
+      const secret = await this.getSecretFromDatabase(userId, secretName);
 
       if (!secret) {
         throw new AppError('Secret not found', 404);
@@ -216,12 +216,12 @@ export class SecretsManagementService {
         deletedAt: new Date().toISOString(),
       });
 
-      logger.info(`Secret deleted: ${secretName} for organization ${organizationId}`);
+      logger.info(`Secret deleted: ${secretName} for user ${userId}`);
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
       }
-      logger.error('Error deleting secret:', error as any);
+      logger.error(`Error deleting secret ${secretName} for user ${userId}:`, error as any);
       throw new AppError('Failed to delete secret', 500);
     }
   }
@@ -230,7 +230,7 @@ export class SecretsManagementService {
    * Check for secrets that need rotation
    */
   async getSecretsNeedingRotation(): Promise<Array<{
-    organizationId: string;
+    userId: string;
     secretName: string;
     nextRotationAt: string;
   }>> {
@@ -239,7 +239,7 @@ export class SecretsManagementService {
       const secrets = await this.getSecretsNeedingRotationFromDatabase(now);
 
       return secrets.map(secret => ({
-        organizationId: secret.organizationId,
+        userId: secret.userId,
         secretName: secret.name,
         nextRotationAt: secret.nextRotationAt,
       }));
@@ -268,7 +268,7 @@ export class SecretsManagementService {
   /**
    * Get secret from database (placeholder implementation)
    */
-  private async getSecretFromDatabase(organizationId: string, secretName: string): Promise<any> {
+  private async getSecretFromDatabase(userId: string, secretName: string): Promise<any> {
     // In production, this would retrieve from a proper secrets database
     // For now, return null (not found)
     return null;
@@ -285,7 +285,7 @@ export class SecretsManagementService {
   /**
    * Get secrets from database (placeholder implementation)
    */
-  private async getSecretsFromDatabase(organizationId: string): Promise<any[]> {
+  private async getSecretsFromDatabase(userId: string): Promise<any[]> {
     // In production, this would retrieve from a proper secrets database
     return [];
   }

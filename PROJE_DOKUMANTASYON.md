@@ -30,7 +30,7 @@ Multi-Tenant Demo Website SaaS platformu, kullanıcıların çeşitli template'l
 
 ## Ana Özellikler
 
-- ✅ **Multi-tenant Architecture**: Her kullanıcı/organizasyon için izole veri
+- ✅ **User-Centric Architecture**: Her kullanıcı için izole veri ve tenant yönetimi
 - ✅ **Template Sistemi**: 4 farklı template (Portfolio, Blog, E-commerce, Landing)
 - ✅ **Demo ve Production Ortamları**: Ücretsiz test ve ücretli canlı siteler
 - ✅ **Admin Panel**: Süper admin ve site admin panelleri
@@ -185,12 +185,12 @@ demo-website-saas/
 -- Tek database, tüm tenant'lar aynı tablolarda
 Sites
   - id
-  - organizationId  <- Tenant separator
+  - userId          <- Tenant separator
   - environment     <- DEMO / PRODUCTION
   
 Users
   - id
-  - organizationId
+  - role
 ```
 
 **장점:**
@@ -298,7 +298,6 @@ Admin:         http://[slug].demosaas.com/admin
 - [x] Site deletion API
 - [x] CreateSiteModal component
 - [x] Auto-slug generation
-- [x] Organization auto-creation
 - [x] Form validation (Zod)
 
 ### 6. Dashboard
@@ -368,7 +367,6 @@ Admin:         http://[slug].demosaas.com/admin
 **Models:**
 - User
 - Site
-- Organization
 - Template
 - AuditLog
 - SiteConfiguration
@@ -410,7 +408,7 @@ Admin:         http://[slug].demosaas.com/admin
 
 ## Yetkilendirme Matrisi
 
-### 🟢 SITE ADMIN Features (Organization/Site Owner)
+### 🟢 USER Features (Site Owner)
 
 #### A. Marka Kimliği
 ```typescript

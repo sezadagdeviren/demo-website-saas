@@ -145,7 +145,6 @@ export class AdminStatsService {
         const [
             totalUsers,
             totalSites,
-            totalOrgs,
             revenueTotal,
             u30,
             uPrev,
@@ -156,7 +155,6 @@ export class AdminStatsService {
         ] = await Promise.all([
             prisma.user.count(),
             prisma.site.count({ where: { status: { not: 'DELETED' } } }),
-            prisma.organization.count(),
             prisma.payment.aggregate({
                 where: { status: 'COMPLETED' },
                 _sum: { amount: true }
@@ -183,12 +181,11 @@ export class AdminStatsService {
         return {
             totalUsers,
             totalSites,
-            totalOrganizations: totalOrgs,
-            revenue: revenueTotal._sum.amount || 0,
+            revenue: (revenueTotal as any)._sum.amount || 0,
             growth: {
                 users: calcGrowth(u30, uPrev),
                 sites: calcGrowth(s30, sPrev),
-                revenue: calcGrowth(r30._sum.amount || 0, rPrev._sum.amount || 0)
+                revenue: calcGrowth((r30 as any)._sum.amount || 0, (rPrev as any)._sum.amount || 0)
             }
         };
     }
@@ -234,12 +231,12 @@ export class AdminStatsService {
 
         if (type === 'payments') {
             const payments = await prisma.payment.findMany({
-                include: { organization: true },
+                include: { user: true },
                 orderBy: { createdAt: 'desc' }
             });
-            let csv = 'ID,Amount,Currency,Status,Organization,Date\n';
+            let csv = 'ID,Amount,Currency,Status,User,Date\n';
             payments.forEach(p => {
-                csv += `${p.id},${p.amount},${p.currency},${p.status},${p.organization.name},${p.createdAt.toISOString()}\n`;
+                csv += `${p.id},${p.amount},${p.currency},${p.status},${p.user.name},${p.createdAt.toISOString()}\n`;
             });
             return csv;
         }

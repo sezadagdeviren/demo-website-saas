@@ -1,15 +1,15 @@
 # Yerel VM (CloudPanel) Test Yapılandırması
 
-Bu plan, UTM üzerindeki Ubuntu sanal makinesini (192.168.64.2) eksiksiz bir test ortamına dönüştürmeyi hedefler.
+Bu plan, UTM üzerindeki Ubuntu sanal makinesini (192.168.64.3) eksiksiz bir test ortamına dönüştürmeyi hedefler.
 
 ## Yapılacaklar
 
 ### 1. Host Makinesi (Mac) Yapılandırması
 - `/etc/hosts` dosyasının güncellenerek yerel domainlerin VM IP'sine yönlendirilmesi.
   ```text
-  192.168.64.2 api.demosaas.local
-  192.168.64.2 admin.demosaas.local
-  192.168.64.2 marketplace.demosaas.local
+  192.168.64.3 api.demosaas.local
+  192.168.64.3 admin.demosaas.local
+  192.168.64.3 marketplace.demosaas.local
   ```
 
 ### 2. API Yapılandırması

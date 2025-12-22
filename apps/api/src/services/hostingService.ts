@@ -99,7 +99,6 @@ export class HostingService {
             where: { id: siteId },
             include: {
                 hostingConfig: true,
-                organization: true,
             },
         });
 

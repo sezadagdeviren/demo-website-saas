@@ -9,7 +9,6 @@ export interface Site {
     subdomain: string;
     customDomain?: string;
     templateId: string;
-    organizationId: string;
     status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
     settings: any;
     createdAt: string;

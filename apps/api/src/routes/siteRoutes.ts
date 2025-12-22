@@ -3,6 +3,7 @@ import { prisma } from '@demo-saas/database';
 import { authenticate } from '../middleware/authMiddleware';
 import { z } from 'zod';
 import { auditLoggingService } from '../services/auditLoggingService';
+import { provisioningService } from '../services/provisioningService';
 
 const router = Router();
 
@@ -25,18 +26,10 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
     try {
         const userId = (req as any).userId;
 
-        // Get user's organizations
-        const userOrgs = await prisma.organizationUser.findMany({
-            where: { userId },
-            select: { organizationId: true },
-        });
-
-        const orgIds = userOrgs.map((org) => org.organizationId);
-
         // Get sites
         const sites = await prisma.site.findMany({
             where: {
-                organizationId: { in: orgIds },
+                userId,
             },
             include: {
                 template: {
@@ -86,19 +79,6 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
 
         const { templateId, name, slug, environment } = validationResult.data;
 
-        // Get user's primary organization
-        const userOrg = await prisma.organizationUser.findFirst({
-            where: { userId },
-            orderBy: { createdAt: 'asc' },
-        });
-
-        if (!userOrg) {
-            return res.status(404).json({
-                status: 'error',
-                message: 'No organization found for user',
-            });
-        }
-
         // Check if template exists
         const template = await prisma.template.findUnique({
             where: { id: templateId },
@@ -111,10 +91,10 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
             });
         }
 
-        // Check if slug is already taken in this organization
+        // Check if slug is already taken for this user
         const existingSite = await prisma.site.findFirst({
             where: {
-                organizationId: userOrg.organizationId,
+                userId,
                 slug,
                 environment,
             },
@@ -123,14 +103,14 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
         if (existingSite) {
             return res.status(409).json({
                 status: 'error',
-                message: 'A site with this slug already exists',
+                message: 'A site with this slug already exists for your account',
             });
         }
 
         // Create the site
         const site = await prisma.site.create({
             data: {
-                organizationId: userOrg.organizationId,
+                userId,
                 templateId,
                 name,
                 slug,
@@ -149,7 +129,6 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
 
         // Audit log
         await auditLoggingService.logEvent({
-            organizationId: userOrg.organizationId,
             userId,
             action: 'SITE_CREATED',
             resource: 'Site',
@@ -176,6 +155,60 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/v1/sites/:id/provision
+ * Provision site based on purchase scenario
+ */
+router.post('/:id/provision', authenticate, async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { scenario, domain, hostingPlanId } = req.body;
+
+        if (!scenario || !domain) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Scenario and domain are required',
+            });
+        }
+
+        // Get site to verify ownership
+        const userId = (req as any).userId;
+        const site = await prisma.site.findFirst({
+            where: {
+                id,
+                userId,
+            }
+        });
+
+        if (!site) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Site not found or access denied',
+            });
+        }
+
+        const result = await provisioningService.handlePurchaseScenario({
+            scenario,
+            domain,
+            siteId: id,
+            userId,
+            hostingPlanId
+        });
+
+        res.json({
+            status: 'success',
+            message: 'Provisioning process initiated',
+            data: result
+        });
+    } catch (error: any) {
+        console.error('Provision site error:', error);
+        res.status(500).json({
+            status: 'error',
+            message: error.message || 'Failed to provision site',
+        });
+    }
+});
+
+/**
  * GET /api/v1/sites/:id
  * Get a specific site
  */
@@ -184,18 +217,10 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
         const userId = (req as any).userId;
         const { id } = req.params;
 
-        // Get user's organizations
-        const userOrgs = await prisma.organizationUser.findMany({
-            where: { userId },
-            select: { organizationId: true },
-        });
-
-        const orgIds = userOrgs.map((org) => org.organizationId);
-
         const site = await prisma.site.findFirst({
             where: {
                 id,
-                organizationId: { in: orgIds },
+                userId,
             },
             include: {
                 template: true,
@@ -254,19 +279,11 @@ router.put('/:id', authenticate, async (req: Request, res: Response) => {
             });
         }
 
-        // Get user's organizations
-        const userOrgs = await prisma.organizationUser.findMany({
-            where: { userId },
-            select: { organizationId: true },
-        });
-
-        const orgIds = userOrgs.map((org) => org.organizationId);
-
         // Check if site exists and user has access
         const site = await prisma.site.findFirst({
             where: {
                 id,
-                organizationId: { in: orgIds },
+                userId,
             },
         });
 
@@ -283,7 +300,7 @@ router.put('/:id', authenticate, async (req: Request, res: Response) => {
         if (slug && slug !== site.slug) {
             const existingSite = await prisma.site.findFirst({
                 where: {
-                    organizationId: site.organizationId,
+                    userId,
                     slug,
                     environment: site.environment,
                     id: { not: id },
@@ -293,7 +310,7 @@ router.put('/:id', authenticate, async (req: Request, res: Response) => {
             if (existingSite) {
                 return res.status(409).json({
                     status: 'error',
-                    message: 'A site with this slug already exists',
+                    message: 'A site with this slug already exists for your account',
                 });
             }
         }
@@ -339,19 +356,11 @@ router.delete('/:id', authenticate, async (req: Request, res: Response) => {
         const userId = (req as any).userId;
         const { id } = req.params;
 
-        // Get user's organizations
-        const userOrgs = await prisma.organizationUser.findMany({
-            where: { userId },
-            select: { organizationId: true },
-        });
-
-        const orgIds = userOrgs.map((org) => org.organizationId);
-
         // Check if site exists and user has access
         const site = await prisma.site.findFirst({
             where: {
                 id,
-                organizationId: { in: orgIds },
+                userId,
             },
         });
 
@@ -369,7 +378,6 @@ router.delete('/:id', authenticate, async (req: Request, res: Response) => {
 
         // Audit log
         await auditLoggingService.logEvent({
-            organizationId: site.organizationId,
             userId,
             action: 'SITE_DELETED',
             resource: 'Site',

@@ -23,11 +23,11 @@ export class UsageTrackingService {
   /**
    * Track API call usage
    */
-  async trackApiCall(organizationId: string, endpoint: string, responseTime: number) {
-    const log = tenantLogger(organizationId);
+  async trackApiCall(userId: string, endpoint: string, responseTime: number) {
+    const log = tenantLogger(userId);
 
     try {
-      const key = `${this.USAGE_PREFIX}${organizationId}:api_calls`;
+      const key = `${this.USAGE_PREFIX}${userId}:api_calls`;
       const today = new Date().toISOString().split('T')[0];
       const hour = new Date().getHours();
 
@@ -53,7 +53,7 @@ export class UsageTrackingService {
       await this.redis.expire(`${key}:${today}:endpoints`, this.METRICS_TTL);
 
       // Update database quota
-      await this.updateQuotaUsage(organizationId, QuotaType.API_CALLS, 1);
+      await this.updateQuotaUsage(userId, QuotaType.API_CALLS, 1);
 
       log.debug(`API call tracked for ${endpoint}`, { responseTime });
     } catch (error) {
@@ -65,11 +65,11 @@ export class UsageTrackingService {
   /**
    * Track storage usage
    */
-  async trackStorageUsage(organizationId: string, bytes: number, operation: 'add' | 'remove') {
-    const log = tenantLogger(organizationId);
+  async trackStorageUsage(userId: string, bytes: number, operation: 'add' | 'remove') {
+    const log = tenantLogger(userId);
 
     try {
-      const key = `${this.USAGE_PREFIX}${organizationId}:storage`;
+      const key = `${this.USAGE_PREFIX}${userId}:storage`;
       const today = new Date().toISOString().split('T')[0];
 
       if (operation === 'add') {
@@ -82,7 +82,7 @@ export class UsageTrackingService {
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
 
       // Update database quota
-      await this.updateQuotaUsage(organizationId, QuotaType.STORAGE, operation === 'add' ? bytes : -bytes);
+      await this.updateQuotaUsage(userId, QuotaType.STORAGE, operation === 'add' ? bytes : -bytes);
 
       log.debug(`Storage usage tracked: ${operation} ${bytes} bytes`);
     } catch (error) {
@@ -93,11 +93,11 @@ export class UsageTrackingService {
   /**
    * Track bandwidth usage
    */
-  async trackBandwidthUsage(organizationId: string, bytes: number) {
-    const log = tenantLogger(organizationId);
+  async trackBandwidthUsage(userId: string, bytes: number) {
+    const log = tenantLogger(userId);
 
     try {
-      const key = `${this.USAGE_PREFIX}${organizationId}:bandwidth`;
+      const key = `${this.USAGE_PREFIX}${userId}:bandwidth`;
       const today = new Date().toISOString().split('T')[0];
 
       await this.redis.hincrby(`${key}:${today}`, 'bytes', bytes);
@@ -106,7 +106,7 @@ export class UsageTrackingService {
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
 
       // Update database quota
-      await this.updateQuotaUsage(organizationId, QuotaType.BANDWIDTH, bytes);
+      await this.updateQuotaUsage(userId, QuotaType.BANDWIDTH, bytes);
 
       log.debug(`Bandwidth usage tracked: ${bytes} bytes`);
     } catch (error) {
@@ -117,11 +117,11 @@ export class UsageTrackingService {
   /**
    * Track transaction usage
    */
-  async trackTransactionUsage(organizationId: string, transactionType: string) {
-    const log = tenantLogger(organizationId);
+  async trackTransactionUsage(userId: string, transactionType: string) {
+    const log = tenantLogger(userId);
 
     try {
-      const key = `${this.USAGE_PREFIX}${organizationId}:transactions`;
+      const key = `${this.USAGE_PREFIX}${userId}:transactions`;
       const today = new Date().toISOString().split('T')[0];
 
       await this.redis.hincrby(`${key}:${today}`, 'total', 1);
@@ -131,7 +131,7 @@ export class UsageTrackingService {
       await this.redis.expire(`${key}:${today}`, this.METRICS_TTL);
 
       // Update database quota
-      await this.updateQuotaUsage(organizationId, QuotaType.TRANSACTIONS, 1);
+      await this.updateQuotaUsage(userId, QuotaType.TRANSACTIONS, 1);
 
       log.debug(`Transaction usage tracked: ${transactionType}`);
     } catch (error) {
@@ -139,14 +139,11 @@ export class UsageTrackingService {
     }
   }
 
-  /**
-   * Update quota usage in database
-   */
-  private async updateQuotaUsage(organizationId: string, quotaType: QuotaType, increment: number) {
+  private async updateQuotaUsage(userId: string, quotaType: QuotaType, increment: number) {
     try {
       await prisma.usageQuota.updateMany({
         where: {
-          organizationId,
+          userId,
           quotaType,
         },
         data: {
@@ -156,20 +153,20 @@ export class UsageTrackingService {
         },
       });
     } catch (error) {
-      logger.error(`Error updating quota usage for ${organizationId}:`, error as any);
+      logger.error(`Error updating quota usage for ${userId}:`, error as any);
     }
   }
 
   /**
-   * Get current usage for an organization
+   * Get current usage for a user
    */
-  async getCurrentUsage(organizationId: string) {
-    const log = tenantLogger(organizationId);
+  async getCurrentUsage(userId: string) {
+    const log = tenantLogger(userId);
 
     try {
       // Get usage from database
       const quotas = await prisma.usageQuota.findMany({
-        where: { organizationId },
+        where: { userId },
       });
 
       const usage = quotas.reduce((acc, quota) => {
@@ -183,10 +180,10 @@ export class UsageTrackingService {
 
       // Get detailed metrics from Redis
       const today = new Date().toISOString().split('T')[0];
-      const apiKey = `${this.USAGE_PREFIX}${organizationId}:api_calls:${today}`;
-      const storageKey = `${this.USAGE_PREFIX}${organizationId}:storage:${today}`;
-      const bandwidthKey = `${this.USAGE_PREFIX}${organizationId}:bandwidth:${today}`;
-      const transactionKey = `${this.USAGE_PREFIX}${organizationId}:transactions:${today}`;
+      const apiKey = `${this.USAGE_PREFIX}${userId}:api_calls:${today}`;
+      const storageKey = `${this.USAGE_PREFIX}${userId}:storage:${today}`;
+      const bandwidthKey = `${this.USAGE_PREFIX}${userId}:bandwidth:${today}`;
+      const transactionKey = `${this.USAGE_PREFIX}${userId}:transactions:${today}`;
 
       const [apiMetrics, storageMetrics, bandwidthMetrics, transactionMetrics] = await Promise.all([
         this.redis.hgetall(apiKey),
@@ -201,7 +198,7 @@ export class UsageTrackingService {
           apiCalls: {
             total: parseInt(apiMetrics.total || '0'),
             endpoints: apiMetrics.endpoints ? JSON.parse(apiMetrics.endpoints) : {},
-            averageResponseTime: await this.getAverageResponseTime(organizationId, today),
+            averageResponseTime: await this.getAverageResponseTime(userId, today),
           },
           storage: {
             bytes: parseInt(storageMetrics.bytes || '0'),
@@ -226,9 +223,9 @@ export class UsageTrackingService {
   /**
    * Get average response time for API calls
    */
-  private async getAverageResponseTime(organizationId: string, date: string): Promise<number> {
+  private async getAverageResponseTime(userId: string, date: string): Promise<number> {
     try {
-      const key = `${this.USAGE_PREFIX}${organizationId}:api_calls:${date}:response_times`;
+      const key = `${this.USAGE_PREFIX}${userId}:api_calls:${date}:response_times`;
       const responseTimes = await this.redis.lrange(key, 0, -1);
 
       if (responseTimes.length === 0) {
@@ -245,12 +242,12 @@ export class UsageTrackingService {
   /**
    * Check if quota is exceeded
    */
-  async isQuotaExceeded(organizationId: string, quotaType: QuotaType): Promise<boolean> {
+  async isQuotaExceeded(userId: string, quotaType: QuotaType): Promise<boolean> {
     try {
       const quota = await prisma.usageQuota.findUnique({
         where: {
-          organizationId_quotaType: {
-            organizationId,
+          userId_quotaType: {
+            userId,
             quotaType,
           },
         },
@@ -262,7 +259,7 @@ export class UsageTrackingService {
 
       return quota.used >= quota.limit;
     } catch (error) {
-      logger.error(`Error checking quota for ${organizationId}:`, error as any);
+      logger.error(`Error checking quota for ${userId}:`, error as any);
       return false;
     }
   }
@@ -270,10 +267,10 @@ export class UsageTrackingService {
   /**
    * Get quota warnings (80%, 90%, 100%)
    */
-  async getQuotaWarnings(organizationId: string) {
+  async getQuotaWarnings(userId: string) {
     try {
       const quotas = await prisma.usageQuota.findMany({
-        where: { organizationId },
+        where: { userId },
       });
 
       const warnings = [];
@@ -313,7 +310,7 @@ export class UsageTrackingService {
 
       return warnings;
     } catch (error) {
-      logger.error(`Error getting quota warnings for ${organizationId}:`, error as any);
+      logger.error(`Error getting quota warnings for ${userId}:`, error as any);
       return [];
     }
   }
@@ -321,11 +318,11 @@ export class UsageTrackingService {
   /**
    * Reset quota usage (for testing or manual reset)
    */
-  async resetQuotaUsage(organizationId: string, quotaType?: QuotaType) {
-    const log = tenantLogger(organizationId);
+  async resetQuotaUsage(userId: string, quotaType?: QuotaType) {
+    const log = tenantLogger(userId);
 
     try {
-      const whereClause: any = { organizationId };
+      const whereClause: any = { userId };
       if (quotaType) {
         whereClause.quotaType = quotaType;
       }
@@ -345,8 +342,8 @@ export class UsageTrackingService {
   /**
    * Get usage statistics for a date range
    */
-  async getUsageStats(organizationId: string, startDate: Date, endDate: Date) {
-    const log = tenantLogger(organizationId);
+  async getUsageStats(userId: string, startDate: Date, endDate: Date) {
+    const log = tenantLogger(userId);
 
     try {
       const stats: {
@@ -367,10 +364,10 @@ export class UsageTrackingService {
         const dateStr = currentDate.toISOString().split('T')[0];
 
         const [apiData, storageData, bandwidthData, transactionData] = await Promise.all([
-          this.redis.hgetall(`${this.USAGE_PREFIX}${organizationId}:api_calls:${dateStr}`),
-          this.redis.hgetall(`${this.USAGE_PREFIX}${organizationId}:storage:${dateStr}`),
-          this.redis.hgetall(`${this.USAGE_PREFIX}${organizationId}:bandwidth:${dateStr}`),
-          this.redis.hgetall(`${this.USAGE_PREFIX}${organizationId}:transactions:${dateStr}`),
+          this.redis.hgetall(`${this.USAGE_PREFIX}${userId}:api_calls:${dateStr}`),
+          this.redis.hgetall(`${this.USAGE_PREFIX}${userId}:storage:${dateStr}`),
+          this.redis.hgetall(`${this.USAGE_PREFIX}${userId}:bandwidth:${dateStr}`),
+          this.redis.hgetall(`${this.USAGE_PREFIX}${userId}:transactions:${dateStr}`),
         ]);
 
         stats.apiCalls.push({

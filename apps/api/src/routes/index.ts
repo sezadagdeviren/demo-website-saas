@@ -14,7 +14,6 @@ import adminRoutes from './adminRoutes';
 import domainRoutes from './domainRoutes';
 import hostingRoutes from './hostingRoutes';
 import hostingPlanRoutes from './hostingPlanRoutes';
-import organizationRoutes from './organizationRoutes';
 // Import other routes as they are created
 
 /**
@@ -23,11 +22,19 @@ import organizationRoutes from './organizationRoutes';
 export const setupRoutes = (app: Express) => {
   const apiPrefix = '/api/v1';
 
+  // Root route
+  app.get('/', (req, res) => {
+    res.status(200).json({
+      name: 'Demo SaaS API',
+      version: '1.0.0',
+      status: 'active'
+    });
+  });
+
   // Health check route
   app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok' });
   });
-
   // Register routes
   app.use(`${apiPrefix}/tenants`, tenantRoutes);
   app.use(`${apiPrefix}/auth`, authRoutes);
@@ -37,7 +44,6 @@ export const setupRoutes = (app: Express) => {
   app.use(`${apiPrefix}/paytr`, paytrRoutes);
   app.use(`${apiPrefix}/paytr-payments`, paytrPaymentRoutes); // PayTR payment tracking
 
-  app.use(`${apiPrefix}/organizations`, organizationRoutes); // Organization management
 
   app.use(`${apiPrefix}/tenants/:tenantId/files`, fileRoutes);
   app.use(`${apiPrefix}/templates`, templateRoutes);

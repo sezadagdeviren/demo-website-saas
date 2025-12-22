@@ -9,7 +9,6 @@ import { format } from 'date-fns';
 
 interface Log {
     id: string;
-    organizationId: string;
     userId: string | null;
     action: string;
     resource: string;
@@ -34,7 +33,6 @@ export default function AuditLogsPage() {
     const [filters, setFilters] = useState({
         action: '',
         resource: '',
-        organizationId: ''
     });
 
     useEffect(() => {
@@ -113,7 +111,7 @@ export default function AuditLogsPage() {
                 </div>
                 <button
                     onClick={() => {
-                        setFilters({ action: '', resource: '', organizationId: '' });
+                        setFilters({ action: '', resource: '' });
                         setCurrentPage(1);
                     }}
                     className="text-sm font-medium text-purple-600 hover:text-purple-700 transition-colors"
@@ -131,7 +129,7 @@ export default function AuditLogsPage() {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Resource</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User / Org</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
                             </tr>
                         </thead>
@@ -161,7 +159,6 @@ export default function AuditLogsPage() {
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="text-gray-900 font-medium">{log.userId || 'System'}</div>
-                                            <div className="text-xs text-gray-500">{log.organizationId}</div>
                                         </td>
                                         <td className="px-6 py-4 max-w-xs overflow-hidden text-ellipsis text-xs text-gray-500">
                                             {JSON.stringify(log.metadata)}

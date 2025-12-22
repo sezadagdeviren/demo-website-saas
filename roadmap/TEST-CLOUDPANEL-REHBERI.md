@@ -3,7 +3,7 @@
 Bu rehber, Mac makinenizde (Host) çalışan uygulamaları, UTM üzerindeki Ubuntu (VM) + CloudPanel üzerinden nasıl test edeceğinizi açıklar.
 
 ## Mimari Özet
-- **VM IP:** `192.168.64.2`
+- **VM IP:** `192.168.64.3`
 - **Host (Mac) IP:** `192.168.64.1` (UTM varsayılan ağ geçidi)
 - **API Port:** `4000`
 - **Marketplace Port:** `3006`
@@ -17,16 +17,16 @@ Mac terminalinizde aşağıdaki komutu çalıştırarak host dosyasını güncel
 
 Aşağıdaki satırları ekleyin:
 ```text
-192.168.64.2  api.demosaas.local
-192.168.64.2  admin.demosaas.local
-192.168.64.2  marketplace.demosaas.local
-192.168.64.2  *.demosaas.local
+192.168.64.3  api.demosaas.local
+192.168.64.3  admin.demosaas.local
+192.168.64.3  marketplace.demosaas.local
+192.168.64.3  *.demosaas.local
 ```
 
 ---
 
 ## 2. Adım: CloudPanel Üzerinde Site Oluşturma
-CloudPanel panelinize (192.168.64.2:8443) gidin ve her uygulama için bir **"Reverse Proxy"** sitesi oluşturun.
+CloudPanel panelinize (192.168.64.3:8443) gidin ve her uygulama için bir **"Reverse Proxy"** sitesi oluşturun.
 
 ### Site Bilgileri:
 1. **Marketplace:**
@@ -70,7 +70,7 @@ NEXT_PUBLIC_API_URL=http://api.demosaas.local
 ```
 
 **API `.env`:**
-CORS ayarlarının (zaten güncelledik) `192.168.64.2` veya domainlere izin verdiğinden emin olun.
+CORS ayarlarının (zaten güncelledik) `192.168.64.3` veya domainlere izin verdiğinden emin olun.
 
 ---
 

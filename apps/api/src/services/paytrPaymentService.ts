@@ -1,9 +1,9 @@
 import { PaymentStatus, PaymentMethod, prisma } from '@demo-saas/database';
 import { paytrClient } from './paytrClient';
 import { logger } from '../utils/logger';
+import { provisioningService } from './provisioningService';
 
 export interface CreatePaymentInput {
-    organizationId: string;
     siteId?: string;
     subscriptionId?: string;
     amount: number;
@@ -13,7 +13,7 @@ export interface CreatePaymentInput {
     userName: string;
     userPhone?: string;
     userAddress?: string;
-    userId?: string;
+    userId: string;
 }
 
 export interface PayTRIframeRequest {
@@ -63,12 +63,11 @@ export class PayTRPaymentService {
      */
     async createPayment(input: CreatePaymentInput, userIp: string) {
         const {
-            organizationId,
             siteId,
             subscriptionId,
             userId,
             amount,
-            currency = 'TRY', // Default to TRY
+            currency = 'TRY',
             description,
             userEmail,
             userName,
@@ -81,10 +80,9 @@ export class PayTRPaymentService {
 
         const payment = await prisma.payment.create({
             data: {
-                organizationId,
+                userId,
                 siteId,
                 subscriptionId,
-                userId, // Set userId
                 amount,
                 currency,
                 status: PaymentStatus.PENDING,
@@ -100,7 +98,7 @@ export class PayTRPaymentService {
                 },
             },
             include: {
-                organization: true,
+                user: true,
                 site: true,
             },
         });
@@ -156,7 +154,7 @@ export class PayTRPaymentService {
             },
             include: {
                 site: true,
-                organization: true,
+                user: true,
             },
         });
 
@@ -174,7 +172,7 @@ export class PayTRPaymentService {
 
             // If payment is for a site, activate it
             if (payment.siteId) {
-                await this.activateSiteAfterPayment(payment.siteId);
+                await this.activateSiteAfterPayment(payment.siteId, payment);
             }
 
             return true;
@@ -216,7 +214,7 @@ export class PayTRPaymentService {
                 },
             },
             include: {
-                organization: true,
+                user: true,
                 site: true,
             },
         });
@@ -237,7 +235,7 @@ export class PayTRPaymentService {
     /**
      * Activate site after successful payment
      */
-    private async activateSiteAfterPayment(siteId: string) {
+    private async activateSiteAfterPayment(siteId: string, payment: any) {
         await prisma.site.update({
             where: { id: siteId },
             data: {
@@ -245,6 +243,22 @@ export class PayTRPaymentService {
                 status: 'ACTIVE',
             },
         });
+
+        // Trigger provisioning if scenario exists in metadata
+        const metadata = (payment.metadata as any) || {};
+        if (metadata.purchaseScenario && metadata.domain) {
+            try {
+                await provisioningService.handlePurchaseScenario({
+                    scenario: metadata.purchaseScenario,
+                    domain: metadata.domain,
+                    siteId: siteId,
+                    userId: payment.userId,
+                    hostingPlanId: payment.metadata?.hostingPlanId
+                });
+            } catch (error) {
+                logger.error('Failed to trigger provisioning after payment:', error);
+            }
+        }
     }
 
     /**
@@ -254,7 +268,7 @@ export class PayTRPaymentService {
         return prisma.payment.findUnique({
             where: { id: paymentId },
             include: {
-                organization: true,
+                user: true,
                 site: true,
                 subscription: true,
             },
@@ -270,7 +284,7 @@ export class PayTRPaymentService {
                 providerPaymentId: merchantOid,
             },
             include: {
-                organization: true,
+                user: true,
                 site: true,
                 subscription: true,
             },
@@ -278,12 +292,12 @@ export class PayTRPaymentService {
     }
 
     /**
-     * List payments for organization
+     * List payments for user
      */
-    async listOrganizationPayments(organizationId: string, page = 1, limit = 20) {
+    async listUserPayments(userId: string, page = 1, limit = 20) {
         const [payments, total] = await Promise.all([
             prisma.payment.findMany({
-                where: { organizationId },
+                where: { userId },
                 include: {
                     site: true,
                     subscription: true,
@@ -292,7 +306,7 @@ export class PayTRPaymentService {
                 skip: (page - 1) * limit,
                 take: limit,
             }),
-            prisma.payment.count({ where: { organizationId } }),
+            prisma.payment.count({ where: { userId } }),
         ]);
 
         return {
@@ -325,10 +339,11 @@ export class PayTRPaymentService {
             prisma.payment.findMany({
                 where,
                 include: {
-                    organization: {
+                    user: {
                         select: {
                             id: true,
                             name: true,
+                            email: true,
                         },
                     },
                     site: {
@@ -385,8 +400,8 @@ export class PayTRPaymentService {
     /**
      * Get payment statistics
      */
-    async getPaymentStats(organizationId?: string) {
-        const where: any = organizationId ? { organizationId } : {};
+    async getPaymentStats(userId?: string) {
+        const where: any = userId ? { userId } : {};
 
         const [totalRevenue, completedCount, pendingCount, failedCount] = await Promise.all([
             prisma.payment.aggregate({

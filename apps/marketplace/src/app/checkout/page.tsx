@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { Trash2, ArrowRight, ArrowLeft, Check, CreditCard, Wallet, Shield } from 'lucide-react';
+import { Trash2, ArrowRight, ArrowLeft, Check, CreditCard, Wallet, Shield, Search, Globe, Server, HelpCircle, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api-client';
@@ -21,7 +21,6 @@ const EXTRA_SERVICES = [
 ];
 
 import { useSession } from 'next-auth/react';
-// Remove missing Select imports
 
 const TURKEY_CITIES = [
     { name: 'İstanbul', districts: ['Kadıköy', 'Beşiktaş', 'Şişli', 'Üsküdar', 'Ataşehir', 'Beylikdüzü', 'Bakırköy', 'Fatih', 'Maltepe', 'Sarıyer'] },
@@ -49,7 +48,31 @@ export default function CheckoutPage() {
     const { items, removeFromCart, updateItem, clearCart } = useCart();
     const { data: session } = useSession();
     const [currentStep, setCurrentStep] = useState(1);
+    const [isCheckingDomain, setIsCheckingDomain] = useState<string | null>(null);
     const router = useRouter();
+
+    const checkDomain = async (itemId: string, domain: string) => {
+        if (!domain || domain.length < 3) {
+            alert('Lütfen geçerli bir domain adı giriniz.');
+            return;
+        }
+        setIsCheckingDomain(itemId);
+        try {
+            const res = await api.domains.check(domain);
+            const available = res.data.data.available;
+            updateItem(itemId, {
+                domainStatus: available ? 'available' : 'taken',
+                // If available, default to registering it. If taken, default to "I own it" or "hosting only"
+                domainScenario: available ? 'DOMAIN_AND_HOSTING' : 'HOSTING_ONLY'
+            });
+        } catch (error) {
+            console.error('Domain check failed', error);
+            alert('Domain kontrolü yapılamadı.');
+        } finally {
+            setIsCheckingDomain(itemId === isCheckingDomain ? null : isCheckingDomain); // Fix: need better state handle
+            setIsCheckingDomain(null);
+        }
+    };
 
     // State for hosting plans
     const [hostingPlans, setHostingPlans] = useState<any[]>([]);
@@ -126,12 +149,21 @@ export default function CheckoutPage() {
                     alert('Lütfen tüm siteler için geçerli bir domain adı giriniz (en az 3 karakter).');
                     return false;
                 }
+                if (!item.domainStatus) {
+                    alert(`Lütfen ${item.domain} için "Sorgula" butonuna basarak müsaitlik kontrolü yapınız.`);
+                    return false;
+                }
+                if (!item.domainScenario) {
+                    alert('Lütfen devan etmek için bir seçenek belirleyin.');
+                    return false;
+                }
             }
         }
 
         if (step === 3) {
             for (const item of items) {
-                if (!item.hostingPlan) {
+                const needsHosting = item.domainScenario !== 'DOMAIN_ONLY' && item.domainScenario !== 'SOFTWARE_ONLY';
+                if (needsHosting && !item.hostingPlan) {
                     if (hostingPlans.length > 0) {
                         alert('Lütfen tüm siteler için bir hosting planı seçiniz.');
                         return false;
@@ -227,13 +259,6 @@ export default function CheckoutPage() {
                 }
             }
 
-            const orgRes = await api.organizations.getAll();
-            let organizationId = null;
-            if (orgRes.data.data && orgRes.data.data.length > 0) {
-                organizationId = orgRes.data.data[0].id;
-            } else {
-                throw new Error('Organizasyon bulunamadı.');
-            }
 
             for (const item of items) {
                 const domain = item.domain || `site-${Math.random().toString(36).substring(7)}`;
@@ -253,14 +278,18 @@ export default function CheckoutPage() {
                 const plan = hostingPlans.find(p => p.id === item.hostingPlan);
 
                 await api.payments.paytr.create({
-                    organizationId,
                     siteId,
                     amount: plan?.price || 0,
                     currency: plan?.currency || 'TL',
                     description: `${item.template.name} - ${plan?.name || 'Hosting'} Planı`,
                     userEmail: billingInfo.email,
                     userName: billingInfo.fullName,
-                    userAddress: `${billingInfo.address}, ${billingInfo.district} / ${billingInfo.city}`
+                    userAddress: `${billingInfo.address}, ${billingInfo.district} / ${billingInfo.city}`,
+                    metadata: {
+                        purchaseScenario: item.domainScenario,
+                        domain: item.domain,
+                        hostingPlanId: item.hostingPlan
+                    }
                 });
             }
 
@@ -347,21 +376,106 @@ export default function CheckoutPage() {
                     {currentStep === 2 && (
                         <div className="space-y-6">
                             <h2 className="text-2xl font-bold">Domain Ayarları</h2>
+                            <p className="text-gray-500">Web sitenizin internetteki adresini belirleyin.</p>
                             {items.map((item, index) => (
-                                <Card key={item.id}>
-                                    <CardHeader><CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle></CardHeader>
-                                    <CardContent className="space-y-4">
-                                        <div className="grid w-full items-center gap-1.5">
-                                            <Label htmlFor={`domain-${item.id}`}>Site Adı / Subdomain <span className="text-red-500">*</span></Label>
-                                            <div className="flex items-center space-x-2">
-                                                <Input
-                                                    id={`domain-${item.id}`}
-                                                    placeholder="ornek-proje"
-                                                    value={item.domain || ''}
-                                                    onChange={(e) => updateItem(item.id, { domain: e.target.value })}
-                                                />
-                                                <span className="text-gray-500 font-medium">.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}</span>
+                                <Card key={item.id} className="overflow-hidden">
+                                    <div className="bg-indigo-600 h-1 w-full" />
+                                    <CardHeader>
+                                        <CardTitle className="text-lg flex items-center gap-2">
+                                            <Globe className="h-5 w-5 text-indigo-600" />
+                                            Site {index + 1}: {item.template.name}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-6">
+                                        <div className="grid w-full items-center gap-4">
+                                            <div className="space-y-2">
+                                                <Label htmlFor={`domain-${item.id}`}>Domain Adı Sorgulama</Label>
+                                                <div className="flex space-x-2">
+                                                    <div className="relative flex-grow">
+                                                        <Input
+                                                            id={`domain-${item.id}`}
+                                                            placeholder="ornek-proje.com"
+                                                            value={item.domain || ''}
+                                                            onChange={(e) => updateItem(item.id, { domain: e.target.value, domainStatus: null })}
+                                                            className="pr-10"
+                                                        />
+                                                        {isCheckingDomain === item.id && (
+                                                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                                                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"></div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <Button
+                                                        variant="default"
+                                                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                                        onClick={() => checkDomain(item.id, item.domain || '')}
+                                                        disabled={isCheckingDomain === item.id}
+                                                    >
+                                                        <Search className="h-4 w-4 mr-2" />
+                                                        Sorgula
+                                                    </Button>
+                                                </div>
                                             </div>
+
+                                            {item.domainStatus && (
+                                                <div className={`p-4 rounded-lg flex items-start gap-3 border ${item.domainStatus === 'available'
+                                                    ? 'bg-green-50 border-green-100 text-green-800'
+                                                    : 'bg-yellow-50 border-yellow-100 text-yellow-800'
+                                                    }`}>
+                                                    {item.domainStatus === 'available' ? (
+                                                        <Check className="h-5 w-5 text-green-600 mt-0.5" />
+                                                    ) : (
+                                                        <Info className="h-5 w-5 text-yellow-600 mt-0.5" />
+                                                    )}
+                                                    <div>
+                                                        <p className="font-bold">
+                                                            {item.domainStatus === 'available'
+                                                                ? 'Tebrikler! Bu domain satın alınabilir.'
+                                                                : 'Bu domain zaten kayıtlı.'}
+                                                        </p>
+                                                        <p className="text-sm opacity-90">
+                                                            {item.domainStatus === 'available'
+                                                                ? 'Sizin için bu domaini tescil edip kurulumu tamamlayabiliriz.'
+                                                                : 'Bu domain size mi ait? Eğer öyleyse Nameserver (NS) yönlendirmesi yaparak kullanabilirsiniz.'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {item.domainStatus && (
+                                                <div className="space-y-3 pt-2">
+                                                    <Label>Nasıl devam etmek istersiniz?</Label>
+                                                    <RadioGroup
+                                                        value={item.domainScenario}
+                                                        onValueChange={(val: any) => updateItem(item.id, { domainScenario: val })}
+                                                        className="grid grid-cols-1 md:grid-cols-2 gap-3"
+                                                    >
+                                                        {item.domainStatus === 'available' ? (
+                                                            <>
+                                                                <div className="flex items-center space-x-2 border p-3 rounded-md hover:bg-gray-50 cursor-pointer">
+                                                                    <RadioGroupItem value="DOMAIN_AND_HOSTING" id={`scen-a-${item.id}`} />
+                                                                    <Label htmlFor={`scen-a-${item.id}`} className="flex-grow cursor-pointer text-sm font-medium">Domain + Hosting Almak İstiyorum</Label>
+                                                                </div>
+                                                                <div className="flex items-center space-x-2 border p-3 rounded-md hover:bg-gray-50 cursor-pointer">
+                                                                    <RadioGroupItem value="DOMAIN_ONLY" id={`scen-c-${item.id}`} />
+                                                                    <Label htmlFor={`scen-c-${item.id}`} className="flex-grow cursor-pointer text-sm font-medium">Sadece Domaini Kapatmak İstiyorum</Label>
+                                                                </div>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <div className="flex items-center space-x-2 border p-3 rounded-md hover:bg-gray-50 cursor-pointer">
+                                                                    <RadioGroupItem value="HOSTING_ONLY" id={`scen-b-${item.id}`} />
+                                                                    <Label htmlFor={`scen-b-${item.id}`} className="flex-grow cursor-pointer text-sm font-medium">Domain Benim, Hosting İstiyorum</Label>
+                                                                </div>
+                                                                <div className="flex items-center space-x-2 border p-3 rounded-md hover:bg-gray-50 cursor-pointer">
+                                                                    <RadioGroupItem value="SOFTWARE_ONLY" id={`scen-d-${item.id}`} />
+                                                                    <Label htmlFor={`scen-d-${item.id}`} className="flex-grow cursor-pointer text-sm font-medium">Kendi Hostingim Var, Yazılım İstiyorum</Label>
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                    </RadioGroup>
+                                                </div>
+                                            )}
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -378,30 +492,49 @@ export default function CheckoutPage() {
                             ) : (
                                 items.map((item, index) => (
                                     <Card key={item.id}>
-                                        <CardHeader><CardTitle className="text-lg">Site {index + 1}: {item.template.name}</CardTitle></CardHeader>
+                                        <CardHeader>
+                                            <CardTitle className="text-lg flex justify-between items-center">
+                                                <span>Site {index + 1}: {item.template.name}</span>
+                                                {(item.domainScenario === 'DOMAIN_ONLY' || item.domainScenario === 'SOFTWARE_ONLY') && (
+                                                    <Badge variant="secondary">Hosting Atlanacak</Badge>
+                                                )}
+                                            </CardTitle>
+                                        </CardHeader>
                                         <CardContent>
-                                            <RadioGroup
-                                                value={item.hostingPlan || (hostingPlans[0]?.id)}
-                                                onValueChange={(val) => updateItem(item.id, { hostingPlan: val })}
-                                                className="grid grid-cols-1 md:grid-cols-3 gap-4"
-                                            >
-                                                {hostingPlans.map((plan) => (
-                                                    <div key={plan.id}>
-                                                        <RadioGroupItem value={plan.id} id={`${item.id}-${plan.id}`} className="peer sr-only" />
-                                                        <Label
-                                                            htmlFor={`${item.id}-${plan.id}`}
-                                                            className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary h-full cursor-pointer"
-                                                        >
-                                                            <span className="mb-2 font-bold text-center">{plan.name}</span>
-                                                            <span className="text-xl font-bold mb-2">{plan.price} {plan.currency}</span>
-                                                            <ul className="text-xs space-y-1 text-center text-gray-500">
-                                                                <li>{plan.features?.diskSpace && plan.features.diskSpace} Disk</li>
-                                                                <li>{plan.features?.bandwidth && plan.features.bandwidth} Trafik</li>
-                                                            </ul>
-                                                        </Label>
-                                                    </div>
-                                                ))}
-                                            </RadioGroup>
+                                            {item.domainScenario === 'DOMAIN_ONLY' || item.domainScenario === 'SOFTWARE_ONLY' ? (
+                                                <div className="p-8 border-2 border-dashed rounded-lg text-center bg-gray-50">
+                                                    <Server className="h-10 w-10 mx-auto mb-3 text-gray-400" />
+                                                    <p className="font-semibold text-gray-700">Hosting Paketini Atlamayı Seçtiniz</p>
+                                                    <p className="text-sm text-gray-500 mt-2">
+                                                        {item.domainScenario === 'DOMAIN_ONLY'
+                                                            ? 'Sistem sadece domain satın alma işlemini gerçekleştirecektir.'
+                                                            : 'Kurulumu kendi hosting sunucunuzda manuel yapmanız gerekecektir.'}
+                                                    </p>
+                                                </div>
+                                            ) : (
+                                                <RadioGroup
+                                                    value={item.hostingPlan || (hostingPlans[0]?.id)}
+                                                    onValueChange={(val) => updateItem(item.id, { hostingPlan: val })}
+                                                    className="grid grid-cols-1 md:grid-cols-3 gap-4"
+                                                >
+                                                    {hostingPlans.map((plan) => (
+                                                        <div key={plan.id}>
+                                                            <RadioGroupItem value={plan.id} id={`${item.id}-${plan.id}`} className="peer sr-only" />
+                                                            <Label
+                                                                htmlFor={`${item.id}-${plan.id}`}
+                                                                className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary h-full cursor-pointer"
+                                                            >
+                                                                <span className="mb-2 font-bold text-center">{plan.name}</span>
+                                                                <span className="text-xl font-bold mb-2">{plan.price} {plan.currency}</span>
+                                                                <ul className="text-xs space-y-1 text-center text-gray-500">
+                                                                    <li>{plan.features?.diskSpace && plan.features.diskSpace} Disk</li>
+                                                                    <li>{plan.features?.bandwidth && plan.features.bandwidth} Trafik</li>
+                                                                </ul>
+                                                            </Label>
+                                                        </div>
+                                                    ))}
+                                                </RadioGroup>
+                                            )}
                                         </CardContent>
                                     </Card>
                                 ))

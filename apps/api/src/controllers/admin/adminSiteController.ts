@@ -91,7 +91,6 @@ export const getSites = async (req: Request, res: Response) => {
                 where,
                 orderBy: { createdAt: 'desc' },
                 include: {
-                    organization: { select: { name: true } },
                     template: { select: { name: true, type: true } },
                 },
             }),
@@ -144,7 +143,6 @@ export const deleteSite = async (req: Request, res: Response) => {
 
         if (site) {
             await auditLoggingService.logEvent({
-                organizationId: site.organizationId,
                 userId: (req as any).user?.userId,
                 action: 'SITE_DELETED_ADMIN',
                 resource: 'Site',
@@ -167,7 +165,6 @@ export const suspendSite = async (req: Request, res: Response) => {
         });
 
         await auditLoggingService.logEvent({
-            organizationId: site.organizationId,
             userId: (req as any).user?.userId,
             action: 'SITE_SUSPENDED',
             resource: 'Site',

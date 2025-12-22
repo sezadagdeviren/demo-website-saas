@@ -43,18 +43,10 @@ export const createPayment = async (
     const validatedData = createPaymentSchema.parse(req.body);
 
     // Tenant ID ve kullanıcı kontrolü
-    if (!req.tenantId || !req.userId || !req.organizationId) {
+    if (!req.tenantId || !req.userId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
 
-    // Organizasyon bilgilerini al
-    const organization = await prisma.organization.findUnique({
-      where: { id: req.organizationId },
-    });
-
-    if (!organization) {
-      return next(new AppError('Organization not found', 404));
-    }
 
     // Kullanıcı IP adresini al
     const userIp = req.headers['x-forwarded-for']?.toString() ||
@@ -73,7 +65,6 @@ export const createPayment = async (
     // Audit log oluştur
     await prisma.auditLog.create({
       data: {
-        organizationId: req.organizationId,
         userId: req.userId,
         action: 'PAYMENT_INITIATED',
         resource: 'Payment',
@@ -218,7 +209,7 @@ export const checkPayment = async (
     }
 
     // Tenant ID ve kullanıcı kontrolü
-    if (!req.tenantId || !req.userId || !req.organizationId) {
+    if (!req.tenantId || !req.userId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
 
@@ -251,7 +242,7 @@ export const refundPayment = async (
     }
 
     // Tenant ID ve kullanıcı kontrolü
-    if (!req.tenantId || !req.userId || !req.organizationId) {
+    if (!req.tenantId || !req.userId) {
       return next(new AppError('Authentication and tenant identification required', 401));
     }
 
@@ -265,7 +256,6 @@ export const refundPayment = async (
     // Audit log oluştur
     await prisma.auditLog.create({
       data: {
-        organizationId: req.organizationId,
         userId: req.userId,
         action: 'PAYMENT_REFUNDED',
         resource: 'Payment',

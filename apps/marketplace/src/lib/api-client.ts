@@ -3,8 +3,10 @@ import https from 'https';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.demosaas.local/api/v1';
+
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://192.168.64.2:4000/api/v1',
+  baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -76,6 +78,12 @@ export const api = {
     create: (data: any) => apiClient.post('/sites', data),
     update: (id: string, data: any) => apiClient.put(`/sites/${id}`, data),
     delete: (id: string) => apiClient.delete(`/sites/${id}`),
+    provision: (id: string, data: any) => apiClient.post(`/sites/${id}/provision`, data),
+  },
+
+  // Domains
+  domains: {
+    check: (domain: string) => apiClient.get(`/domains/check?domain=${domain}`),
   },
 
   // Organizations

@@ -39,7 +39,7 @@ const workers: Record<string, Worker> = {};
  */
 export async function initializeQueues() {
   logger.info('Initializing job queues...');
-  
+
   // Create queues
   queues[QueueName.TENANT_PROVISIONING] = new Queue(QueueName.TENANT_PROVISIONING, {
     connection,
@@ -53,7 +53,7 @@ export async function initializeQueues() {
       removeOnFail: 200,
     },
   });
-  
+
   queues[QueueName.TENANT_OFFBOARDING] = new Queue(QueueName.TENANT_OFFBOARDING, {
     connection,
     defaultJobOptions: {
@@ -66,7 +66,7 @@ export async function initializeQueues() {
       removeOnFail: 200,
     },
   });
-  
+
   queues[QueueName.EMAIL] = new Queue(QueueName.EMAIL, {
     connection,
     defaultJobOptions: {
@@ -79,7 +79,7 @@ export async function initializeQueues() {
       removeOnFail: 1000,
     },
   });
-  
+
   queues[QueueName.WEBHOOK] = new Queue(QueueName.WEBHOOK, {
     connection,
     defaultJobOptions: {
@@ -92,7 +92,7 @@ export async function initializeQueues() {
       removeOnFail: 500,
     },
   });
-  
+
   queues[QueueName.BACKUP] = new Queue(QueueName.BACKUP, {
     connection,
     defaultJobOptions: {
@@ -105,7 +105,7 @@ export async function initializeQueues() {
       removeOnFail: 100,
     },
   });
-  
+
   queues[QueueName.USAGE_TRACKING] = new Queue(QueueName.USAGE_TRACKING, {
     connection,
     defaultJobOptions: {
@@ -118,7 +118,7 @@ export async function initializeQueues() {
       removeOnFail: 500,
     },
   });
-  
+
   queues[QueueName.AUDIT_LOGGING] = new Queue(QueueName.AUDIT_LOGGING, {
     connection,
     defaultJobOptions: {
@@ -131,7 +131,7 @@ export async function initializeQueues() {
       removeOnFail: 200,
     },
   });
-  
+
   queues[QueueName.SECRETS_ROTATION] = new Queue(QueueName.SECRETS_ROTATION, {
     connection,
     defaultJobOptions: {
@@ -144,18 +144,18 @@ export async function initializeQueues() {
       removeOnFail: 100,
     },
   });
-  
+
   // Create schedulers (removed as QueueScheduler is deprecated)
   // for (const queueName of Object.values(QueueName)) {
   //   schedulers[queueName] = new QueueScheduler(queueName, { connection });
   // }
-  
+
   // Create workers
   workers[QueueName.TENANT_PROVISIONING] = new Worker(
     QueueName.TENANT_PROVISIONING,
     async (job) => {
       logger.info(`Processing tenant provisioning job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process tenant provisioning
         await processTenantProvisioning(job.data);
@@ -167,12 +167,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.TENANT_OFFBOARDING] = new Worker(
     QueueName.TENANT_OFFBOARDING,
     async (job) => {
       logger.info(`Processing tenant offboarding job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process tenant offboarding
         await processTenantOffboarding(job.data);
@@ -184,12 +184,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.EMAIL] = new Worker(
     QueueName.EMAIL,
     async (job) => {
       logger.info(`Processing email job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process email sending
         await processEmailSending(job.data);
@@ -201,12 +201,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.WEBHOOK] = new Worker(
     QueueName.WEBHOOK,
     async (job) => {
       logger.info(`Processing webhook job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process webhook delivery
         await processWebhookDelivery(job.data);
@@ -218,12 +218,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.BACKUP] = new Worker(
     QueueName.BACKUP,
     async (job) => {
       logger.info(`Processing backup job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process backup
         await processBackup(job.data);
@@ -235,12 +235,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.USAGE_TRACKING] = new Worker(
     QueueName.USAGE_TRACKING,
     async (job) => {
       logger.info(`Processing usage tracking job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process usage tracking
         await processUsageTracking(job.data);
@@ -252,12 +252,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.AUDIT_LOGGING] = new Worker(
     QueueName.AUDIT_LOGGING,
     async (job) => {
       logger.info(`Processing audit logging job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process audit logging
         await processAuditLogging(job.data);
@@ -269,12 +269,12 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   workers[QueueName.SECRETS_ROTATION] = new Worker(
     QueueName.SECRETS_ROTATION,
     async (job) => {
       logger.info(`Processing secrets rotation job: ${job.id}`, { jobData: job.data });
-      
+
       try {
         // Process secrets rotation
         await processSecretsRotation(job.data);
@@ -286,18 +286,18 @@ export async function initializeQueues() {
     },
     { connection }
   );
-  
+
   // Set up error handlers for all workers
   for (const [queueName, worker] of Object.entries(workers)) {
     worker.on('failed', (job, error) => {
       logger.error(`Job ${job?.id} in queue ${queueName} failed:`, { error });
     });
-    
+
     worker.on('error', (error) => {
       logger.error(`Error in worker for queue ${queueName}:`, { error });
     });
   }
-  
+
   logger.info('Job queues initialized successfully');
 }
 
@@ -305,22 +305,22 @@ export async function initializeQueues() {
  * Process tenant provisioning job
  */
 async function processTenantProvisioning(data: any) {
-  const { tenantId, organizationId, planId, email, templateType } = data;
-  
+  const { tenantId, userId, planId, email, templateType } = data;
+
   const provisioningService = new ProvisioningService();
-  
+
   try {
     const result = await provisioningService.provisionTenant({
       tenantId,
-      organizationId,
+      userId,
       planId,
       email,
       templateType: templateType || 'e-commerce',
     });
-    
-    logger.info(`Tenant provisioning completed for ${tenantId}`, { 
-      organizationId, 
-      deploymentUrl: result.deploymentUrl 
+
+    logger.info(`Tenant provisioning completed for ${tenantId}`, {
+      userId,
+      deploymentUrl: result.deploymentUrl
     });
   } catch (error) {
     logger.error(`Tenant provisioning failed for ${tenantId}:`, error);
@@ -332,15 +332,15 @@ async function processTenantProvisioning(data: any) {
  * Process tenant offboarding job
  */
 async function processTenantOffboarding(data: any) {
-  const { tenantId, organizationId, reason } = data;
-  
+  const { tenantId, userId, reason } = data;
+
   // TODO: Implement tenant offboarding logic
   // 1. Archive tenant data
   // 2. Clean up resources
   // 3. Send offboarding email
-  
+
   // For now, just log the action
-  logger.info(`Tenant offboarding for ${tenantId}`, { organizationId, reason });
+  logger.info(`Tenant offboarding for ${tenantId}`, { userId, reason });
 }
 
 /**
@@ -348,7 +348,7 @@ async function processTenantOffboarding(data: any) {
  */
 async function processEmailSending(data: any) {
   const { to, subject, template, templateData } = data;
-  
+
   // TODO: Implement email sending logic
   // For now, just log the action
   logger.info(`Sending email to ${to}`, { subject, template });
@@ -359,18 +359,18 @@ async function processEmailSending(data: any) {
  */
 async function processWebhookDelivery(data: any) {
   const { url, payload, idempotencyKey, webhookId, eventType } = data;
-  
+
   const idempotencyService = new WebhookIdempotencyService();
-  
+
   try {
     // Check if webhook has already been processed
     const isProcessed = await idempotencyService.isWebhookProcessed(idempotencyKey);
-    
+
     if (isProcessed) {
       logger.info(`Webhook ${webhookId} already processed, skipping delivery`);
       return;
     }
-    
+
     // Send HTTP request to webhook URL
     const response = await fetch(url, {
       method: 'POST',
@@ -382,11 +382,11 @@ async function processWebhookDelivery(data: any) {
       },
       body: JSON.stringify(payload),
     });
-    
+
     if (!response.ok) {
       throw new Error(`Webhook delivery failed: ${response.status} ${response.statusText}`);
     }
-    
+
     // Mark webhook as processed
     await idempotencyService.markWebhookProcessed(idempotencyKey, {
       webhookId,
@@ -394,42 +394,42 @@ async function processWebhookDelivery(data: any) {
       deliveredAt: new Date().toISOString(),
       status: 'delivered',
     });
-    
+
     logger.info(`Webhook delivered successfully to ${url}`, { webhookId, eventType });
-    } catch (error) {
-      logger.error(`Webhook delivery failed to ${url}:`, error);
-      
-      // Mark as failed for retry
-      await idempotencyService.markWebhookProcessed(idempotencyKey, {
-        webhookId,
-        eventType,
-        failedAt: new Date().toISOString(),
-        status: 'failed',
-        error: error instanceof Error ? error.message : String(error),
-      });
-      
-      throw error;
-    }
+  } catch (error) {
+    logger.error(`Webhook delivery failed to ${url}:`, error);
+
+    // Mark as failed for retry
+    await idempotencyService.markWebhookProcessed(idempotencyKey, {
+      webhookId,
+      eventType,
+      failedAt: new Date().toISOString(),
+      status: 'failed',
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    throw error;
+  }
 }
 
 /**
  * Process backup job
  */
 async function processBackup(data: any) {
-  const { organizationId, backupType, environment } = data;
-  
+  const { userId, backupType, environment } = data;
+
   const backupService = new BackupService();
-  
+
   try {
     if (backupType === 'scheduled') {
       await backupService.createScheduledBackups();
     } else {
-      await backupService.createTenantBackup(organizationId, environment);
+      await backupService.createTenantBackup(userId, environment);
     }
-    
-    logger.info(`Backup completed for organization ${organizationId}`);
+
+    logger.info(`Backup completed for user ${userId}`);
   } catch (error) {
-    logger.error(`Backup failed for organization ${organizationId}:`, error);
+    logger.error(`Backup failed for user ${userId}:`, error);
     throw error;
   }
 }
@@ -438,31 +438,31 @@ async function processBackup(data: any) {
  * Process usage tracking job
  */
 async function processUsageTracking(data: any) {
-  const { organizationId, usageType, value, metadata } = data;
-  
+  const { userId, usageType, value, metadata } = data;
+
   const usageService = new UsageTrackingService();
-  
+
   try {
     switch (usageType) {
       case 'api_call':
-        await usageService.trackApiCall(organizationId, metadata.endpoint, metadata.responseTime);
+        await usageService.trackApiCall(userId, metadata.endpoint, metadata.responseTime);
         break;
       case 'storage':
-        await usageService.trackStorageUsage(organizationId, value, metadata.operation);
+        await usageService.trackStorageUsage(userId, value, metadata.operation);
         break;
       case 'bandwidth':
-        await usageService.trackBandwidthUsage(organizationId, value);
+        await usageService.trackBandwidthUsage(userId, value);
         break;
       case 'transaction':
-        await usageService.trackTransactionUsage(organizationId, metadata.transactionType);
+        await usageService.trackTransactionUsage(userId, metadata.transactionType);
         break;
       default:
         logger.warn(`Unknown usage type: ${usageType}`);
     }
-    
-    logger.debug(`Usage tracked for organization ${organizationId}: ${usageType}`);
+
+    logger.debug(`Usage tracked for user ${userId}: ${usageType}`);
   } catch (error) {
-    logger.error(`Usage tracking failed for organization ${organizationId}:`, error);
+    logger.error(`Usage tracking failed for user ${userId}:`, error);
     throw error;
   }
 }
@@ -471,23 +471,22 @@ async function processUsageTracking(data: any) {
  * Process audit logging job
  */
 async function processAuditLogging(data: any) {
-  const { organizationId, userId, action, resource, resourceId, metadata } = data;
-  
+  const { userId, action, resource, resourceId, metadata } = data;
+
   const auditService = new AuditLoggingService();
-  
+
   try {
     await auditService.logEvent({
-      organizationId,
       userId,
       action,
       resource,
       resourceId,
       metadata,
     });
-    
-    logger.debug(`Audit event logged for organization ${organizationId}: ${action}`);
+
+    logger.debug(`Audit event logged for user ${userId}: ${action}`);
   } catch (error) {
-    logger.error(`Audit logging failed for organization ${organizationId}:`, error);
+    logger.error(`Audit logging failed for user ${userId}:`, error);
     throw error;
   }
 }
@@ -496,30 +495,30 @@ async function processAuditLogging(data: any) {
  * Process secrets rotation job
  */
 async function processSecretsRotation(data: any) {
-  const { organizationId, secretName, rotationType } = data;
-  
+  const { userId, secretName, rotationType } = data;
+
   // Import here to avoid circular dependency
   const { SecretsManagementService } = await import('../services/secretsManagementService');
   const secretsService = new SecretsManagementService();
-  
+
   try {
     if (secretName) {
       // Rotate specific secret
-      await secretsService.rotateSecret(organizationId, secretName);
+      await secretsService.rotateSecret(userId, secretName);
     } else {
-      // Rotate all secrets for organization
-      const secrets = await secretsService.listSecrets(organizationId);
-      
+      // Rotate all secrets for user
+      const secrets = await secretsService.listSecrets(userId);
+
       for (const secret of secrets) {
         if (secret.name.includes('api_key') || secret.name.includes('webhook_secret')) {
-          await secretsService.rotateSecret(organizationId, secret.name);
+          await secretsService.rotateSecret(userId, secret.name);
         }
       }
     }
-    
-    logger.info(`Secrets rotation completed for organization ${organizationId}`);
+
+    logger.info(`Secrets rotation completed for user ${userId}`);
   } catch (error) {
-    logger.error(`Secrets rotation failed for organization ${organizationId}:`, error);
+    logger.error(`Secrets rotation failed for user ${userId}:`, error);
     throw error;
   }
 }

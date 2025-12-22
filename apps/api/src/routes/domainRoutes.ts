@@ -15,6 +15,44 @@ const addDomainSchema = z.object({
     isPrimary: z.boolean().optional().default(false),
 });
 
+const checkDomainSchema = z.object({
+    domain: z.string().min(3, 'Domain must be at least 3 characters').regex(
+        /^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/i,
+        'Invalid domain format'
+    ),
+});
+
+/**
+ * @route   GET /api/v1/domains/check
+ * @desc    Check domain availability
+ * @access  Public (or authenticated)
+ */
+router.get('/check', async (req: Request, res: Response) => {
+    try {
+        const { domain } = req.query;
+
+        if (!domain || typeof domain !== 'string') {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Domain parameter is required',
+            });
+        }
+
+        const result = await domainService.checkAvailability(domain);
+
+        res.json({
+            status: 'success',
+            data: result,
+        });
+    } catch (error: any) {
+        console.error('Check domain availability error:', error);
+        res.status(400).json({
+            status: 'error',
+            message: error.message || 'Failed to check domain availability',
+        });
+    }
+});
+
 /**
  * @route   POST /api/v1/domains
  * @desc    Add a custom domain to a site

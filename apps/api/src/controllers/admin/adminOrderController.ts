@@ -13,16 +13,7 @@ export const getOrders = async (req: Request, res: Response) => {
                 take: limit,
                 orderBy: { createdAt: 'desc' },
                 include: {
-                    organization: {
-                        include: {
-                            organizationUsers: {
-                                where: { role: 'OWNER' },
-                                include: {
-                                    user: { select: { id: true, name: true, email: true } },
-                                },
-                            },
-                        },
-                    },
+                    user: { select: { id: true, name: true, email: true } },
                     site: {
                         include: {
                             domains: { where: { isPrimary: true } },
@@ -37,7 +28,7 @@ export const getOrders = async (req: Request, res: Response) => {
         ]);
 
         const formattedPayments = payments.map(payment => {
-            const user = payment.organization.organizationUsers[0]?.user;
+            const user = payment.user;
             const domain = payment.site?.domains[0]?.domain;
 
             return {

@@ -8,9 +8,8 @@ export const getAuditLogs = async (req: Request, res: Response) => {
         const resource = req.query.resource as string;
         const action = req.query.action as string;
         const userId = req.query.userId as string;
-        const orgId = req.query.organizationId as string;
 
-        const { logs, total } = await auditLoggingService.getAuditLogs(orgId, {
+        const { logs, total } = await auditLoggingService.getAuditLogs(undefined, {
             page,
             limit,
             resource,

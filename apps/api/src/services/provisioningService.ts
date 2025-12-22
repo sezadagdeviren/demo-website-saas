@@ -21,25 +21,25 @@ export class ProvisioningService {
    */
   async provisionTenant(data: {
     tenantId: string;
-    organizationId: string;
+    userId: string;
     planId: string;
     email: string;
     templateType?: string;
   }) {
-    const { tenantId, organizationId, planId, email, templateType = 'e-commerce' } = data;
+    const { tenantId, userId, planId, email, templateType = 'e-commerce' } = data;
 
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
     log.info(`Starting tenant provisioning for ${tenantId}`);
 
     try {
       // 1. Create PostgreSQL schema for tenant
-      await this.createTenantSchema(tenantId, organizationId);
+      await this.createTenantSchema(tenantId, userId);
 
       // 2. Clone and setup template
       const sitePath = await this.cloneTemplate(tenantId, templateType);
 
       // 3. Configure template for tenant
-      await this.configureTemplate(sitePath, tenantId, organizationId);
+      await this.configureTemplate(sitePath, tenantId, userId);
 
       // 4. Deploy to Vercel
       const deploymentUrl = await this.deployToVercel(sitePath, tenantId);
@@ -48,10 +48,10 @@ export class ProvisioningService {
       await this.setupDNS(tenantId, deploymentUrl);
 
       // 6. Load demo data
-      await this.loadDemoData(organizationId, templateType);
+      await this.loadDemoData(userId, templateType);
 
       // 7. Update site configuration
-      await this.updateSiteConfiguration(organizationId, deploymentUrl, templateType);
+      await this.updateSiteConfiguration(userId, deploymentUrl, templateType);
 
       // 8. Send provisioning complete email
       await this.sendProvisioningCompleteEmail(email, tenantId, deploymentUrl);
@@ -67,20 +67,150 @@ export class ProvisioningService {
       log.error(`Tenant provisioning failed for ${tenantId}:`, error as any);
 
       // Cleanup on failure
-      await this.cleanupFailedProvisioning(tenantId, organizationId);
+      await this.cleanupFailedProvisioning(tenantId, userId);
 
       throw error;
     }
   }
 
   /**
+   * Handle specific purchase scenarios for Domain and Hosting
+   */
+  async handlePurchaseScenario(data: {
+    scenario: 'DOMAIN_AND_HOSTING' | 'HOSTING_ONLY' | 'DOMAIN_ONLY' | 'SOFTWARE_ONLY';
+    domain: string;
+    siteId: string;
+    userId: string;
+    hostingPlanId?: string;
+  }) {
+    const { scenario, domain, siteId, userId, hostingPlanId } = data;
+    const log = tenantLogger(userId);
+    log.info(`Handling purchase scenario: ${scenario} for domain ${domain}`);
+
+    try {
+      switch (scenario) {
+        case 'DOMAIN_AND_HOSTING':
+          // Status A: Register Domain + Open Hosting + Bind NS
+          await this.processDomainAndHosting(domain, siteId, userId, hostingPlanId);
+          break;
+
+        case 'HOSTING_ONLY':
+          // Status B: Open Hosting + Send NS info
+          await this.processHostingOnly(domain, siteId, userId, hostingPlanId);
+          break;
+
+        case 'DOMAIN_ONLY':
+          // Status C: Register Domain + Park
+          await this.processDomainOnly(domain, siteId, userId);
+          break;
+
+        case 'SOFTWARE_ONLY':
+          // Status D: Show docs / FTP info
+          await this.processSoftwareOnly(domain, siteId, userId);
+          break;
+
+        default:
+          throw new AppError('Invalid purchase scenario', 400);
+      }
+
+      return { success: true, message: `Scenario ${scenario} handled successfully` };
+    } catch (error: any) {
+      log.error(`Failed to handle scenario ${scenario}:`, error);
+      throw error;
+    }
+  }
+
+  private async processDomainAndHosting(domain: string, siteId: string, userId: string, hostingPlanId?: string) {
+    // 1. Mark domain for registration (In a real app, call Domain Registration API)
+    await prisma.domain.create({
+      data: {
+        siteId,
+        domain,
+        status: 'PENDING',
+        isPrimary: true,
+        providerData: { registrationStatus: 'REQUESTED', autoProvision: true } as any
+      }
+    });
+
+    // 2. Setup hosting (CloudPanel or similar)
+    // For now, update site status
+    await prisma.site.update({
+      where: { id: siteId },
+      data: {
+        status: 'ACTIVE',
+        hostingPlanId,
+        hostingProvider: 'PLATFORM'
+      }
+    });
+
+    // 3. TODO: Trigger actual server provisioning
+    logger.info(`Provisioning automated for ${domain} with hosting.`);
+  }
+
+  private async processHostingOnly(domain: string, siteId: string, userId: string, hostingPlanId?: string) {
+    // 1. Create domain record noting it's externally managed
+    await prisma.domain.create({
+      data: {
+        siteId,
+        domain,
+        status: 'PENDING',
+        isPrimary: true,
+        providerData: { external: true, nsRequired: true } as any
+      }
+    });
+
+    // 2. Setup hosting
+    await prisma.site.update({
+      where: { id: siteId },
+      data: {
+        status: 'ACTIVE',
+        hostingPlanId,
+        hostingProvider: 'PLATFORM'
+      }
+    });
+
+    // 3. Notify user about NS addresses
+    logger.info(`Hosting opened for ${domain}. User must point NS to our servers.`);
+  }
+
+  private async processDomainOnly(domain: string, siteId: string, userId: string) {
+    // 1. Mark domain for registration
+    await prisma.domain.create({
+      data: {
+        siteId,
+        domain,
+        status: 'PENDING',
+        isPrimary: true,
+        providerData: { registrationStatus: 'REQUESTED', park: true } as any
+      }
+    });
+
+    // 2. Don't touch hosting status or set to PARKED
+    logger.info(`Domain ${domain} registered and parked.`);
+  }
+
+  private async processSoftwareOnly(domain: string, siteId: string, userId: string) {
+    // 1. Just update site record to reflect manual hosting
+    await prisma.site.update({
+      where: { id: siteId },
+      data: {
+        status: 'ACTIVE',
+        hostingProvider: 'CUSTOM',
+        hostingType: 'CUSTOM'
+      }
+    });
+
+    logger.info(`Software only purchase for ${domain}. Providing download links/FTP access.`);
+  }
+
+  /**
    * Create PostgreSQL schema for tenant isolation
    */
-  private async createTenantSchema(tenantId: string, organizationId: string) {
-    const log = tenantLogger(organizationId);
+  private async createTenantSchema(tenantId: string, userId: string) {
+    const log = tenantLogger(userId);
     log.info(`Creating PostgreSQL schema for tenant ${tenantId}`);
 
-    const schemaName = `tenant_${tenantId.replace(/-/g, '_')}`;
+    const schemaName = `tenant_user_${userId.replace(/-/g, '_')}`;
 
     try {
       // Create schema
@@ -89,11 +219,9 @@ export class ProvisioningService {
       // Create tenant-specific tables
       await this.createTenantTables(schemaName);
 
-      // Update organization with schema name
-      await prisma.organization.update({
-        where: { id: organizationId },
-        data: { schemaName },
-      });
+      // Update user with schema name? Or maybe we don't need this anymore
+      // We'll keep it as a comment or remove if schema is not user-wide
+      // log.info(`PostgreSQL schema created: ${schemaName}`);
 
       log.info(`PostgreSQL schema created: ${schemaName}`);
     } catch (error) {
@@ -222,8 +350,8 @@ export class ProvisioningService {
   /**
    * Configure template for tenant
    */
-  private async configureTemplate(sitePath: string, tenantId: string, organizationId: string) {
-    const log = tenantLogger(organizationId);
+  private async configureTemplate(sitePath: string, tenantId: string, userId: string) {
+    const log = tenantLogger(userId);
     log.info(`Configuring template for tenant ${tenantId}`);
 
     try {
@@ -231,7 +359,7 @@ export class ProvisioningService {
       const envContent = `
 # Tenant Configuration
 TENANT_ID=${tenantId}
-ORGANIZATION_ID=${organizationId}
+USER_ID=${userId}
 NEXT_PUBLIC_TENANT_ID=${tenantId}
 NEXT_PUBLIC_API_URL=${env.API_URL}
 NEXT_PUBLIC_APP_URL=${env.APP_URL}
@@ -248,7 +376,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
         `module.exports = {
   env: {
     TENANT_ID: '${tenantId}',
-    ORGANIZATION_ID: '${organizationId}',
+    USER_ID: '${userId}',
   },`
       );
 
@@ -306,22 +434,13 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
   /**
    * Load demo data for the template
    */
-  private async loadDemoData(organizationId: string, templateType: string) {
-    const log = tenantLogger(organizationId);
+  private async loadDemoData(userId: string, templateType: string) {
+    const log = tenantLogger(userId);
     log.info(`Loading demo data for template ${templateType}`);
 
     try {
-      // Get organization schema name
-      const organization = await prisma.organization.findUnique({
-        where: { id: organizationId },
-        select: { schemaName: true },
-      });
-
-      if (!organization) {
-        throw new AppError('Organization not found', 404);
-      }
-
-      const schemaName = organization.schemaName;
+      // We'll just use a default schema name pattern for now
+      const schemaName = `tenant_user_${userId.replace(/-/g, '_')}`;
 
       // Load demo data based on template type
       switch (templateType) {
@@ -506,9 +625,9 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
   /**
    * Update site configuration in database
    */
-  private async updateSiteConfiguration(organizationId: string, deploymentUrl: string, templateType: string) {
-    const log = tenantLogger(organizationId);
-    log.info(`Updating site configuration for organization ${organizationId}`);
+  private async updateSiteConfiguration(userId: string, deploymentUrl: string, templateType: string) {
+    const log = tenantLogger(userId);
+    log.info(`Updating site configuration for user ${userId}`);
 
     try {
       // Map template type string to enum
@@ -540,7 +659,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
       // Create site record
       await prisma.site.create({
         data: {
-          organizationId,
+          userId,
           templateId: template.id,
           name: `Demo Site - ${templateType}`,
           slug: templateType,
@@ -568,8 +687,8 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
   /**
    * Cleanup failed provisioning
    */
-  private async cleanupFailedProvisioning(tenantId: string, organizationId: string) {
-    const log = tenantLogger(organizationId);
+  private async cleanupFailedProvisioning(tenantId: string, userId: string) {
+    const log = tenantLogger(userId);
     log.info(`Cleaning up failed provisioning for tenant ${tenantId}`);
 
     try {
@@ -578,7 +697,7 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
       await fs.rm(tenantPath, { recursive: true, force: true });
 
       // Drop schema if it exists
-      const schemaName = `tenant_${tenantId.replace(/-/g, '_')}`;
+      const schemaName = `tenant_user_${userId.replace(/-/g, '_')}`;
       await prisma.$executeRaw`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`;
 
       log.info(`Cleanup completed for tenant ${tenantId}`);
@@ -587,3 +706,5 @@ NEXT_PUBLIC_APP_URL=${env.APP_URL}
     }
   }
 }
+
+export const provisioningService = new ProvisioningService();

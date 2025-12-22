@@ -8,16 +8,16 @@ const router = Router();
 
 // Validation schemas
 const createPaymentSchema = z.object({
-    organizationId: z.string().min(1, 'Organization ID is required'),
     siteId: z.string().min(1, 'Site ID is required').optional(),
     subscriptionId: z.string().optional(),
     amount: z.number().positive('Amount must be positive'),
-    currency: z.string().default('TL'),
+    currency: z.string().default('TRY'),
     description: z.string().optional(),
     userEmail: z.string().email('Valid email required'),
     userName: z.string().min(1, 'User name is required'),
     userPhone: z.string().optional(),
     userAddress: z.string().optional(),
+    metadata: z.record(z.any()).optional(),
 });
 
 /**
@@ -116,17 +116,28 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
 });
 
 /**
- * @route   GET /api/v1/payments/organization/:organizationId
- * @desc    List payments for an organization
+ * @route   GET /api/v1/payments/user/:userId
+ * @desc    List payments for a user
  * @access  Authenticated
  */
-router.get('/organization/:organizationId', authenticate, async (req: Request, res: Response) => {
+router.get('/user/:userId', authenticate, async (req: Request, res: Response) => {
     try {
-        const { organizationId } = req.params;
+        const { userId } = req.params;
         const { page = '1', limit = '20' } = req.query;
 
-        const result = await paytrPaymentService.listOrganizationPayments(
-            organizationId,
+        // Ensure user can only see their own payments or is admin
+        const authenticatedUserId = (req as any).userId;
+        const userRole = (req as any).userRole;
+
+        if (authenticatedUserId !== userId && userRole !== 'SUPER_ADMIN') {
+            return res.status(403).json({
+                status: 'error',
+                message: 'Access denied',
+            });
+        }
+
+        const result = await paytrPaymentService.listUserPayments(
+            userId,
             Number(page),
             Number(limit)
         );
@@ -136,7 +147,7 @@ router.get('/organization/:organizationId', authenticate, async (req: Request, r
             data: result,
         });
     } catch (error: any) {
-        console.error('List organization payments error:', error);
+        console.error('List user payments error:', error);
 
         res.status(500).json({
             status: 'error',
@@ -181,10 +192,10 @@ router.get('/', authenticate, requireSuperAdmin, async (req: Request, res: Respo
  */
 router.get('/stats/overview', authenticate, async (req: Request, res: Response) => {
     try {
-        const { organizationId } = req.query;
+        const { userId } = req.query;
 
         const stats = await paytrPaymentService.getPaymentStats(
-            organizationId as string | undefined
+            userId as string | undefined
         );
 
         res.json({

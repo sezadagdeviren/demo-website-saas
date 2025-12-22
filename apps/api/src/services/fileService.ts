@@ -8,27 +8,24 @@ interface UploadFileParams {
   file: Buffer;
   filename: string;
   contentType: string;
-  tenantId: string;
   userId: string;
   directory?: string;
   metadata?: Record<string, string>;
 }
 
 interface ListFilesParams {
-  tenantId: string;
+  userId: string;
   directory?: string;
   limit?: number;
   cursor?: string;
 }
 
 interface DeleteFileParams {
-  tenantId: string;
-  fileId: string;
   userId: string;
+  fileId: string;
 }
 
 interface CreateDirectoryParams {
-  tenantId: string;
   userId: string;
   directory: string;
 }
@@ -41,23 +38,21 @@ export class FileService {
     file,
     filename,
     contentType,
-    tenantId,
     userId,
     directory = '',
     metadata = {},
   }: UploadFileParams) {
     try {
-      // Generate a tenant-specific file key
+      // Normalize directory path
       const normalizedDirectory = directory.startsWith('/')
         ? directory.slice(1)
         : directory;
 
-      const fileDirectory = `tenants/${tenantId}/files/${normalizedDirectory}`;
+      const fileDirectory = `users/${userId}/files/${normalizedDirectory}`;
       const fileKey = s3Storage.generateUniqueKey(filename, fileDirectory);
 
       // Upload file to S3
       const fileUrl = await s3Storage.uploadFile(file, fileKey, contentType, {
-        tenantId,
         userId,
         originalFilename: filename,
         ...metadata,
@@ -73,7 +68,6 @@ export class FileService {
 
           const thumbnailKey = `${path.dirname(fileKey)}/thumbnails/${path.basename(fileKey)}`;
           thumbnailUrl = await s3Storage.uploadFile(thumbnail, thumbnailKey, contentType, {
-            tenantId,
             userId,
             originalFilename: filename,
             isThumbnail: 'true',
@@ -94,9 +88,9 @@ export class FileService {
           type: contentType,
           directory: normalizedDirectory,
           metadata,
-          organization: {
+          user: {
             connect: {
-              slug: tenantId,
+              id: userId,
             },
           },
           createdBy: {
@@ -107,12 +101,11 @@ export class FileService {
         },
       });
 
-      logger.info(`File uploaded: ${fileKey}`, { tenantId, userId });
+      logger.info(`File uploaded: ${fileKey}`, { userId });
 
       // Create audit log
       await prisma.auditLog.create({
         data: {
-          organizationId: fileRecord.organizationId,
           userId,
           action: 'FILE_UPLOADED',
           resource: 'MediaAsset',
@@ -128,7 +121,7 @@ export class FileService {
 
       return fileRecord;
     } catch (error) {
-      logger.error(`Error uploading file: ${error}`, { tenantId, userId, filename });
+      logger.error(`Error uploading file: ${error}`, { userId, filename });
       throw error;
     }
   }
@@ -137,7 +130,7 @@ export class FileService {
    * List files for a tenant
    */
   async listFiles({
-    tenantId,
+    userId,
     directory = '',
     limit = 100,
     cursor,
@@ -151,9 +144,7 @@ export class FileService {
       // Query database for files
       const files = await prisma.mediaAsset.findMany({
         where: {
-          organization: {
-            slug: tenantId,
-          },
+          userId,
           directory: normalizedDirectory,
         },
         orderBy: {
@@ -172,9 +163,7 @@ export class FileService {
       const directories = await prisma.mediaAsset.groupBy({
         by: ['directory'],
         where: {
-          organization: {
-            slug: tenantId,
-          },
+          userId,
           directory: {
             startsWith: normalizedDirectory ? `${normalizedDirectory}/` : '',
             not: normalizedDirectory,
@@ -229,23 +218,18 @@ export class FileService {
         nextCursor: files.length === limit ? files[files.length - 1].id : null,
       };
     } catch (error) {
-      logger.error(`Error listing files: ${error}`, { tenantId, directory });
+      logger.error(`Error listing files: ${error}`, { userId, directory });
       throw error;
     }
   }
 
-  /**
-   * Delete a file
-   */
-  async deleteFile({ tenantId, fileId, userId }: DeleteFileParams) {
+  async deleteFile({ userId, fileId }: DeleteFileParams) {
     try {
       // Get file record
       const file = await prisma.mediaAsset.findFirst({
         where: {
           id: fileId,
-          organization: {
-            slug: tenantId,
-          },
+          userId,
         },
       });
 
@@ -276,7 +260,6 @@ export class FileService {
       // Create audit log
       await prisma.auditLog.create({
         data: {
-          organizationId: file.organizationId,
           userId,
           action: 'FILE_DELETED',
           resource: 'MediaAsset',
@@ -288,19 +271,16 @@ export class FileService {
         },
       });
 
-      logger.info(`File deleted: ${file.key}`, { tenantId, userId });
+      logger.info(`File deleted: ${file.key}`, { userId });
 
       return { success: true };
     } catch (error) {
-      logger.error(`Error deleting file: ${error}`, { tenantId, fileId, userId });
+      logger.error(`Error deleting file: ${error}`, { fileId, userId });
       throw error;
     }
   }
 
-  /**
-   * Create a directory
-   */
-  async createDirectory({ tenantId, userId, directory }: CreateDirectoryParams) {
+  async createDirectory({ userId, directory }: CreateDirectoryParams) {
     try {
       // Normalize directory path
       const normalizedDirectory = directory.startsWith('/')
@@ -310,9 +290,7 @@ export class FileService {
       // Check if directory already exists
       const existingDir = await prisma.mediaAsset.findFirst({
         where: {
-          organization: {
-            slug: tenantId,
-          },
+          userId,
           directory: normalizedDirectory,
           name: '.directory',
         },
@@ -323,13 +301,12 @@ export class FileService {
       }
 
       // Create an empty file to represent the directory
-      const fileKey = `tenants/${tenantId}/files/${normalizedDirectory}/.directory`;
+      const fileKey = `users/${userId}/files/${normalizedDirectory}/.directory`;
       const fileUrl = await s3Storage.uploadFile(
         Buffer.from(''),
         fileKey,
         'application/octet-stream',
         {
-          tenantId,
           userId,
           isDirectory: 'true',
         }
@@ -345,9 +322,9 @@ export class FileService {
           type: 'application/octet-stream',
           directory: normalizedDirectory,
           metadata: { isDirectory: 'true' },
-          organization: {
+          user: {
             connect: {
-              slug: tenantId,
+              id: userId,
             },
           },
           createdBy: {
@@ -358,12 +335,11 @@ export class FileService {
         },
       });
 
-      logger.info(`Directory created: ${normalizedDirectory}`, { tenantId, userId });
+      logger.info(`Directory created: ${normalizedDirectory}`, { userId });
 
       // Create audit log
       await prisma.auditLog.create({
         data: {
-          organizationId: dirRecord.organizationId,
           userId,
           action: 'DIRECTORY_CREATED',
           resource: 'MediaAsset',
@@ -376,7 +352,7 @@ export class FileService {
 
       return dirRecord;
     } catch (error) {
-      logger.error(`Error creating directory: ${error}`, { tenantId, userId, directory });
+      logger.error(`Error creating directory: ${error}`, { userId, directory });
       throw error;
     }
   }
@@ -384,14 +360,12 @@ export class FileService {
   /**
    * Get file details
    */
-  async getFile(tenantId: string, fileId: string) {
+  async getFile(userId: string, fileId: string) {
     try {
       const file = await prisma.mediaAsset.findFirst({
         where: {
           id: fileId,
-          organization: {
-            slug: tenantId,
-          },
+          userId,
         },
       });
 
@@ -401,7 +375,7 @@ export class FileService {
 
       return file;
     } catch (error) {
-      logger.error(`Error getting file: ${error}`, { tenantId, fileId });
+      logger.error(`Error getting file: ${error}`, { userId, fileId });
       throw error;
     }
   }
@@ -409,15 +383,15 @@ export class FileService {
   /**
    * Generate a signed URL for a file
    */
-  async getSignedUrl(tenantId: string, fileId: string, expiresIn: number = 3600) {
+  async getSignedUrl(userId: string, fileId: string, expiresIn: number = 3600) {
     try {
-      const file = await this.getFile(tenantId, fileId);
+      const file = await this.getFile(userId, fileId);
 
       const signedUrl = await s3Storage.getSignedUrl(file.key, expiresIn);
 
       return { signedUrl };
     } catch (error) {
-      logger.error(`Error generating signed URL: ${error}`, { tenantId, fileId });
+      logger.error(`Error generating signed URL: ${error}`, { userId, fileId });
       throw error;
     }
   }

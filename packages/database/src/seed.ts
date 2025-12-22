@@ -212,20 +212,10 @@ async function seedPostgres() {
 
   console.log('Created plans');
 
-  // Create demo organization
-  const demoOrg = await prisma.organization.upsert({
-    where: { slug: 'demo-organization' },
-    update: {},
-    create: {
-      name: 'Demo Organization',
-      slug: 'demo-organization',
-      schemaName: 'demo_org',
-      organizationUsers: {
-        create: {
-          userId: user.id,
-          role: 'OWNER',
-        },
-      },
+  // Update user with subscription and other settings
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
       subscriptions: {
         create: {
           planId: proPlan.id,
@@ -282,20 +272,20 @@ async function seedPostgres() {
     },
   });
 
-  console.log(`Created demo organization: ${demoOrg.name}`);
+  console.log(`Updated demo user with plan and settings: ${user.email}`);
 
   // Create demo sites
   const portfolioSite = await prisma.site.upsert({
     where: {
-      organizationId_slug_environment: {
-        organizationId: demoOrg.id,
+      userId_slug_environment: {
+        userId: user.id,
         slug: 'my-portfolio',
         environment: 'DEMO'
       }
     },
     update: {},
     create: {
-      organization: { connect: { id: demoOrg.id } },
+      user: { connect: { id: user.id } },
       template: { connect: { id: portfolioTemplate.id } },
       name: 'My Portfolio',
       slug: 'my-portfolio',
@@ -325,15 +315,15 @@ async function seedPostgres() {
 
   const blogSite = await prisma.site.upsert({
     where: {
-      organizationId_slug_environment: {
-        organizationId: demoOrg.id,
+      userId_slug_environment: {
+        userId: user.id,
         slug: 'my-blog',
         environment: 'DEMO'
       }
     },
     update: {},
     create: {
-      organization: { connect: { id: demoOrg.id } },
+      user: { connect: { id: user.id } },
       template: { connect: { id: blogTemplate.id } },
       name: 'My Blog',
       slug: 'my-blog',
@@ -382,7 +372,7 @@ async function seedMongoDB() {
   // Connect to MongoDB
   await connectToMongoDB();
 
-  const demoTenantId = 'demo-organization';
+  const demoTenantId = 'demo-user-id'; // Use a generic ID or actual user email slug
 
   // Create assets
   await Asset.deleteMany({ tenantId: demoTenantId });

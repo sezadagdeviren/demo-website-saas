@@ -26,56 +26,58 @@ export class BackupService {
   /**
    * Create a full backup for a tenant
    */
-  async createTenantBackup(organizationId: string, environment: 'DEMO' | 'PRODUCTION' = 'DEMO'): Promise<{
+  async createTenantBackup(userId: string, environment: 'DEMO' | 'PRODUCTION' = 'DEMO'): Promise<{
     backupId: string;
     backupPath: string;
     size: number;
   }> {
-    const log = tenantLogger(organizationId);
-    log.info(`Creating backup for tenant ${organizationId} (${environment})`);
+    const log = tenantLogger(userId);
+    log.info(`Creating backup for user ${userId} (${environment})`);
 
     try {
-      const backupId = `backup_${organizationId}_${Date.now()}`;
+      const backupId = `backup_${userId}_${Date.now()}`;
       const backupPath = path.join(this.backupDir, `${backupId}.tar.gz`);
 
-      // Get organization details
-      const organization = await prisma.organization.findUnique({
-        where: { id: organizationId },
-        select: { slug: true, schemaName: true },
+      // Get user details
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
       });
 
-      if (!organization) {
-        throw new AppError('Organization not found', 404);
+      if (!user) {
+        throw new AppError('User not found', 404);
       }
 
-      // Create backup directory for this tenant
-      const tenantBackupDir = path.join(this.backupDir, organizationId);
-      await fs.mkdir(tenantBackupDir, { recursive: true });
+      const schemaName = `tenant_user_${userId.replace(/-/g, '_')}`;
+
+      // Create backup directory for this user
+      const userBackupDir = path.join(this.backupDir, userId);
+      await fs.mkdir(userBackupDir, { recursive: true });
 
       // 1. Backup PostgreSQL schema
-      await this.backupPostgreSQLSchema(organization.schemaName, tenantBackupDir);
+      await this.backupPostgreSQLSchema(schemaName, userBackupDir);
 
       // 2. Backup MongoDB collections (if any)
-      await this.backupMongoDBCollections(organizationId, tenantBackupDir);
+      await this.backupMongoDBCollections(userId, userBackupDir);
 
       // 3. Backup file assets
-      await this.backupFileAssets(organizationId, tenantBackupDir);
+      await this.backupFileAssets(userId, userBackupDir);
 
       // 4. Backup configuration
-      await this.backupConfiguration(organizationId, tenantBackupDir);
+      await this.backupConfiguration(userId, userBackupDir);
 
       // 5. Create compressed archive
-      await this.createCompressedArchive(tenantBackupDir, backupPath);
+      await this.createCompressedArchive(userBackupDir, backupPath);
 
       // 6. Clean up temporary directory
-      await fs.rm(tenantBackupDir, { recursive: true, force: true });
+      await fs.rm(userBackupDir, { recursive: true, force: true });
 
       // 7. Get backup size
       const stats = await fs.stat(backupPath);
       const size = stats.size;
 
       // 8. Record backup in database
-      await this.recordBackup(organizationId, backupId, backupPath, size, environment);
+      await this.recordBackup(userId, backupId, backupPath, size, environment);
 
       log.info(`Backup created successfully: ${backupId} (${this.formatBytes(size)})`);
 
@@ -94,16 +96,16 @@ export class BackupService {
    * Restore a tenant from backup
    */
   async restoreTenantFromBackup(
-    organizationId: string,
+    userId: string,
     backupId: string,
     environment: 'DEMO' | 'PRODUCTION' = 'DEMO'
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
-    log.info(`Restoring tenant ${organizationId} from backup ${backupId}`);
+    const log = tenantLogger(userId);
+    log.info(`Restoring user ${userId} from backup ${backupId}`);
 
     try {
       // Get backup record
-      const backup = await this.getBackupRecord(organizationId, backupId);
+      const backup = await this.getBackupRecord(userId, backupId);
 
       if (!backup) {
         throw new AppError('Backup not found', 404);
@@ -118,7 +120,7 @@ export class BackupService {
       }
 
       // Create temporary restore directory
-      const restoreDir = path.join(this.backupDir, `restore_${organizationId}_${Date.now()}`);
+      const restoreDir = path.join(this.backupDir, `restore_${userId}_${Date.now()}`);
       await fs.mkdir(restoreDir, { recursive: true });
 
       try {
@@ -126,22 +128,22 @@ export class BackupService {
         await this.extractBackupArchive(backupPath, restoreDir);
 
         // 2. Restore PostgreSQL schema
-        await this.restorePostgreSQLSchema(organizationId, restoreDir);
+        await this.restorePostgreSQLSchema(userId, restoreDir);
 
         // 3. Restore MongoDB collections
-        await this.restoreMongoDBCollections(organizationId, restoreDir);
+        await this.restoreMongoDBCollections(userId, restoreDir);
 
         // 4. Restore file assets
-        await this.restoreFileAssets(organizationId, restoreDir);
+        await this.restoreFileAssets(userId, restoreDir);
 
         // 5. Restore configuration
-        await this.restoreConfiguration(organizationId, restoreDir);
+        await this.restoreConfiguration(userId, restoreDir);
 
         // 6. Update tenant status
-        await this.updateTenantStatus(organizationId, 'ACTIVE');
+        await this.updateTenantStatus(userId, 'ACTIVE');
 
         // 7. Record restore operation
-        await this.recordRestore(organizationId, backupId, environment);
+        await this.recordRestore(userId, backupId, environment);
 
         log.info(`Tenant restored successfully from backup ${backupId}`);
       } finally {
@@ -157,20 +159,20 @@ export class BackupService {
   /**
    * List available backups for a tenant
    */
-  async listTenantBackups(organizationId: string): Promise<Array<{
+  async listTenantBackups(userId: string): Promise<Array<{
     backupId: string;
     createdAt: string;
     size: number;
     environment: string;
     status: string;
   }>> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       // Get backups from database
       const backups = await prisma.auditLog.findMany({
         where: {
-          organizationId,
+          userId,
           action: 'BACKUP_CREATED',
         },
         orderBy: { createdAt: 'desc' },
@@ -188,7 +190,7 @@ export class BackupService {
         };
       });
 
-      log.debug(`Retrieved ${backupList.length} backups for organization ${organizationId}`);
+      log.debug(`Retrieved ${backupList.length} backups for user ${userId}`);
 
       return backupList;
     } catch (error) {
@@ -200,14 +202,14 @@ export class BackupService {
   /**
    * Delete old backups based on retention policy
    */
-  async cleanupOldBackups(organizationId: string): Promise<number> {
-    const log = tenantLogger(organizationId);
+  async cleanupOldBackups(userId: string): Promise<number> {
+    const log = tenantLogger(userId);
 
     try {
       let deletedCount = 0;
 
-      // Get all backups for the organization
-      const backups = await this.listTenantBackups(organizationId);
+      // Get all backups for the user
+      const backups = await this.listTenantBackups(userId);
 
       for (const backup of backups) {
         const backupDate = new Date(backup.createdAt);
@@ -222,7 +224,7 @@ export class BackupService {
             await fs.unlink(backupPath);
 
             // Record deletion
-            await this.recordBackupDeletion(organizationId, backup.backupId);
+            await this.recordBackupDeletion(userId, backup.backupId);
 
             deletedCount++;
             log.debug(`Deleted old backup: ${backup.backupId}`);
@@ -232,7 +234,7 @@ export class BackupService {
         }
       }
 
-      log.info(`Cleaned up ${deletedCount} old backups for organization ${organizationId}`);
+      log.info(`Cleaned up ${deletedCount} old backups for user ${userId}`);
 
       return deletedCount;
     } catch (error) {
@@ -248,28 +250,28 @@ export class BackupService {
     logger.info('Starting scheduled backup process');
 
     try {
-      // Get all active organizations
-      const organizations = await prisma.organization.findMany({
+      // Get all users with active tenant status
+      const users = await prisma.user.findMany({
         where: {
           tenantSettings: {
             status: 'ACTIVE',
           },
         },
-        select: { id: true, slug: true },
+        select: { id: true, email: true },
       });
 
-      const backupPromises = organizations.map(async (org) => {
+      const backupPromises = users.map(async (user) => {
         try {
-          await this.createTenantBackup(org.id, 'DEMO');
-          logger.info(`Scheduled backup completed for ${org.slug}`);
+          await this.createTenantBackup(user.id, 'DEMO');
+          logger.info(`Scheduled backup completed for ${user.email}`);
         } catch (error) {
-          logger.error(`Scheduled backup failed for ${org.slug}:`, error as any);
+          logger.error(`Scheduled backup failed for ${user.email}:`, error as any);
         }
       });
 
       await Promise.all(backupPromises);
 
-      logger.info(`Scheduled backup process completed for ${organizations.length} tenants`);
+      logger.info(`Scheduled backup process completed for ${users.length} users`);
     } catch (error) {
       logger.error('Error in scheduled backup process:', error as any);
     }
@@ -297,16 +299,16 @@ export class BackupService {
   /**
    * Backup MongoDB collections
    */
-  private async backupMongoDBCollections(organizationId: string, backupDir: string): Promise<void> {
+  private async backupMongoDBCollections(userId: string, backupDir: string): Promise<void> {
     try {
       const backupFile = path.join(backupDir, 'mongodb_collections.json');
 
       // Create MongoDB backup using mongodump
-      const command = `mongodump --uri="${env.MONGODB_URI}" --db=tenant_${organizationId} --out=${backupDir}/mongodb`;
+      const command = `mongodump --uri="${env.MONGODB_URI}" --db=tenant_${userId} --out=${backupDir}/mongodb`;
 
       await execAsync(command);
 
-      logger.debug(`MongoDB collections backup created for tenant ${organizationId}`);
+      logger.debug(`MongoDB collections backup created for user ${userId}`);
     } catch (error) {
       logger.error('Error backing up MongoDB collections:', error as any);
       // Don't throw error as this might not be available in all environments
@@ -316,7 +318,7 @@ export class BackupService {
   /**
    * Backup file assets
    */
-  private async backupFileAssets(organizationId: string, backupDir: string): Promise<void> {
+  private async backupFileAssets(userId: string, backupDir: string): Promise<void> {
     try {
       const assetsDir = path.join(backupDir, 'assets');
       await fs.mkdir(assetsDir, { recursive: true });
@@ -324,9 +326,9 @@ export class BackupService {
       // In a real implementation, this would backup from S3/Cloudinary
       // For now, create a placeholder
       const placeholderFile = path.join(assetsDir, 'placeholder.txt');
-      await fs.writeFile(placeholderFile, `Assets backup for tenant ${organizationId}\nCreated: ${new Date().toISOString()}`);
+      await fs.writeFile(placeholderFile, `Assets backup for user ${userId}\nCreated: ${new Date().toISOString()}`);
 
-      logger.debug(`File assets backup created for tenant ${organizationId}`);
+      logger.debug(`File assets backup created for user ${userId}`);
     } catch (error) {
       logger.error('Error backing up file assets:', error as any);
     }
@@ -335,13 +337,13 @@ export class BackupService {
   /**
    * Backup configuration
    */
-  private async backupConfiguration(organizationId: string, backupDir: string): Promise<void> {
+  private async backupConfiguration(userId: string, backupDir: string): Promise<void> {
     try {
       const configFile = path.join(backupDir, 'configuration.json');
 
-      // Get organization configuration
-      const organization = await prisma.organization.findUnique({
-        where: { id: organizationId },
+      // Get user configuration
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
         include: {
           tenantSettings: true,
           subscriptions: true,
@@ -356,11 +358,11 @@ export class BackupService {
         },
       });
 
-      if (organization) {
-        await fs.writeFile(configFile, JSON.stringify(organization, null, 2));
+      if (user) {
+        await fs.writeFile(configFile, JSON.stringify(user, null, 2));
       }
 
-      logger.debug(`Configuration backup created for tenant ${organizationId}`);
+      logger.debug(`Configuration backup created for user ${userId}`);
     } catch (error) {
       logger.error('Error backing up configuration:', error as any);
     }
@@ -399,7 +401,7 @@ export class BackupService {
   /**
    * Restore PostgreSQL schema
    */
-  private async restorePostgreSQLSchema(organizationId: string, restoreDir: string): Promise<void> {
+  private async restorePostgreSQLSchema(userId: string, restoreDir: string): Promise<void> {
     try {
       const schemaFile = path.join(restoreDir, 'postgresql_schema.sql');
 
@@ -415,7 +417,7 @@ export class BackupService {
       const command = `psql "${env.DATABASE_URL}" -f ${schemaFile}`;
       await execAsync(command);
 
-      logger.debug(`PostgreSQL schema restored for tenant ${organizationId}`);
+      logger.debug(`PostgreSQL schema restored for user ${userId}`);
     } catch (error) {
       logger.error('Error restoring PostgreSQL schema:', error as any);
       // Don't throw error as this might not be available in all environments
@@ -425,7 +427,7 @@ export class BackupService {
   /**
    * Restore MongoDB collections
    */
-  private async restoreMongoDBCollections(organizationId: string, restoreDir: string): Promise<void> {
+  private async restoreMongoDBCollections(userId: string, restoreDir: string): Promise<void> {
     try {
       const mongodbDir = path.join(restoreDir, 'mongodb');
 
@@ -441,7 +443,7 @@ export class BackupService {
       const command = `mongorestore --uri="${env.MONGODB_URI}" ${mongodbDir}`;
       await execAsync(command);
 
-      logger.debug(`MongoDB collections restored for tenant ${organizationId}`);
+      logger.debug(`MongoDB collections restored for user ${userId}`);
     } catch (error) {
       logger.error('Error restoring MongoDB collections:', error as any);
       // Don't throw error as this might not be available in all environments
@@ -451,7 +453,7 @@ export class BackupService {
   /**
    * Restore file assets
    */
-  private async restoreFileAssets(organizationId: string, restoreDir: string): Promise<void> {
+  private async restoreFileAssets(userId: string, restoreDir: string): Promise<void> {
     try {
       const assetsDir = path.join(restoreDir, 'assets');
 
@@ -465,7 +467,7 @@ export class BackupService {
 
       // In a real implementation, this would restore to S3/Cloudinary
       // For now, just log the action
-      logger.debug(`File assets restored for tenant ${organizationId}`);
+      logger.debug(`File assets restored for user ${userId}`);
     } catch (error) {
       logger.error('Error restoring file assets:', error as any);
     }
@@ -474,7 +476,7 @@ export class BackupService {
   /**
    * Restore configuration
    */
-  private async restoreConfiguration(organizationId: string, restoreDir: string): Promise<void> {
+  private async restoreConfiguration(userId: string, restoreDir: string): Promise<void> {
     try {
       const configFile = path.join(restoreDir, 'configuration.json');
 
@@ -491,8 +493,8 @@ export class BackupService {
       const config = JSON.parse(configData);
 
       // Restore configuration to database
-      // This would involve updating the organization record with the backed up data
-      logger.debug(`Configuration restored for tenant ${organizationId}`);
+      // This would involve updating the user record with the backed up data
+      logger.debug(`Configuration restored for user ${userId}`);
     } catch (error) {
       logger.error('Error restoring configuration:', error as any);
     }
@@ -502,7 +504,7 @@ export class BackupService {
    * Record backup in database
    */
   private async recordBackup(
-    organizationId: string,
+    userId: string,
     backupId: string,
     backupPath: string,
     size: number,
@@ -510,7 +512,7 @@ export class BackupService {
   ): Promise<void> {
     await prisma.auditLog.create({
       data: {
-        organizationId,
+        userId,
         action: 'BACKUP_CREATED',
         resource: 'Backup',
         resourceId: backupId,
@@ -529,13 +531,13 @@ export class BackupService {
    * Record restore operation
    */
   private async recordRestore(
-    organizationId: string,
+    userId: string,
     backupId: string,
     environment: string
   ): Promise<void> {
     await prisma.auditLog.create({
       data: {
-        organizationId,
+        userId,
         action: 'BACKUP_RESTORED',
         resource: 'Backup',
         resourceId: backupId,
@@ -551,10 +553,10 @@ export class BackupService {
   /**
    * Record backup deletion
    */
-  private async recordBackupDeletion(organizationId: string, backupId: string): Promise<void> {
+  private async recordBackupDeletion(userId: string, backupId: string): Promise<void> {
     await prisma.auditLog.create({
       data: {
-        organizationId,
+        userId,
         action: 'BACKUP_DELETED',
         resource: 'Backup',
         resourceId: backupId,
@@ -569,10 +571,10 @@ export class BackupService {
   /**
    * Get backup record
    */
-  private async getBackupRecord(organizationId: string, backupId: string): Promise<any> {
+  private async getBackupRecord(userId: string, backupId: string): Promise<any> {
     const backup = await prisma.auditLog.findFirst({
       where: {
-        organizationId,
+        userId,
         action: 'BACKUP_CREATED',
         metadata: {
           path: ['backupId'],
@@ -587,9 +589,9 @@ export class BackupService {
   /**
    * Update tenant status
    */
-  private async updateTenantStatus(organizationId: string, status: string): Promise<void> {
+  private async updateTenantStatus(userId: string, status: string): Promise<void> {
     await prisma.tenantSettings.update({
-      where: { organizationId },
+      where: { userId },
       data: { status: status as any },
     });
   }

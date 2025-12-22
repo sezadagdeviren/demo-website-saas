@@ -23,17 +23,17 @@ export class MonitoringService {
    * Track API response time
    */
   async trackApiResponseTime(
-    organizationId: string,
+    userId: string,
     endpoint: string,
     method: string,
     responseTime: number,
     statusCode: number
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const timestamp = Date.now();
-      const key = `${this.METRICS_PREFIX}${organizationId}:api:${endpoint}:${method}`;
+      const key = `${this.METRICS_PREFIX}${userId}:api:${endpoint}:${method}`;
 
       // Store response time data
       await this.redis.lpush(`${key}:response_times`, responseTime);
@@ -51,7 +51,7 @@ export class MonitoringService {
       await this.redis.expire(`${key}:timestamps`, this.METRICS_TTL);
 
       // Check SLA compliance
-      await this.checkSLACompliance(organizationId, endpoint, responseTime, statusCode);
+      await this.checkSLACompliance(userId, endpoint, responseTime, statusCode);
 
       log.debug(`API response time tracked: ${endpoint} ${method} - ${responseTime}ms`);
     } catch (error) {
@@ -63,16 +63,16 @@ export class MonitoringService {
    * Track system resource usage
    */
   async trackResourceUsage(
-    organizationId: string,
+    userId: string,
     resourceType: 'cpu' | 'memory' | 'disk' | 'network',
     usage: number,
     unit: string = 'percent'
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const timestamp = Date.now();
-      const key = `${this.METRICS_PREFIX}${organizationId}:resources:${resourceType}`;
+      const key = `${this.METRICS_PREFIX}${userId}:resources:${resourceType}`;
 
       // Store resource usage data
       await this.redis.lpush(`${key}:usage`, usage);
@@ -87,7 +87,7 @@ export class MonitoringService {
       await this.redis.expire(`${key}:timestamps`, this.METRICS_TTL);
 
       // Check resource thresholds
-      await this.checkResourceThresholds(organizationId, resourceType, usage);
+      await this.checkResourceThresholds(userId, resourceType, usage);
 
       log.debug(`Resource usage tracked: ${resourceType} - ${usage}${unit}`);
     } catch (error) {
@@ -99,16 +99,16 @@ export class MonitoringService {
    * Track error rate
    */
   async trackErrorRate(
-    organizationId: string,
+    userId: string,
     errorType: string,
     errorMessage: string,
     stackTrace?: string
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const timestamp = Date.now();
-      const key = `${this.METRICS_PREFIX}${organizationId}:errors:${errorType}`;
+      const key = `${this.METRICS_PREFIX}${userId}:errors:${errorType}`;
 
       // Store error data
       await this.redis.lpush(`${key}:messages`, errorMessage);
@@ -129,7 +129,7 @@ export class MonitoringService {
       await this.redis.expire(`${key}:stack_traces`, this.METRICS_TTL);
 
       // Check error thresholds
-      await this.checkErrorThresholds(organizationId, errorType);
+      await this.checkErrorThresholds(userId, errorType);
 
       log.debug(`Error tracked: ${errorType} - ${errorMessage}`);
     } catch (error) {
@@ -141,15 +141,15 @@ export class MonitoringService {
    * Check SLA compliance
    */
   private async checkSLACompliance(
-    organizationId: string,
+    userId: string,
     endpoint: string,
     responseTime: number,
     statusCode: number
   ): Promise<void> {
     try {
-      // Get organization's subscription plan
+      // Get user's subscription plan
       const subscription = await prisma.subscription.findFirst({
-        where: { organizationId },
+        where: { userId },
         orderBy: { createdAt: 'desc' },
         include: { plan: true },
       });
@@ -163,7 +163,7 @@ export class MonitoringService {
 
       // Check response time SLA
       if (responseTime > slaThresholds.responseTime) {
-        await this.createAlert(organizationId, {
+        await this.createAlert(userId, {
           type: 'SLA_VIOLATION',
           severity: 'WARNING',
           title: 'Response Time SLA Violation',
@@ -179,7 +179,7 @@ export class MonitoringService {
 
       // Check error rate SLA
       if (statusCode >= 400) {
-        await this.createAlert(organizationId, {
+        await this.createAlert(userId, {
           type: 'ERROR_RATE_HIGH',
           severity: 'ERROR',
           title: 'High Error Rate',
@@ -200,7 +200,7 @@ export class MonitoringService {
    * Check resource thresholds
    */
   private async checkResourceThresholds(
-    organizationId: string,
+    userId: string,
     resourceType: string,
     usage: number
   ): Promise<void> {
@@ -215,7 +215,7 @@ export class MonitoringService {
       const threshold = thresholds[resourceType as keyof typeof thresholds];
 
       if (usage > threshold) {
-        await this.createAlert(organizationId, {
+        await this.createAlert(userId, {
           type: 'RESOURCE_THRESHOLD_EXCEEDED',
           severity: 'WARNING',
           title: `${resourceType.toUpperCase()} Usage High`,
@@ -236,11 +236,11 @@ export class MonitoringService {
    * Check error thresholds
    */
   private async checkErrorThresholds(
-    organizationId: string,
+    userId: string,
     errorType: string
   ): Promise<void> {
     try {
-      const key = `${this.METRICS_PREFIX}${organizationId}:errors:${errorType}`;
+      const key = `${this.METRICS_PREFIX}${userId}:errors:${errorType}`;
       const errorCount = await this.redis.llen(`${key}:timestamps`);
 
       // Check if error count exceeds threshold in last hour
@@ -251,7 +251,7 @@ export class MonitoringService {
       ).length;
 
       if (recentErrorCount > 10) { // Threshold: 10 errors per hour
-        await this.createAlert(organizationId, {
+        await this.createAlert(userId, {
           type: 'ERROR_RATE_HIGH',
           severity: 'ERROR',
           title: 'High Error Rate',
@@ -272,7 +272,7 @@ export class MonitoringService {
    * Create an alert
    */
   async createAlert(
-    organizationId: string,
+    userId: string,
     alert: {
       type: string;
       severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'WARNING' | 'ERROR' | 'INFO';
@@ -281,15 +281,15 @@ export class MonitoringService {
       metadata?: Record<string, any>;
     }
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
-      const alertId = `alert_${organizationId}_${Date.now()}`;
-      const alertKey = `${this.ALERTS_PREFIX}${organizationId}:${alertId}`;
+      const alertId = `alert_${userId}_${Date.now()}`;
+      const alertKey = `${this.ALERTS_PREFIX}${userId}:${alertId}`;
 
       const alertData = {
         id: alertId,
-        organizationId,
+        userId,
         type: alert.type,
         severity: alert.severity,
         title: alert.title,
@@ -305,7 +305,7 @@ export class MonitoringService {
       // Store alert in database
       await prisma.auditLog.create({
         data: {
-          organizationId,
+          userId,
           action: 'ALERT_CREATED',
           resource: 'Alert',
           resourceId: alertId,
@@ -315,7 +315,7 @@ export class MonitoringService {
 
       // Send notification if critical
       if (alert.severity === 'CRITICAL' || alert.severity === 'ERROR') {
-        await this.sendAlertNotification(organizationId, alertData);
+        await this.sendAlertNotification(userId, alertData);
       }
 
       log.warn(`Alert created: ${alert.title}`, { alertId, severity: alert.severity });
@@ -357,20 +357,18 @@ export class MonitoringService {
    * Send alert notification
    */
   private async sendAlertNotification(
-    organizationId: string,
+    userId: string,
     alert: any
   ): Promise<void> {
     try {
-      // Get organization users
-      const users = await prisma.organizationUser.findMany({
-        where: { organizationId },
-        include: { user: true },
+      // Get user email
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
       });
 
-      // Send notification to each user
-      for (const orgUser of users) {
-        // In a real implementation, this would send actual notifications
-        logger.warn(`Alert notification sent to ${orgUser.user.email}: ${alert.title}`);
+      if (user) {
+        logger.warn(`Alert notification sent to ${user.email}: ${alert.title}`);
       }
     } catch (error) {
       logger.error('Error sending alert notification:', error as any);
@@ -378,9 +376,9 @@ export class MonitoringService {
   }
 
   /**
-   * Get monitoring metrics for an organization
+   * Get monitoring metrics for a user
    */
-  async getMonitoringMetrics(organizationId: string, timeRange: '1h' | '24h' | '7d' = '24h'): Promise<{
+  async getMonitoringMetrics(userId: string, timeRange: '1h' | '24h' | '7d' = '24h'): Promise<{
     apiMetrics: {
       totalRequests: number;
       averageResponseTime: number;
@@ -411,25 +409,25 @@ export class MonitoringService {
       status: string;
     }>;
   }> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const timeRangeMs = this.getTimeRangeMs(timeRange);
       const cutoffTime = Date.now() - timeRangeMs;
 
       // Get API metrics
-      const apiMetrics = await this.getApiMetrics(organizationId, cutoffTime);
+      const apiMetrics = await this.getApiMetrics(userId, cutoffTime);
 
       // Get resource metrics
-      const resourceMetrics = await this.getResourceMetrics(organizationId, cutoffTime);
+      const resourceMetrics = await this.getResourceMetrics(userId, cutoffTime);
 
       // Get error metrics
-      const errorMetrics = await this.getErrorMetrics(organizationId, cutoffTime);
+      const errorMetrics = await this.getErrorMetrics(userId, cutoffTime);
 
       // Get active alerts
-      const alerts = await this.getActiveAlerts(organizationId);
+      const alerts = await this.getActiveAlerts(userId);
 
-      log.debug(`Retrieved monitoring metrics for organization ${organizationId}`);
+      log.debug(`Retrieved monitoring metrics for user ${userId}`);
 
       return {
         apiMetrics,
@@ -446,15 +444,15 @@ export class MonitoringService {
   /**
    * Get API metrics
    */
-  private async getApiMetrics(organizationId: string, cutoffTime: number): Promise<{
+  private async getApiMetrics(userId: string, cutoffTime: number): Promise<{
     totalRequests: number;
     averageResponseTime: number;
     errorRate: number;
     slaCompliance: number;
   }> {
     try {
-      // Get all API endpoints for the organization
-      const pattern = `${this.METRICS_PREFIX}${organizationId}:api:*`;
+      // Get all API endpoints for the user
+      const pattern = `${this.METRICS_PREFIX}${userId}:api:*`;
       const keys = await this.redis.keys(pattern);
 
       let totalRequests = 0;
@@ -511,7 +509,7 @@ export class MonitoringService {
   /**
    * Get resource metrics
    */
-  private async getResourceMetrics(organizationId: string, cutoffTime: number): Promise<{
+  private async getResourceMetrics(userId: string, cutoffTime: number): Promise<{
     cpu: { average: number; peak: number };
     memory: { average: number; peak: number };
     disk: { average: number; peak: number };
@@ -521,7 +519,7 @@ export class MonitoringService {
       const metrics: any = {};
 
       for (const resource of resources) {
-        const key = `${this.METRICS_PREFIX}${organizationId}:resources:${resource}`;
+        const key = `${this.METRICS_PREFIX}${userId}:resources:${resource}`;
         const usage = await this.redis.lrange(`${key}:usage`, 0, -1);
         const timestamps = await this.redis.lrange(`${key}:timestamps`, 0, -1);
 
@@ -553,7 +551,7 @@ export class MonitoringService {
   /**
    * Get error metrics
    */
-  private async getErrorMetrics(organizationId: string, cutoffTime: number): Promise<{
+  private async getErrorMetrics(userId: string, cutoffTime: number): Promise<{
     totalErrors: number;
     errorTypes: Record<string, number>;
     recentErrors: Array<{
@@ -563,7 +561,7 @@ export class MonitoringService {
     }>;
   }> {
     try {
-      const pattern = `${this.METRICS_PREFIX}${organizationId}:errors:*`;
+      const pattern = `${this.METRICS_PREFIX}${userId}:errors:*`;
       const keys = await this.redis.keys(pattern);
 
       let totalErrors = 0;
@@ -619,7 +617,7 @@ export class MonitoringService {
   /**
    * Get active alerts
    */
-  private async getActiveAlerts(organizationId: string): Promise<Array<{
+  private async getActiveAlerts(userId: string): Promise<Array<{
     id: string;
     type: string;
     severity: string;
@@ -629,7 +627,7 @@ export class MonitoringService {
     status: string;
   }>> {
     try {
-      const pattern = `${this.ALERTS_PREFIX}${organizationId}:*`;
+      const pattern = `${this.ALERTS_PREFIX}${userId}:*`;
       const keys = await this.redis.keys(pattern);
 
       const alerts = [];

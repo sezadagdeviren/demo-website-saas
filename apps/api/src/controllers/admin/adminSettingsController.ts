@@ -51,7 +51,6 @@ export const updateSettings = async (req: Request, res: Response) => {
         });
 
         await auditLoggingService.logEvent({
-            organizationId: 'SYSTEM',
             userId: (req as any).user?.userId,
             action: 'SETTINGS_UPDATED',
             resource: 'GlobalSetting',

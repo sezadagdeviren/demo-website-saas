@@ -50,15 +50,6 @@ export const getUsers = async (req: Request, res: Response) => {
                     status: true,
                     createdAt: true,
                     updatedAt: true,
-                    organizationUsers: {
-                        include: {
-                            organization: {
-                                select: {
-                                    name: true,
-                                },
-                            },
-                        },
-                    },
                 },
             }),
             prisma.user.count({ where }),
@@ -143,7 +134,6 @@ export const deleteUser = async (req: Request, res: Response) => {
         await prisma.user.delete({ where: { id } });
 
         await auditLoggingService.logEvent({
-            organizationId: 'SYSTEM',
             userId: adminUserId,
             action: 'USER_DELETED',
             resource: 'User',
@@ -166,7 +156,6 @@ export const banUser = async (req: Request, res: Response) => {
         });
 
         await auditLoggingService.logEvent({
-            organizationId: 'SYSTEM',
             userId: (req as any).user?.userId,
             action: 'USER_BANNED',
             resource: 'User',
@@ -190,7 +179,6 @@ export const suspendUser = async (req: Request, res: Response) => {
         });
 
         await auditLoggingService.logEvent({
-            organizationId: 'SYSTEM',
             userId: (req as any).user?.userId,
             action: 'USER_SUSPENDED',
             resource: 'User',

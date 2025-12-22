@@ -17,7 +17,7 @@ router.get('/stats', authenticate, restrictTo('ADMIN'), async (req, res) => {
             totalUsers,
             activeSites,
         ] = await Promise.all([
-            prisma.organization.count(),
+            prisma.user.count(),
             prisma.site.count(),
             prisma.user.count(),
             prisma.site.count({

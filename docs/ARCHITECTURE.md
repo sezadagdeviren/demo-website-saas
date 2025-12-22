@@ -153,12 +153,12 @@ Admin:         http://[slug].demosaas.com/admin
 -- Tek database, tüm tenant'lar aynı tablolarda
 Sites
   - id
-  - organizationId  <- Tenant separator
+  - userId          <- Tenant separator
   - environment     <- DEMO / PRODUCTION
   
 Users
   - id
-  - organizationId
+  - role
 ```
 
 **장점:**
@@ -171,12 +171,12 @@ Users
 - ❌ Scalability limits
 - ❌ Performance (çok tenant için)
 
-### Future: Database per Tenant (GELECEK)
+### Future: Database per User (GELECEK)
 
 **Premium müşteriler için:**
 ```
-Organization A → database_org_a
-Organization B → database_org_b
+User A → database_user_a
+User B → database_user_b
 ```
 
 ---

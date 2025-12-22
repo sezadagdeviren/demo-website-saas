@@ -10,8 +10,7 @@ export class AuditLoggingService {
    * Log an audit event
    */
   async logEvent(data: {
-    organizationId: string;
-    userId?: string;
+    userId: string;
     action: string;
     resource: string;
     resourceId?: string;
@@ -19,12 +18,11 @@ export class AuditLoggingService {
     ipAddress?: string;
     userAgent?: string;
   }): Promise<void> {
-    const log = tenantLogger(data.organizationId);
+    const log = tenantLogger(data.userId);
 
     try {
       await prisma.auditLog.create({
         data: {
-          organizationId: data.organizationId,
           userId: data.userId,
           action: data.action,
           resource: data.resource,
@@ -52,7 +50,6 @@ export class AuditLoggingService {
    * Log data access
    */
   async logDataAccess(
-    organizationId: string,
     userId: string,
     resource: string,
     resourceId: string,
@@ -60,7 +57,6 @@ export class AuditLoggingService {
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: `DATA_${operation}`,
       resource,
@@ -76,13 +72,11 @@ export class AuditLoggingService {
    * Log authentication events
    */
   async logAuthentication(
-    organizationId: string,
     userId: string,
     action: 'LOGIN' | 'LOGOUT' | 'LOGIN_FAILED' | 'PASSWORD_CHANGED' | 'PASSWORD_RESET',
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: `AUTH_${action}`,
       resource: 'User',
@@ -98,14 +92,12 @@ export class AuditLoggingService {
    * Log payment events
    */
   async logPayment(
-    organizationId: string,
     userId: string,
     action: 'PAYMENT_INITIATED' | 'PAYMENT_SUCCEEDED' | 'PAYMENT_FAILED' | 'REFUND_PROCESSED',
     resourceId: string,
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: `PAYMENT_${action}`,
       resource: 'Payment',
@@ -121,14 +113,12 @@ export class AuditLoggingService {
    * Log subscription events
    */
   async logSubscription(
-    organizationId: string,
     userId: string,
     action: 'SUBSCRIPTION_CREATED' | 'SUBSCRIPTION_UPDATED' | 'SUBSCRIPTION_CANCELED' | 'SUBSCRIPTION_RENEWED',
     resourceId: string,
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: `SUBSCRIPTION_${action}`,
       resource: 'Subscription',
@@ -144,15 +134,15 @@ export class AuditLoggingService {
    * Log tenant lifecycle events
    */
   async logTenantLifecycle(
-    organizationId: string,
+    userId: string,
     action: 'TENANT_CREATED' | 'TENANT_UPDATED' | 'TENANT_SUSPENDED' | 'TENANT_ACTIVATED' | 'TENANT_DELETED',
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
+      userId,
       action: `TENANT_${action}`,
-      resource: 'Organization',
-      resourceId: organizationId,
+      resource: 'User',
+      resourceId: userId,
       metadata: {
         ...(metadata as Record<string, any> || {}),
         tenantAction: action,
@@ -164,14 +154,12 @@ export class AuditLoggingService {
    * Log feature flag changes
    */
   async logFeatureFlagChange(
-    organizationId: string,
     userId: string,
     featureName: string,
     action: 'ENABLED' | 'DISABLED',
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: `FEATURE_${action}`,
       resource: 'FeatureFlag',
@@ -188,7 +176,6 @@ export class AuditLoggingService {
    * Log API access
    */
   async logApiAccess(
-    organizationId: string,
     userId: string,
     endpoint: string,
     method: string,
@@ -197,7 +184,6 @@ export class AuditLoggingService {
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: 'API_ACCESS',
       resource: 'API',
@@ -216,7 +202,6 @@ export class AuditLoggingService {
    * Log security events
    */
   async logSecurityEvent(
-    organizationId: string,
     userId: string,
     action: 'SUSPICIOUS_ACTIVITY' | 'RATE_LIMIT_EXCEEDED' | 'UNAUTHORIZED_ACCESS' | 'DATA_BREACH_ATTEMPT',
     resource: string,
@@ -224,7 +209,6 @@ export class AuditLoggingService {
     metadata?: Record<string, any>
   ): Promise<void> {
     await this.logEvent({
-      organizationId,
       userId,
       action: `SECURITY_${action}`,
       resource,
@@ -238,13 +222,13 @@ export class AuditLoggingService {
   }
 
   /**
-   * Get audit logs for an organization
+   * Get audit logs for a user
    */
   /**
-   * Get audit logs (supports both organization-scoped and global)
+   * Get audit logs (supports both user-scoped and global)
    */
   async getAuditLogs(
-    organizationId?: string,
+    userId?: string,
     options: {
       page?: number;
       limit?: number;
@@ -260,8 +244,8 @@ export class AuditLoggingService {
     page: number;
     limit: number;
   }> {
-    // If organizationId is provided, use tenant logger, otherwise use global logger
-    const log = organizationId ? tenantLogger(organizationId) : logger;
+    // If userId is provided, use tenant logger, otherwise use global logger
+    const log = userId ? tenantLogger(userId) : logger;
 
     try {
       const {
@@ -278,8 +262,8 @@ export class AuditLoggingService {
 
       const where: any = {};
 
-      if (organizationId) {
-        where.organizationId = organizationId;
+      if (userId) {
+        where.userId = userId;
       }
 
       if (action) {
@@ -310,7 +294,7 @@ export class AuditLoggingService {
         prisma.auditLog.count({ where }),
       ]);
 
-      log.debug(`Retrieved ${logs.length} audit logs${organizationId ? ` for organization ${organizationId}` : ' (global)'}`);
+      log.debug(`Retrieved ${logs.length} audit logs${userId ? ` for user ${userId}` : ' (global)'}`);
 
       return {
         logs,
@@ -325,16 +309,15 @@ export class AuditLoggingService {
   }
 
   /**
-   * Get audit statistics for an organization
+   * Get audit statistics for a user
    */
-  async getAuditStats(organizationId: string, days: number = 30): Promise<{
+  async getAuditStats(userId: string, days: number = 30): Promise<{
     totalEvents: number;
     eventsByAction: Record<string, number>;
     eventsByResource: Record<string, number>;
-    eventsByUser: Record<string, number>;
     dailyEvents: Array<{ date: string; count: number }>;
   }> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const startDate = new Date();
@@ -342,19 +325,17 @@ export class AuditLoggingService {
 
       const logs = await prisma.auditLog.findMany({
         where: {
-          organizationId,
+          userId,
           createdAt: {
             gte: startDate,
           },
         },
-        // Note: User relation not available in current schema
       });
 
       const stats = {
         totalEvents: logs.length,
         eventsByAction: {} as Record<string, number>,
         eventsByResource: {} as Record<string, number>,
-        eventsByUser: {} as Record<string, number>,
         dailyEvents: [] as Array<{ date: string; count: number }>,
       };
 
@@ -368,12 +349,6 @@ export class AuditLoggingService {
         // Count by resource
         stats.eventsByResource[logEntry.resource] = (stats.eventsByResource[logEntry.resource] || 0) + 1;
 
-        // Count by user
-        if (logEntry.userId) {
-          const userKey = logEntry.userId; // User relation not available
-          stats.eventsByUser[userKey] = (stats.eventsByUser[userKey] || 0) + 1;
-        }
-
         // Count by day
         const date = logEntry.createdAt.toISOString().split('T')[0];
         dailyCounts[date] = (dailyCounts[date] || 0) + 1;
@@ -384,7 +359,7 @@ export class AuditLoggingService {
         .map(([date, count]) => ({ date, count }))
         .sort((a, b) => a.date.localeCompare(b.date));
 
-      log.debug(`Generated audit stats for organization ${organizationId}`);
+      log.debug(`Generated audit stats for user ${userId}`);
 
       return stats;
     } catch (error) {
@@ -394,17 +369,17 @@ export class AuditLoggingService {
   }
 
   /**
-   * Get security events for an organization
+   * Get security events for a user
    */
   async getSecurityEvents(
-    organizationId: string,
+    userId: string,
     days: number = 7
   ): Promise<{
     totalEvents: number;
     eventsByType: Record<string, number>;
     recentEvents: any[];
   }> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
 
     try {
       const startDate = new Date();
@@ -412,7 +387,7 @@ export class AuditLoggingService {
 
       const logs = await prisma.auditLog.findMany({
         where: {
-          organizationId,
+          userId,
           action: {
             startsWith: 'SECURITY_',
           },
@@ -431,7 +406,7 @@ export class AuditLoggingService {
         eventsByType[logEntry.action] = (eventsByType[logEntry.action] || 0) + 1;
       }
 
-      log.debug(`Retrieved ${logs.length} security events for organization ${organizationId}`);
+      log.debug(`Retrieved ${logs.length} security events for user ${userId}`);
 
       return {
         totalEvents: logs.length,
@@ -465,8 +440,8 @@ export class AuditLoggingService {
   /**
    * Clean up old audit logs
    */
-  async cleanupOldLogs(organizationId: string, daysToKeep: number = 90): Promise<number> {
-    const log = tenantLogger(organizationId);
+  async cleanupOldLogs(userId: string, daysToKeep: number = 90): Promise<number> {
+    const log = tenantLogger(userId);
 
     try {
       const cutoffDate = new Date();
@@ -474,7 +449,7 @@ export class AuditLoggingService {
 
       const result = await prisma.auditLog.deleteMany({
         where: {
-          organizationId,
+          userId,
           createdAt: {
             lt: cutoffDate,
           },

@@ -282,7 +282,6 @@ Her tenant için farklı PSP yapılandırması desteklenir:
    ```javascript
    await prisma.auditLog.create({
      data: {
-       organizationId,
        userId,
        action: 'PAYMENT_PROCESSED',
        resource: 'Payment',

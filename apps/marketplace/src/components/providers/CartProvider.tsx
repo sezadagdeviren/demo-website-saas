@@ -15,6 +15,8 @@ export interface CartItem {
     id: string; // Unique ID for this specific cart entry
     template: Template;
     domain?: string;
+    domainStatus?: 'available' | 'taken' | null;
+    domainScenario?: 'DOMAIN_AND_HOSTING' | 'HOSTING_ONLY' | 'DOMAIN_ONLY' | 'SOFTWARE_ONLY';
     hostingPlan?: string;
     extraServices?: string[];
 }

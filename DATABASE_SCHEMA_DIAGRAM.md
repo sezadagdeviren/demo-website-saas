@@ -34,34 +34,6 @@
 └──────────────────┘
 
 
-┌──────────────────────┐
-│   Organization       │
-├──────────────────────┤
-│ id (PK)              │◄────────────┐
-│ name                 │             │
-│ slug (UNIQUE)        │             │
-│ schemaName (UNIQUE)  │             │
-│ createdAt            │             │
-│ updatedAt            │             │
-└──────────────────────┘             │
-        │                            │
-        │ 1:N                        │
-        ▼                            │
-┌──────────────────────┐             │
-│ OrganizationUser     │             │
-├──────────────────────┤             │
-│ id (PK)              │             │
-│ organizationId (FK)  │─────────────┘
-│ userId (FK)          │─────────────┐
-│ role                 │             │
-│ createdAt            │             │
-│ updatedAt            │             │
-└──────────────────────┘             │
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │     User     │
-                              └──────────────┘
 
 
 ┌──────────────────────┐
@@ -83,7 +55,7 @@
 │             Site                 │ │
 ├──────────────────────────────────┤ │
 │ id (PK)                          │ │
-│ organizationId (FK)              │─┼────────┐
+│ userId (FK)                      │◄┼────────┐
 │ templateId (FK)                  │─┘        │
 │ hostingPlanId (FK)               │──────┐   │
 │ name                             │      │   │
@@ -124,7 +96,7 @@
                                               │
                                               ▼
                                     ┌──────────────────┐
-                                    │  Organization    │
+                                    │      User        │
                                     └──────────────────┘
 
 
@@ -230,7 +202,6 @@
 │           Payment                │
 ├──────────────────────────────────┤
 │ id (PK)                          │
-│ organizationId (FK)              │──────┐
 │ userId (FK)                      │──────┼───┐
 │ siteId (FK)                      │──────┼───┼───┐
 │ subscriptionId (FK)              │──────┼───┼───┼───┐
@@ -247,18 +218,17 @@
 │ metadata (JSON)                  │      │   │   │   │
 │ paidAt                           │      │   │   │   │
 │ createdAt, updatedAt             │      │   │   │   │
-└──────────────────────────────────┘      │   │   │   │
-                                          ▼   ▼   ▼   ▼
-                              ┌────────────────────────────┐
-                              │ Org / User / Site / Sub    │
-                              └────────────────────────────┘
+└──────────────────────────────────┘      ▼   ▼   ▼
+                                      ┌────────────────────┐
+                                      │ User / Site / Sub  │
+                                      └────────────────────┘
 
 
 ┌──────────────────────┐
 │   Subscription       │
 ├──────────────────────┤
 │ id (PK)              │
-│ organizationId (FK)  │──────┐
+│ userId (FK)          │──────┐
 │ planId (FK)          │──────┼───┐
 │ status               │      │   │
 │ startDate            │      │   │
@@ -266,12 +236,10 @@
 │ trialEndsAt          │      │   │
 │ canceledAt           │      │   │
 │ createdAt, updatedAt │      │   │
-└──────────────────────┘      │   │
-                              │   │
-                              ▼   ▼
-                        ┌──────────────┐
-                        │  Org / Plan  │
-                        └──────────────┘
+└──────────────────────┘      ▼   ▼
+                         ┌──────────────┐
+                         │ User / Plan  │
+                         └──────────────┘
 
 
 ┌──────────────────────┐
@@ -298,7 +266,7 @@
 │      PaymentIntegration          │
 ├──────────────────────────────────┤
 │ id (PK)                          │
-│ organizationId (FK)              │──────┐
+│ userId (FK)                      │──────┐
 │ type (PAYPAL/IYZICO/PAYTR)       │      │
 │ name                             │      │
 │ config (JSON)                    │      │
@@ -308,7 +276,7 @@
 └──────────────────────────────────┘      │
                                           ▼
                                     ┌──────────────┐
-                                    │ Organization │
+                                    │     User     │
                                     └──────────────┘
 
 
@@ -316,7 +284,7 @@
 │   TenantSettings     │
 ├──────────────────────┤
 │ id (PK)              │
-│ organizationId (FK)  │──────┐
+│ userId (FK, UNIQUE)  │──────┐
 │ status               │      │
 │ onboardingCompleted  │      │
 │ offboardingReason    │      │
@@ -333,7 +301,7 @@
 │    UsageQuota        │
 ├──────────────────────┤
 │ id (PK)              │
-│ organizationId (FK)  │──────┐
+│ userId (FK, UNIQUE)  │──────┐
 │ quotaType            │      │
 │ limit                │      │
 │ used                 │      │
@@ -350,7 +318,7 @@
 │    FeatureFlag       │
 ├──────────────────────┤
 │ id (PK)              │
-│ organizationId (FK)  │──────┐
+│ userId (FK, UNIQUE)  │──────┐
 │ name                 │      │
 │ isEnabled            │      │
 │ createdAt, updatedAt │      │
@@ -365,7 +333,7 @@
 │     AuditLog         │
 ├──────────────────────┤
 │ id (PK)              │
-│ organizationId (FK)  │──────┐
+│ userId (FK)          │──────┐
 │ userId               │      │
 │ action               │      │
 │ resource             │      │
@@ -619,12 +587,8 @@ QuotaType:
 1. User ──1:N──> Session
    - One user can have multiple active sessions
 
-2. User ──N:M──> Organization (via OrganizationUser)
-   - Users can belong to multiple organizations
-   - Organizations can have multiple users
-
-3. Organization ──1:N──> Site
-   - One organization can have multiple sites
+3. User ──1:N──> Site
+   - One user can have multiple sites
 
 4. Template ──1:N──> Site
    - One template can be used by multiple sites
@@ -644,23 +608,23 @@ QuotaType:
 9. HostingPlan ──1:N──> Site
    - One hosting plan can be used by multiple sites
 
-10. Organization ──1:N──> Payment
-    - One organization can have multiple payments
+10. User ──1:N──> Payment
+    - One user can have multiple payments
 
-11. Organization ──1:N──> Subscription
-    - One organization can have multiple subscriptions
+11. User ──1:N──> Subscription
+    - One user can have multiple subscriptions
 
 12. Plan ──1:N──> Subscription
     - One plan can have multiple subscriptions
 
-13. Organization ──1:N──> AuditLog
-    - One organization can have multiple audit logs
+13. User ──1:N──> AuditLog
+    - One user can have multiple audit logs
 
-14. Organization ──1:N──> FeatureFlag
-    - One organization can have multiple feature flags
+14. User ──1:N──> FeatureFlag
+    - One user can have multiple feature flags
 
-15. Organization ──1:N──> UsageQuota
-    - One organization can have multiple usage quotas
+15. User ──1:N──> UsageQuota
+    - One user can have multiple usage quotas
 ```
 
 ---
@@ -675,26 +639,22 @@ QuotaType:
 Unique Indexes:
   - User.email
   - Session.token
-  - Organization.slug
-  - Organization.schemaName
-  - Site(organizationId, slug, environment)
+  - Site(userId, slug, environment)
   - Domain.domain
   - Payment.invoiceNumber
-  - OrganizationUser(organizationId, userId)
-  - FeatureFlag(organizationId, name)
-  - UsageQuota(organizationId, quotaType)
+  - FeatureFlag(userId, name)
+  - UsageQuota(userId, quotaType)
   - SiteConfiguration.siteId
   - HostingConfiguration.siteId
-  - TenantSettings.organizationId
+  - TenantSettings.userId
 
 Primary Keys:
   - All tables have 'id' as primary key (CUID)
 
 Foreign Key Indexes (Recommended):
-  - Site.organizationId
+  - Site.userId
   - Site.templateId
   - Site.hostingPlanId
-  - Payment.organizationId
   - Payment.userId
   - Payment.siteId
   - Deployment.siteId

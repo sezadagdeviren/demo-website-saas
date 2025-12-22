@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { 
-  createTenant, 
-  completeOnboarding, 
-  startOffboarding, 
-  getTenantStatus 
+import {
+  createTenant,
+  completeOnboarding,
+  startOffboarding,
+  getTenantStatus
 } from '../controllers/tenantController';
 import { authenticate, restrictTo, checkTenantAccess } from '../middleware/authMiddleware';
 import { identifyTenant, requireTenant } from '../middleware/tenantMiddleware';
@@ -27,7 +27,7 @@ router.get('/status', getTenantStatus);
 router.use(restrictTo('ADMIN'));
 
 // These routes are only accessible by platform admins
-router.post('/offboarding/complete/:organizationId', async (req, res, next) => {
+router.post('/offboarding/complete/:userId', async (req, res, next) => {
   try {
     // Implementation for admin to complete offboarding
     res.status(200).json({ status: 'success' });

@@ -14,8 +14,8 @@ export class TenantSchemaService {
   /**
    * Create a new tenant schema
    */
-  async createTenantSchema(organizationId: string, schemaName: string): Promise<void> {
-    const log = tenantLogger(organizationId);
+  async createTenantSchema(userId: string, schemaName: string): Promise<void> {
+    const log = tenantLogger(userId);
     log.info(`Creating tenant schema: ${schemaName}`);
 
     try {
@@ -26,7 +26,7 @@ export class TenantSchemaService {
       await this.createTenantTables(schemaName);
 
       // Set up row-level security policies
-      await this.setupRowLevelSecurity(schemaName, organizationId);
+      await this.setupRowLevelSecurity(schemaName, userId);
 
       // Create indexes for performance
       await this.createTenantIndexes(schemaName);
@@ -44,8 +44,8 @@ export class TenantSchemaService {
   /**
    * Drop a tenant schema
    */
-  async dropTenantSchema(organizationId: string, schemaName: string): Promise<void> {
-    const log = tenantLogger(organizationId);
+  async dropTenantSchema(userId: string, schemaName: string): Promise<void> {
+    const log = tenantLogger(userId);
     log.info(`Dropping tenant schema: ${schemaName}`);
 
     try {
@@ -75,7 +75,7 @@ export class TenantSchemaService {
         is_published BOOLEAN DEFAULT false,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.products (
@@ -89,7 +89,7 @@ export class TenantSchemaService {
         images JSONB,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.orders (
@@ -102,7 +102,7 @@ export class TenantSchemaService {
         shipping_address JSONB,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.order_items (
@@ -112,7 +112,7 @@ export class TenantSchemaService {
         quantity INTEGER NOT NULL,
         price DECIMAL(10,2) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.blog_posts (
@@ -127,7 +127,7 @@ export class TenantSchemaService {
         published_at TIMESTAMP,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.portfolio_items (
@@ -140,7 +140,7 @@ export class TenantSchemaService {
         is_featured BOOLEAN DEFAULT false,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.categories (
@@ -151,7 +151,7 @@ export class TenantSchemaService {
         parent_id INTEGER REFERENCES ${schemaName}.categories(id) ON DELETE SET NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.tags (
@@ -159,7 +159,7 @@ export class TenantSchemaService {
         name VARCHAR(255) NOT NULL,
         slug VARCHAR(255) UNIQUE NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.media (
@@ -171,7 +171,7 @@ export class TenantSchemaService {
         url VARCHAR(500),
         alt_text VARCHAR(255),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL
+        user_id UUID NOT NULL
       )`,
 
       `CREATE TABLE IF NOT EXISTS ${schemaName}.settings (
@@ -180,8 +180,8 @@ export class TenantSchemaService {
         value JSONB,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        organization_id UUID NOT NULL,
-        UNIQUE(key, organization_id)
+        user_id UUID NOT NULL,
+        UNIQUE(key, user_id)
       )`,
     ];
 
@@ -193,67 +193,67 @@ export class TenantSchemaService {
   /**
    * Set up row-level security policies
    */
-  private async setupRowLevelSecurity(schemaName: string, organizationId: string): Promise<void> {
+  private async setupRowLevelSecurity(schemaName: string, userId: string): Promise<void> {
     const policies = [
       // Pages table policies
       `ALTER TABLE ${schemaName}.pages ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY pages_organization_policy ON ${schemaName}.pages
+      `CREATE POLICY pages_user_policy ON ${schemaName}.pages
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Products table policies
       `ALTER TABLE ${schemaName}.products ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY products_organization_policy ON ${schemaName}.products
+      `CREATE POLICY products_user_policy ON ${schemaName}.products
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Orders table policies
       `ALTER TABLE ${schemaName}.orders ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY orders_organization_policy ON ${schemaName}.orders
+      `CREATE POLICY orders_user_policy ON ${schemaName}.orders
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Order items table policies
       `ALTER TABLE ${schemaName}.order_items ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY order_items_organization_policy ON ${schemaName}.order_items
+      `CREATE POLICY order_items_user_policy ON ${schemaName}.order_items
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Blog posts table policies
       `ALTER TABLE ${schemaName}.blog_posts ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY blog_posts_organization_policy ON ${schemaName}.blog_posts
+      `CREATE POLICY blog_posts_user_policy ON ${schemaName}.blog_posts
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Portfolio items table policies
       `ALTER TABLE ${schemaName}.portfolio_items ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY portfolio_items_organization_policy ON ${schemaName}.portfolio_items
+      `CREATE POLICY portfolio_items_user_policy ON ${schemaName}.portfolio_items
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Categories table policies
       `ALTER TABLE ${schemaName}.categories ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY categories_organization_policy ON ${schemaName}.categories
+      `CREATE POLICY categories_user_policy ON ${schemaName}.categories
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Tags table policies
       `ALTER TABLE ${schemaName}.tags ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY tags_organization_policy ON ${schemaName}.tags
+      `CREATE POLICY tags_user_policy ON ${schemaName}.tags
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Media table policies
       `ALTER TABLE ${schemaName}.media ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY media_organization_policy ON ${schemaName}.media
+      `CREATE POLICY media_user_policy ON ${schemaName}.media
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
 
       // Settings table policies
       `ALTER TABLE ${schemaName}.settings ENABLE ROW LEVEL SECURITY`,
-      `CREATE POLICY settings_organization_policy ON ${schemaName}.settings
+      `CREATE POLICY settings_user_policy ON ${schemaName}.settings
         FOR ALL TO PUBLIC
-        USING (organization_id = '${organizationId}'::uuid)`,
+        USING (user_id = '${userId}'::uuid)`,
     ];
 
     for (const policySQL of policies) {
@@ -269,46 +269,46 @@ export class TenantSchemaService {
       // Pages indexes
       `CREATE INDEX IF NOT EXISTS idx_pages_slug ON ${schemaName}.pages(slug)`,
       `CREATE INDEX IF NOT EXISTS idx_pages_published ON ${schemaName}.pages(is_published)`,
-      `CREATE INDEX IF NOT EXISTS idx_pages_org_id ON ${schemaName}.pages(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_pages_org_id ON ${schemaName}.pages(user_id)`,
 
       // Products indexes
       `CREATE INDEX IF NOT EXISTS idx_products_sku ON ${schemaName}.products(sku)`,
       `CREATE INDEX IF NOT EXISTS idx_products_active ON ${schemaName}.products(is_active)`,
-      `CREATE INDEX IF NOT EXISTS idx_products_org_id ON ${schemaName}.products(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_products_org_id ON ${schemaName}.products(user_id)`,
 
       // Orders indexes
       `CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON ${schemaName}.orders(customer_email)`,
       `CREATE INDEX IF NOT EXISTS idx_orders_status ON ${schemaName}.orders(status)`,
       `CREATE INDEX IF NOT EXISTS idx_orders_created_at ON ${schemaName}.orders(created_at)`,
-      `CREATE INDEX IF NOT EXISTS idx_orders_org_id ON ${schemaName}.orders(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_orders_org_id ON ${schemaName}.orders(user_id)`,
 
       // Blog posts indexes
       `CREATE INDEX IF NOT EXISTS idx_blog_posts_slug ON ${schemaName}.blog_posts(slug)`,
       `CREATE INDEX IF NOT EXISTS idx_blog_posts_published ON ${schemaName}.blog_posts(is_published)`,
-      `CREATE INDEX IF NOT EXISTS idx_blog_posts_org_id ON ${schemaName}.blog_posts(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_blog_posts_org_id ON ${schemaName}.blog_posts(user_id)`,
 
       // Portfolio items indexes
       `CREATE INDEX IF NOT EXISTS idx_portfolio_featured ON ${schemaName}.portfolio_items(is_featured)`,
       `CREATE INDEX IF NOT EXISTS idx_portfolio_category ON ${schemaName}.portfolio_items(category)`,
-      `CREATE INDEX IF NOT EXISTS idx_portfolio_org_id ON ${schemaName}.portfolio_items(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_portfolio_org_id ON ${schemaName}.portfolio_items(user_id)`,
 
       // Categories indexes
       `CREATE INDEX IF NOT EXISTS idx_categories_slug ON ${schemaName}.categories(slug)`,
       `CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON ${schemaName}.categories(parent_id)`,
-      `CREATE INDEX IF NOT EXISTS idx_categories_org_id ON ${schemaName}.categories(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_categories_org_id ON ${schemaName}.categories(user_id)`,
 
       // Tags indexes
       `CREATE INDEX IF NOT EXISTS idx_tags_slug ON ${schemaName}.tags(slug)`,
-      `CREATE INDEX IF NOT EXISTS idx_tags_org_id ON ${schemaName}.tags(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_tags_org_id ON ${schemaName}.tags(user_id)`,
 
       // Media indexes
       `CREATE INDEX IF NOT EXISTS idx_media_filename ON ${schemaName}.media(filename)`,
       `CREATE INDEX IF NOT EXISTS idx_media_mime_type ON ${schemaName}.media(mime_type)`,
-      `CREATE INDEX IF NOT EXISTS idx_media_org_id ON ${schemaName}.media(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_media_org_id ON ${schemaName}.media(user_id)`,
 
       // Settings indexes
       `CREATE INDEX IF NOT EXISTS idx_settings_key ON ${schemaName}.settings(key)`,
-      `CREATE INDEX IF NOT EXISTS idx_settings_org_id ON ${schemaName}.settings(organization_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_settings_user_id ON ${schemaName}.settings(user_id)`,
     ];
 
     for (const indexSQL of indexes) {
@@ -433,9 +433,9 @@ export class TenantSchemaService {
   async migrateTenantData(
     sourceSchema: string,
     targetSchema: string,
-    organizationId: string
+    userId: string
   ): Promise<void> {
-    const log = tenantLogger(organizationId);
+    const log = tenantLogger(userId);
     log.info(`Migrating tenant data from ${sourceSchema} to ${targetSchema}`);
 
     try {
@@ -455,7 +455,7 @@ export class TenantSchemaService {
         await prisma.$executeRawUnsafe(`
           INSERT INTO ${targetSchema}.${tableName}
           SELECT * FROM ${sourceSchema}.${tableName}
-          WHERE organization_id = '${organizationId}'::uuid
+          WHERE user_id = '${userId}'::uuid
           ON CONFLICT DO NOTHING
         `);
 

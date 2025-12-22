@@ -1,5 +1,6 @@
 import { DomainStatus, prisma } from '@demo-saas/database';
 import { getCloudflareClient, DNSRecord } from './cloudflareClient';
+import { checkDomainAvailability } from '../utils/whois-util';
 
 export interface AddDomainInput {
     siteId: string;
@@ -19,6 +20,16 @@ export interface VerifyDomainResult {
  */
 export class DomainService {
     private cloudflare = getCloudflareClient();
+
+    /**
+     * Check if a domain is available
+     */
+    async checkAvailability(domain: string) {
+        if (!this.isValidDomain(domain)) {
+            throw new Error('Invalid domain format');
+        }
+        return await checkDomainAvailability(domain);
+    }
 
     /**
      * Add a custom domain to a site
@@ -43,7 +54,6 @@ export class DomainService {
         // Check if site exists
         const site = await prisma.site.findUnique({
             where: { id: siteId },
-            include: { organization: true },
         });
 
         if (!site) {
@@ -74,9 +84,7 @@ export class DomainService {
                 dnsVerified: false,
             },
             include: {
-                site: {
-                    include: { organization: true },
-                },
+                site: true,
             },
         });
 
@@ -266,9 +274,7 @@ export class DomainService {
         return prisma.domain.findUnique({
             where: { id: domainId },
             include: {
-                site: {
-                    include: { organization: true },
-                },
+                site: true,
             },
         });
     }

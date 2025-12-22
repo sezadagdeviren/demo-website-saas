@@ -5,14 +5,9 @@ async function main() {
     console.log('🌱 Seeding mock payments for testing...');
 
     try {
-        // 1. Get existing users and organizations
-        const orgs = await prisma.organization.findMany({
+        // 1. Get existing users with sites
+        const users = await prisma.user.findMany({
             include: {
-                organizationUsers: {
-                    include: {
-                        user: true
-                    }
-                },
                 sites: {
                     include: {
                         template: true
@@ -22,20 +17,20 @@ async function main() {
             take: 5
         });
 
-        if (orgs.length === 0) {
-            console.log('❌ No organizations found. Cannot create payments.');
+        if (users.length === 0) {
+            console.log('❌ No users found. Cannot create payments.');
             return;
         }
 
-        console.log(`Found ${orgs.length} organizations.`);
+        console.log(`Found ${users.length} users.`);
 
         // 2. Create mock payments
-        for (const org of orgs) {
-            if (!org.sites || org.sites.length === 0) continue;
+        for (const user of users) {
+            if (!user.sites || user.sites.length === 0) continue;
 
-            const site = org.sites[0]; // Use the first site
+            const site = user.sites[0]; // Use the first site
 
-            console.log(`Creating payment for Org: ${org.name}, Site: ${site.name}`);
+            console.log(`Creating payment for User: ${user.email}, Site: ${site.name}`);
 
             await prisma.payment.create({
                 data: {
@@ -44,7 +39,7 @@ async function main() {
                     status: 'COMPLETED',
                     method: 'CREDIT_CARD',
                     provider: 'STRIPE',
-                    organizationId: org.id,
+                    userId: user.id,
                     siteId: site.id,
                     invoiceNumber: `INV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
                     description: `Purchase for ${site.name} (${site.template.name})`,

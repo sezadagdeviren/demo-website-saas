@@ -8,7 +8,7 @@ declare global {
   namespace Express {
     interface Request {
       tenantId?: string;
-      organizationId?: string;
+      userId?: string;
       tenantPrisma?: typeof prisma;
     }
   }
@@ -41,14 +41,14 @@ export const identifyTenant = async (
       const subdomain = host.split('.')[0];
 
       if (subdomain && subdomain !== 'www' && subdomain !== 'api') {
-        // Look up organization by slug
-        const organization = await prisma.organization.findUnique({
+        // Look up site by slug
+        const site = await prisma.site.findFirst({
           where: { slug: subdomain },
-          select: { id: true, slug: true },
+          select: { id: true, slug: true, userId: true },
         });
 
-        if (organization) {
-          tenantId = organization.slug;
+        if (site) {
+          tenantId = site.userId;
         }
       }
     }
@@ -62,42 +62,34 @@ export const identifyTenant = async (
         where: { domain: host },
         include: {
           site: {
-            select: { organizationId: true }
+            select: { userId: true }
           }
         },
       });
 
       if (domain && domain.site) {
-        // Get organization by ID
-        const organization = await prisma.organization.findUnique({
-          where: { id: domain.site.organizationId },
-          select: { slug: true },
-        });
-
-        if (organization) {
-          tenantId = organization.slug;
-        }
+        tenantId = domain.site.userId;
       }
     }
 
     // If tenant ID is found, attach it to the request
     if (tenantId) {
-      // Get organization by slug
-      const organization = await prisma.organization.findUnique({
-        where: { slug: tenantId },
-        select: { id: true, schemaName: true },
+      // Get user
+      const user = await prisma.user.findUnique({
+        where: { id: tenantId },
+        select: { id: true },
       });
 
-      if (!organization) {
+      if (!user) {
         return next(new AppError('Tenant not found', 404));
       }
 
       // Attach tenant info to request
       req.tenantId = tenantId;
-      req.organizationId = organization.id;
+      req.userId = user.id;
 
       // Log tenant request
-      logger.debug(`Request for tenant: ${tenantId}`, {
+      logger.debug(`Request for tenant user: ${tenantId}`, {
         tenantId,
         path: req.path,
         method: req.method,

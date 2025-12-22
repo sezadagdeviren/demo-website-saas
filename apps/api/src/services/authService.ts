@@ -67,7 +67,7 @@ export class AuthService {
     // Hash password
     const hashedPassword = await hash(password, 10);
 
-    // Create user with organization in a transaction
+    // Create user in a transaction
     const result = await prisma.$transaction(async (tx) => {
       // Create user
       const user = await tx.user.create({
@@ -87,25 +87,7 @@ export class AuthService {
         } as any,
       });
 
-      // Create default organization for user
-      const organization = await tx.organization.create({
-        data: {
-          name: companyName || `${name}'s Organization`,
-          slug: email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-'),
-          schemaName: `org_${email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
-        },
-      });
-
-      // Link user to organization as owner
-      await tx.organizationUser.create({
-        data: {
-          userId: user.id,
-          organizationId: organization.id,
-          role: 'OWNER',
-        },
-      });
-
-      return { user, organization };
+      return { user };
     });
 
     // Create session and token
@@ -113,13 +95,12 @@ export class AuthService {
 
     // Audit log
     await auditLoggingService.logAuthentication(
-      result.organization.id,
       result.user.id,
       'LOGIN', // First login after register
       { isFirstLogin: true }
     );
 
-    logger.info(`User registered: ${result.user.id} with organization: ${result.organization.id}`);
+    logger.info(`User registered: ${result.user.id}`);
 
     return {
       userId: result.user.id,
@@ -157,19 +138,11 @@ export class AuthService {
     // Create session and token
     const { token, expiresAt } = await this.createSession(user.id);
 
-    // Get user's primary organization for audit logging
-    const primaryOrg = await prisma.organizationUser.findFirst({
-      where: { userId: user.id },
-      select: { organizationId: true }
-    });
-
-    if (primaryOrg) {
-      await auditLoggingService.logAuthentication(
-        primaryOrg.organizationId,
-        user.id,
-        'LOGIN'
-      );
-    }
+    // Audit logging
+    await auditLoggingService.logAuthentication(
+      user.id,
+      'LOGIN'
+    );
 
     logger.info(`User logged in: ${user.id}`);
 
@@ -252,11 +225,6 @@ export class AuthService {
         zip: true,
         isEmailVerified: true,
         createdAt: true,
-        organizationUsers: {
-          include: {
-            organization: true,
-          },
-        },
       } as any,
     });
 
@@ -281,12 +249,7 @@ export class AuthService {
       zip: userData.zip,
       isEmailVerified: userData.isEmailVerified,
       createdAt: userData.createdAt,
-      organizations: (userData.organizationUsers || []).map((ou: any) => ({
-        id: ou.organization.id,
-        name: ou.organization.name,
-        slug: ou.organization.slug,
-        role: ou.role,
-      })),
+      organizations: [], // Legacy field for compatibility
     };
   }
 
