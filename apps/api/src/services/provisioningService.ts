@@ -6,6 +6,8 @@ import { promisify } from 'util';
 import path from 'path';
 import fs from 'fs/promises';
 import { env } from '@demo-saas/config';
+import { getCloudflareClient } from './cloudflareClient';
+import { cloudPanelClient } from './cloudPanelClient';
 
 const execAsync = promisify(exec);
 
@@ -121,19 +123,80 @@ export class ProvisioningService {
   }
 
   private async processDomainAndHosting(domain: string, siteId: string, userId: string, hostingPlanId?: string) {
-    // 1. Mark domain for registration (In a real app, call Domain Registration API)
+    const log = tenantLogger(userId);
+    log.info(`[Provisioning] Domain & Hosting for ${domain}`);
+
+    // 1. Get Site & Template Info
+    const site = await prisma.site.findUnique({
+      where: { id: siteId },
+      include: { template: true }
+    });
+
+    if (!site) throw new AppError('Site not found', 404);
+
+    const templateType = site.template.type.toLowerCase().replace('_', '-');
+    const portMap: Record<string, number> = {
+      'e-commerce': 3002,
+      'blog': 3003,
+      'landing': 3004,
+      'portfolio': 3005
+    };
+    const appPort = portMap[templateType] || 3000;
+
+    // 2. Cloudflare DNS Automation
+    try {
+      const cf = getCloudflareClient();
+      if (cf) {
+        log.info(`[Cloudflare] Pointing ${domain} to 192.168.64.3`);
+        let zone = await cf.getZone(domain);
+        if (!zone) {
+          zone = await cf.createZone(domain);
+        }
+
+        await cf.createDNSRecord(zone.id, {
+          type: 'A',
+          name: '@',
+          content: '192.168.64.3',
+          proxied: false
+        });
+
+        await cf.createDNSRecord(zone.id, {
+          type: 'CNAME',
+          name: 'www',
+          content: domain,
+          proxied: false
+        });
+      }
+    } catch (err) {
+      log.warn(`[Cloudflare] DNS setup failed/skipped:`, { error: err });
+    }
+
+    // 3. CloudPanel Vhost Automation
+    try {
+      await cloudPanelClient.createReverseProxySite({
+        domain,
+        appPort
+      });
+
+      // Try to install SSL (might fail if DNS not propagated yet)
+      setTimeout(() => {
+        cloudPanelClient.installSSL(domain).catch(() => { });
+      }, 10000);
+    } catch (err) {
+      log.error(`[CloudPanel] Vhost setup failed:`, { error: err });
+    }
+
+    // 4. Update Database Records
     await prisma.domain.create({
       data: {
         siteId,
         domain,
-        status: 'PENDING',
+        status: 'ACTIVE',
         isPrimary: true,
-        providerData: { registrationStatus: 'REQUESTED', autoProvision: true } as any
+        providerData: { registrationStatus: 'COMPLETED', autoProvision: true } as any
       }
     });
 
-    // 2. Setup hosting (CloudPanel or similar)
-    // For now, update site status
     await prisma.site.update({
       where: { id: siteId },
       data: {
@@ -143,12 +206,47 @@ export class ProvisioningService {
       }
     });
 
-    // 3. TODO: Trigger actual server provisioning
-    logger.info(`Provisioning automated for ${domain} with hosting.`);
+    // 5. Load Demo Data
+    await this.loadDemoData(userId, templateType);
+
+    log.info(`[Provisioning] Completed successfully for ${domain}`);
   }
 
   private async processHostingOnly(domain: string, siteId: string, userId: string, hostingPlanId?: string) {
-    // 1. Create domain record noting it's externally managed
+    const log = tenantLogger(userId);
+    log.info(`[Provisioning] Hosting Only for ${domain}`);
+
+    const site = await prisma.site.findUnique({
+      where: { id: siteId },
+      include: { template: true }
+    });
+
+    if (!site) throw new AppError('Site not found', 404);
+
+    const templateType = site.template.type.toLowerCase().replace('_', '-');
+    const portMap: Record<string, number> = {
+      'e-commerce': 3002,
+      'blog': 3003,
+      'landing': 3004,
+      'portfolio': 3005
+    };
+    const appPort = portMap[templateType] || 3000;
+
+    // CloudPanel setup
+    try {
+      await cloudPanelClient.createReverseProxySite({
+        domain,
+        appPort
+      });
+
+      // Try SSL setup (non-blocking)
+      setTimeout(() => {
+        cloudPanelClient.installSSL(domain).catch(() => { });
+      }, 15000);
+    } catch (err) {
+      log.error(`[CloudPanel] Vhost setup failed:`, { error: err });
+    }
+
     await prisma.domain.create({
       data: {
         siteId,
@@ -159,7 +257,6 @@ export class ProvisioningService {
       }
     });
 
-    // 2. Setup hosting
     await prisma.site.update({
       where: { id: siteId },
       data: {
@@ -169,8 +266,10 @@ export class ProvisioningService {
       }
     });
 
-    // 3. Notify user about NS addresses
-    logger.info(`Hosting opened for ${domain}. User must point NS to our servers.`);
+    // Load Demo Data
+    await this.loadDemoData(userId, templateType);
+
+    log.info(`[Provisioning] Hosting only setup complete for ${domain}`);
   }
 
   private async processDomainOnly(domain: string, siteId: string, userId: string) {

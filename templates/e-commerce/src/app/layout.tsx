@@ -37,9 +37,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ThemeProvider theme={lightTheme}>
-      <LayoutContent>{children}</LayoutContent>
-    </ThemeProvider>
+    <html lang="en">
+      <body className={inter.className}>
+        <ThemeProvider theme={lightTheme}>
+          <LayoutContent>{children}</LayoutContent>
+        </ThemeProvider>
+      </body>
+    </html>
   );
 }
 
@@ -54,14 +58,10 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <div className="flex flex-col min-h-screen">
-          <Header siteConfig={dynamicSiteConfig} />
-          <main className="flex-grow">{children}</main>
-          <Footer siteConfig={dynamicSiteConfig} />
-        </div>
-      </body>
-    </html>
+    <div className="flex flex-col min-h-screen">
+      <Header siteConfig={dynamicSiteConfig} />
+      <main className="flex-grow">{children}</main>
+      <Footer siteConfig={dynamicSiteConfig} />
+    </div>
   );
 }

@@ -34,6 +34,8 @@ app.use(cors({
     /^https?:\/\/.*\.demosaas\.local$/, // Allow all subdomains of demosaas.local with http or https
     'https://admin.digitalcrossmarketing.com',
     'https://api.digitalcrossmarketing.com',
+    'https://digitalcrossmarketing.com',
+    /^https?:\/\/.*\.digitalcrossmarketing\.com$/, // Allow all subdomains of digitalcrossmarketing.com
     'http://192.168.64.3',
     'https://192.168.64.3',
     /^https?:\/\/192\.168\.64\.3(:\d+)?$/, // Allow any port on VM IP
