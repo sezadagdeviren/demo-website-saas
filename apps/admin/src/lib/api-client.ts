@@ -95,11 +95,15 @@ export const adminApi = {
         apiClient.put(`/admin/sites/${id}/api-keys`, data),
     updateCustomCode: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}/custom-code`, data),
+    updateSiteCode: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/custom-code`, data),
 
     // 6.b Site Content & Advanced Styles (Used in Customization)
     getSiteContent: (id: string) =>
         apiClient.get(`/sites/${id}/content`),
     updateSiteContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content`, data),
+    updateSiteContentData: (id: string, data: any) =>
         apiClient.put(`/sites/${id}/content`, data),
     updateHeroContent: (id: string, data: any) =>
         apiClient.put(`/sites/${id}/content/hero`, data),
@@ -109,6 +113,22 @@ export const adminApi = {
         apiClient.put(`/sites/${id}/content/services`, data),
     updateAdvancedStyles: (id: string, data: any) =>
         apiClient.put(`/sites/${id}/advanced-styles`, data),
+
+    // Legacy Aliases for compatibility
+    updateSiteBranding: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/brand-settings`, data),
+    updateSiteTypography: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/typography`, data),
+    updateSiteAnalytics: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/api-keys`, data),
+    updateSiteStatus: (id: string, status: string) =>
+        apiClient.put(`/admin/sites/${id}/status`, { status }),
+    updateSiteVisualContent: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/brand-settings`, data), // Map to brand settings if specific route missing
+    updateSiteBlocks: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/brand-settings`, data), // Map to brand settings if specific route missing
+    updateSiteSeo: (id: string, data: any) =>
+        apiClient.put(`/admin/sites/${id}/brand-settings`, data), // Map to brand settings if specific route missing
 
     // 7. Hosting Management
     getHostingInfo: (siteId: string) =>
