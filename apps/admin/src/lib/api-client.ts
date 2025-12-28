@@ -81,6 +81,8 @@ export const adminApi = {
     // 6. Site Advanced Configuration & Customization
     getSiteConfig: (id: string) =>
         apiClient.get(`/admin/sites/${id}/advanced-config`),
+    getAdvancedConfig: (id: string) =>
+        apiClient.get(`/admin/sites/${id}/advanced-config`),
     updateGlobalStyles: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}/global-styles`, data),
     updateBrandSettings: (id: string, data: any) =>
