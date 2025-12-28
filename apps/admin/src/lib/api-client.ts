@@ -135,6 +135,8 @@ export const adminApi = {
         apiClient.get(`/admin/sites/${siteId}/hosting`),
     updateHostingInfo: (siteId: string, data: any) =>
         apiClient.put(`/admin/sites/${siteId}/hosting`, data),
+    updateHostingConfig: (siteId: string, data: any) =>
+        apiClient.put(`/admin/sites/${siteId}/hosting/config`, data),
     testHostingConnection: (siteId: string) =>
         apiClient.post(`/admin/sites/${siteId}/hosting/test-connection`),
     getHostingResources: (siteId: string) =>
