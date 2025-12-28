@@ -37,6 +37,9 @@ export const adminApi = {
     getActivity: () => apiClient.get('/admin/activity'),
     getLogs: (params?: any) => apiClient.get('/admin/logs', { params }),
 
+    exportReport: (type: 'users' | 'sites' | 'payments') =>
+        `${API_URL}/admin/stats/export?type=${type}`,
+
     // 3. Template Management
     getTemplates: (params?: { type?: string; isActive?: boolean }) =>
         apiClient.get('/templates', { params }),
