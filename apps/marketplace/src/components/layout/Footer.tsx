@@ -38,45 +38,46 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-white border-t border-gray-100" aria-labelledby="footer-heading">
+    <footer className="bg-white border-t border-zinc-100" aria-labelledby="footer-heading">
       <h2 id="footer-heading" className="sr-only">
         Footer
       </h2>
-      <div className="mx-auto max-w-7xl px-6 pb-8 pt-16 sm:pt-24 lg:px-8 lg:pt-32">
-        <div className="xl:grid xl:grid-cols-3 xl:gap-8">
-          <div className="space-y-8">
-            <div className="flex items-center space-x-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-100">
-                <span className="text-white font-bold text-xl tracking-tighter">D</span>
+      <div className="mx-auto max-w-7xl px-6 pb-24 pt-24 lg:px-8">
+        <div className="xl:grid xl:grid-cols-3 xl:gap-24">
+          <div className="space-y-12">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 bg-zinc-900 rounded-sm flex items-center justify-center">
+                <span className="text-white font-serif text-xl">D</span>
               </div>
-              <span className="text-2xl font-black text-gray-900 tracking-tighter">DemoSaaS</span>
+              <span className="text-2xl font-serif font-medium tracking-tight text-zinc-900">DigitalCross</span>
             </div>
-            <p className="text-base leading-7 text-gray-600 max-w-xs">
-              Web sitenizi dakikalar içinde oluşturun. Profesyonel şablonlar, yüksek performans ve kolay özelleştirme.
+            <p className="font-sans text-base leading-relaxed text-zinc-500 max-w-sm">
+              Geleceğin dijital dünyasını estetik, performans ve sadelik üzerine inşa ediyoruz.
+              Karmaşıklığı geride bırakın.
             </p>
-            <div className="flex space-x-6">
+            <div className="flex space-x-8">
               {navigation.social.map((item) => (
                 <a
                   key={item.name}
                   href={item.href}
-                  className="text-gray-400 hover:text-indigo-600 transition-all transform hover:scale-110"
+                  className="text-zinc-400 hover:text-zinc-900 transition-colors"
                 >
                   <span className="sr-only">{item.name}</span>
-                  <item.icon className="h-6 w-6" aria-hidden="true" />
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
                 </a>
               ))}
             </div>
           </div>
-          <div className="mt-16 grid grid-cols-2 gap-8 xl:col-span-2 xl:mt-0">
-            <div className="md:grid md:grid-cols-2 md:gap-8">
+          <div className="mt-24 grid grid-cols-2 gap-12 xl:col-span-2 xl:mt-0">
+            <div className="md:grid md:grid-cols-2 md:gap-12">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-900">Ürün</h3>
-                <ul role="list" className="mt-6 space-y-4">
+                <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-widest mb-10">Ürün</h3>
+                <ul role="list" className="space-y-6">
                   {navigation.product.map((item) => (
                     <li key={item.name}>
                       <Link
                         href={item.href}
-                        className="text-sm leading-6 text-gray-600 hover:text-indigo-600 transition-colors"
+                        className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors"
                       >
                         {item.name}
                       </Link>
@@ -84,14 +85,14 @@ export function Footer() {
                   ))}
                 </ul>
               </div>
-              <div className="mt-10 md:mt-0">
-                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-900">Şirket</h3>
-                <ul role="list" className="mt-6 space-y-4">
+              <div className="mt-16 md:mt-0">
+                <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-widest mb-10">Şirket</h3>
+                <ul role="list" className="space-y-6">
                   {navigation.company.map((item) => (
                     <li key={item.name}>
                       <Link
                         href={item.href}
-                        className="text-sm leading-6 text-gray-600 hover:text-indigo-600 transition-colors"
+                        className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors"
                       >
                         {item.name}
                       </Link>
@@ -100,15 +101,15 @@ export function Footer() {
                 </ul>
               </div>
             </div>
-            <div className="md:grid md:grid-cols-2 md:gap-8">
+            <div className="md:grid md:grid-cols-2 md:gap-12">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-widest text-gray-900">Yasal</h3>
-                <ul role="list" className="mt-6 space-y-4">
+                <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-widest mb-10">Yasal</h3>
+                <ul role="list" className="space-y-6">
                   {navigation.legal.map((item) => (
                     <li key={item.name}>
                       <Link
                         href={item.href}
-                        className="text-sm leading-6 text-gray-600 hover:text-indigo-600 transition-colors"
+                        className="text-sm text-zinc-500 hover:text-zinc-900 transition-colors"
                       >
                         {item.name}
                       </Link>
@@ -119,9 +120,9 @@ export function Footer() {
             </div>
           </div>
         </div>
-        <div className="mt-16 border-t border-gray-100 pt-8 sm:mt-20 lg:mt-24">
-          <p className="text-xs leading-5 text-gray-500">
-            &copy; {new Date().getFullYear()} DemoSaaS. Tüm hakları saklıdır. Platform bir <span className="text-indigo-600 font-semibold">DigitalCross Marketing</span> iştirakidir.
+        <div className="mt-24 border-t border-zinc-100 pt-12">
+          <p className="text-xs text-zinc-400 tracking-wide">
+            &copy; {new Date().getFullYear()} DigitalCross Marketing. Tüm hakları saklıdır.
           </p>
         </div>
       </div>
