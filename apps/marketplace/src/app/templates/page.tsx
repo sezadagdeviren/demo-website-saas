@@ -10,6 +10,7 @@ import { TemplatesGridSkeleton } from '@/components/ui/skeleton';
 import { useTemplates } from '@/hooks/useTemplates';
 import { useCart } from '@/components/providers/CartProvider';
 import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 const categories = ['Tümü', 'E-ticaret', 'Landing', 'Portfolio', 'Blog'];
 
@@ -22,29 +23,18 @@ export default function TemplatesPage() {
 
   if (loading) {
     return (
-      <div className="bg-white py-24 sm:py-32">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          {/* Header */}
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-              Şablon Galerisi
-            </h2>
-            <p className="mt-4 text-lg leading-8 text-gray-600">
-              İşinize uygun profesyonel şablonu seçin ve dakikalar içinde web sitenizi oluşturun
-            </p>
+      <div className="bg-white min-h-screen pt-32 lg:pt-48 px-6 pb-32">
+        <div className="max-w-7xl mx-auto">
+          <div className="max-w-3xl">
+            <div className="h-14 w-64 bg-zinc-100 animate-pulse mb-6 rounded-lg"></div>
+            <div className="h-6 w-full bg-zinc-50 animate-pulse mb-12 rounded-lg max-w-xl"></div>
           </div>
-
-          {/* Category Filter Skeleton */}
-          <div className="mt-16 flex flex-wrap justify-center gap-4">
+          <div className="flex gap-4 mb-20">
             {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="h-10 w-20 bg-gray-200 rounded-full animate-pulse" />
+              <div key={index} className="h-10 w-24 bg-zinc-50 rounded-full animate-pulse" />
             ))}
           </div>
-
-          {/* Templates Grid Skeleton */}
-          <div className="mt-16">
-            <TemplatesGridSkeleton />
-          </div>
+          <TemplatesGridSkeleton />
         </div>
       </div>
     );
@@ -52,104 +42,117 @@ export default function TemplatesPage() {
 
   if (error) {
     return (
-      <div className="bg-white py-24 sm:py-32">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="text-center">
-            <div className="text-6xl mb-4">😞</div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Hata Oluştu</h2>
-            <p className="text-gray-600">{error}</p>
-          </div>
+      <div className="bg-white min-h-screen pt-32 lg:pt-48 px-6">
+        <div className="max-w-7xl mx-auto text-center py-20 bg-zinc-50 rounded-[3rem] border border-zinc-100">
+          <div className="text-4xl mb-6">×</div>
+          <h2 className="font-serif text-2xl text-zinc-900 mb-4 tracking-tight">İçerik Yüklenemedi</h2>
+          <p className="font-sans text-zinc-500 max-w-md mx-auto">{error}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white py-24 sm:py-32">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        {/* Header */}
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-            Şablon Galerisi
-          </h2>
-          <p className="mt-4 text-lg leading-8 text-gray-600">
-            İşinize uygun profesyonel şablonu seçin ve dakikalar içinde web sitenizi oluşturun
+    <div className="bg-white min-h-screen pt-32 lg:pt-48 px-6 pb-40">
+      <div className="max-w-7xl mx-auto">
+        {/* Header Section */}
+        <div className="max-w-3xl mb-24">
+          <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-bold tracking-widest uppercase">
+            <span>Koleksiyon 2024</span>
+          </div>
+          <h1 className="font-serif text-5xl md:text-7xl text-zinc-900 tracking-tighter leading-none mb-10">
+            Kusursuz <br /><span className="italic text-zinc-400">Şablonlar</span>.
+          </h1>
+          <p className="font-sans text-lg md:text-xl text-zinc-500 leading-relaxed max-w-2xl">
+            İşiniz için titizlikle tasarlanmış, performans odaklı ve estetik web çözümlerini keşfedin.
+            Her şablon markanızın özgünlüğünü yansıtmak üzere modernize edildi.
           </p>
         </div>
 
-        {/* Category Filter */}
-        <div className="mt-16 flex flex-wrap justify-center gap-4">
+        {/* Filters */}
+        <div className="flex flex-wrap items-center gap-3 mb-20">
           {categories.map((category) => (
-            <Button
+            <button
               key={category}
-              variant={category === selectedCategory ? 'default' : 'outline'}
-              className="rounded-full"
               onClick={() => setSelectedCategory(category)}
+              className={cn(
+                "px-8 py-3 rounded-full text-sm font-medium transition-all duration-300 border",
+                selectedCategory === category
+                  ? "bg-zinc-900 border-zinc-900 text-white shadow-xl shadow-zinc-200"
+                  : "bg-white border-zinc-100 text-zinc-500 hover:border-zinc-300 hover:text-zinc-900"
+              )}
             >
               {category}
-            </Button>
+            </button>
           ))}
         </div>
 
         {/* Templates Grid */}
-        <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-20">
           {templates.map((template) => (
-            <Card key={template.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-              {/* Template Image */}
-              <div className="relative h-48 bg-gradient-to-br from-indigo-500 to-purple-600">
+            <div key={template.id} className="group cursor-pointer">
+              {/* Image Container */}
+              <div className="aspect-[4/5] bg-zinc-50 rounded-[2.5rem] overflow-hidden border border-zinc-100 relative mb-8 group-hover:shadow-2xl group-hover:shadow-zinc-200 transition-all duration-700">
+                <div className="absolute inset-0 bg-gradient-to-tr from-zinc-100/50 to-transparent"></div>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-white text-6xl opacity-50">🎨</div>
+                  <span className="font-serif text-[10rem] text-zinc-200 select-none group-hover:scale-110 group-hover:rotate-6 transition-transform duration-1000">
+                    {template.name.charAt(0)}
+                  </span>
+                </div>
+
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+
+                {/* Floating Badge */}
+                <div className="absolute top-8 left-8">
+                  <div className="px-4 py-1.5 bg-white/90 backdrop-blur-md rounded-full border border-white/20 text-[10px] font-bold uppercase tracking-widest text-zinc-900 shadow-sm">
+                    {template.type}
+                  </div>
                 </div>
               </div>
 
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>{template.name}</CardTitle>
-                  <Badge variant="outline">{template.type}</Badge>
+              {/* Text Info */}
+              <div className="px-4">
+                <div className="flex justify-between items-start mb-4">
+                  <h3 className="font-serif text-3xl text-zinc-900 tracking-tight group-hover:translate-x-1 transition-transform duration-500">{template.name}</h3>
                 </div>
-                <CardDescription>{template.description}</CardDescription>
-              </CardHeader>
+                <p className="font-sans text-zinc-500 text-sm leading-relaxed mb-8 line-clamp-2">
+                  {template.description}
+                </p>
 
-              <CardContent>
-                <div className="space-y-2">
-                  <p className="text-sm text-gray-600">
-                    {template.description}
-                  </p>
-                </div>
-              </CardContent>
-
-              <CardFooter className="flex gap-2">
-                <Link href={`/templates/${template.id}`} className="flex-1">
-                  <Button variant="outline" className="w-full">
-                    <Eye className="h-4 w-4 mr-2" />
-                    Detaylar
+                <div className="flex items-center gap-3">
+                  <Link href={`/templates/${template.id}`} className="flex-1">
+                    <Button variant="outline" className="w-full h-12 rounded-full border-zinc-200 text-zinc-900 hover:bg-zinc-900 hover:text-white transition-all duration-500">
+                      Önizleme
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    className="h-12 w-12 rounded-full border border-zinc-100 p-0 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-50 hover:border-zinc-900 transition-all duration-500"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      addToCart(template);
+                    }}
+                  >
+                    <ShoppingBag className="h-5 w-5" />
                   </Button>
-                </Link>
-                <Button
-                  className="flex-1 gap-2"
-                  onClick={() => addToCart(template)}
-                >
-                  <ShoppingBag className="h-4 w-4" />
-                  Sepete Ekle
-                </Button>
-              </CardFooter>
-            </Card>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
 
-        {/* CTA */}
-        <div className="mt-20 text-center">
-          <h3 className="text-2xl font-bold text-gray-900">
-            Aradığınızı bulamadınız mı?
-          </h3>
-          <p className="mt-4 text-lg text-gray-600">
-            Daha fazla şablon yakında geliyor. Haberdar olmak için üye olun.
+        {/* Bottom CTA */}
+        <div className="mt-40 border-t border-zinc-100 pt-32 text-center">
+          <h3 className="font-serif text-4xl text-zinc-900 mb-6 tracking-tight">Sizin Vizyonunuz, Bizim Tasarımımız</h3>
+          <p className="font-sans text-zinc-500 max-w-xl mx-auto mb-12 text-lg">
+            Mevcut şablonlar dışında markanıza özel bir dokunuş mu arıyorsunuz? Dijital varlığınızı birlikte kurgulayalım.
           </p>
-          <div className="mt-8">
-            <Link href="/register">
-              <Button size="lg">Ücretsiz Üye Ol</Button>
-            </Link>
-          </div>
+          <Link href="/register">
+            <Button className="h-16 px-12 rounded-full bg-zinc-900 text-white hover:bg-zinc-800 transition-all duration-300 text-base font-medium shadow-2xl">
+              Hemen Hesabınızı Oluşturun
+            </Button>
+          </Link>
         </div>
       </div>
     </div>
