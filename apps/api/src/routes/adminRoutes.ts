@@ -37,6 +37,7 @@ router.post('/users/:id/activate', users.activateUser);
 
 // Sites Management
 router.get('/sites', sites.getSites);
+router.get('/sites/:id', sites.getSiteDetails);
 router.put('/sites/:id', sites.updateSite);
 router.delete('/sites/:id', sites.deleteSite);
 router.post('/sites/:id/suspend', sites.suspendSite);

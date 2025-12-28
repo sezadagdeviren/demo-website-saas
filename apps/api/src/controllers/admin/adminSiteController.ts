@@ -115,6 +115,28 @@ export const getSites = async (req: Request, res: Response) => {
     }
 };
 
+export const getSiteDetails = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const site = await prisma.site.findUnique({
+            where: { id },
+            include: {
+                template: true,
+                configuration: true,
+                domains: true,
+            },
+        });
+
+        if (!site) {
+            return res.status(404).json({ status: 'error', message: 'Site not found' });
+        }
+
+        res.json({ status: 'success', data: site });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: 'Failed to fetch site details' });
+    }
+};
+
 export const updateSite = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;

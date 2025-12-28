@@ -13,36 +13,37 @@ import { initializeQueues } from './queues';
 
 const app = express();
 
+// Trust proxy for Nginx
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(helmet());
 app.use(cors({
-  origin: [
-    'http://192.168.64.3:3000',
-    'http://192.168.64.3:3001',
-    'http://192.168.64.3:3002',
-    'http://192.168.64.3:3003',
-    'http://192.168.64.3:3004',
-    'http://192.168.64.3:3005',
-    'http://demosaas.local',
-    'http://admin.demosaas.local',
-    'http://api.demosaas.local',
-    'https://demosaas.local',
-    'https://admin.demosaas.local',
-    'https://api.demosaas.local',
-    'https://marketplace.demosaas.local',
-    'http://marketplace.demosaas.local',
-    /^https?:\/\/.*\.demosaas\.local$/, // Allow all subdomains of demosaas.local with http or https
-    'https://admin.digitalcrossmarketing.com',
-    'https://api.digitalcrossmarketing.com',
-    'https://digitalcrossmarketing.com',
-    /^https?:\/\/.*\.digitalcrossmarketing\.com$/, // Allow all subdomains of digitalcrossmarketing.com
-    'http://192.168.64.3',
-    'https://192.168.64.3',
-    /^https?:\/\/192\.168\.64\.3(:\d+)?$/, // Allow any port on VM IP
-    env.APP_URL,
-    'http://localhost:3000', // Keep as backup but prioritize IP
-  ].filter(Boolean),
+  origin: (origin, callback) => {
+    const allowedOrigins = [
+      'https://admin.digitalcrossmarketing.com',
+      'https://api.digitalcrossmarketing.com',
+      'https://digitalcrossmarketing.com',
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:4000',
+    ];
+
+    // Allow all subdomains of demosaas.local and digitalcrossmarketing.com
+    if (!origin ||
+      allowedOrigins.includes(origin) ||
+      /\.demosaas\.local$/.test(origin) ||
+      /\.digitalcrossmarketing\.com$/.test(origin) ||
+      /^http:\/\/192\.168\.64\.3(:\d+)?$/.test(origin)
+    ) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
 }));
 app.use(compression());
 app.use(express.json());
