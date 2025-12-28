@@ -210,6 +210,18 @@ export const adminApi = {
     getHostingProviders: () =>
         apiClient.get('/admin/hosting/providers'),
 
+    getHostingPlans: () =>
+        apiClient.get('/hosting-plans'),
+
+    createHostingPlan: (data: any) =>
+        apiClient.post('/admin/hosting-plans', data),
+
+    updateHostingPlan: (id: string, data: any) =>
+        apiClient.put(`/admin/hosting-plans/${id}`, data),
+
+    deleteHostingPlan: (id: string) =>
+        apiClient.delete(`/admin/hosting-plans/${id}`),
+
     // Domains (NEW)
     getDomains: (page = 1, limit = 20, status?: string) =>
         apiClient.get('/domains', { params: { page, limit, status } }),
