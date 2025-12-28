@@ -42,6 +42,9 @@ export const adminApi = {
     getTemplates: (params?: { type?: string; isActive?: boolean }) =>
         apiClient.get('/templates', { params }),
 
+    createTemplate: (data: any) =>
+        apiClient.post('/templates', data),
+
     updateTemplate: (id: string, data: any) =>
         apiClient.put(`/templates/${id}`, data),
 

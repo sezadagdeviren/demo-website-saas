@@ -2,8 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Package, Eye, Star, RefreshCw, AlertCircle } from 'lucide-react';
+import { Package, Eye, Star, RefreshCw, AlertCircle, Plus, Edit2, Trash2, X, Check } from 'lucide-react';
 import { adminApi } from '@/lib/api-client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface Template {
     id: string;
@@ -21,6 +24,17 @@ export default function TemplatesPage() {
     const [loading, setLoading] = useState(true);
     const [templates, setTemplates] = useState<Template[]>([]);
     const [error, setError] = useState<string | null>(null);
+
+    // Modal state
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+    const [formData, setFormData] = useState({
+        name: '',
+        description: '',
+        type: 'E-ticaret',
+        isActive: true,
+        thumbnailUrl: ''
+    });
 
     const fetchTemplates = useCallback(async () => {
         try {
@@ -46,9 +60,63 @@ export default function TemplatesPage() {
             router.push('/login');
             return;
         }
-
         fetchTemplates();
     }, [router, fetchTemplates]);
+
+    const handleOpenModal = (template?: Template) => {
+        if (template) {
+            setEditingTemplate(template);
+            setFormData({
+                name: template.name,
+                description: template.description,
+                type: template.type,
+                isActive: template.isActive,
+                thumbnailUrl: template.thumbnailUrl || ''
+            });
+        } else {
+            setEditingTemplate(null);
+            setFormData({
+                name: '',
+                description: '',
+                type: 'E-ticaret',
+                isActive: true,
+                thumbnailUrl: ''
+            });
+        }
+        setIsModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setEditingTemplate(null);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        try {
+            if (editingTemplate) {
+                await adminApi.updateTemplate(editingTemplate.id, formData);
+            } else {
+                await adminApi.createTemplate(formData);
+            }
+            fetchTemplates();
+            handleCloseModal();
+        } catch (err) {
+            console.error('Error saving template:', err);
+            alert('Failed to save template');
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('Are you sure you want to delete this template?')) return;
+        try {
+            await adminApi.deleteTemplate(id);
+            fetchTemplates();
+        } catch (err) {
+            console.error('Error deleting template:', err);
+            alert('Failed to delete template');
+        }
+    };
 
     const handleToggleStatus = async (templateId: string, currentStatus: boolean) => {
         try {
@@ -71,14 +139,12 @@ export default function TemplatesPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-20">
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900">Templates</h1>
-                    <p className="mt-2 text-gray-600">
-                        Manage available templates for the platform
-                    </p>
+                    <p className="mt-2 text-gray-600">Manage available templates for the platform</p>
                 </div>
                 <div className="flex gap-2">
                     <button
@@ -88,7 +154,11 @@ export default function TemplatesPage() {
                     >
                         <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
                     </button>
-                    <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                    <button
+                        onClick={() => handleOpenModal()}
+                        className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2"
+                    >
+                        <Plus className="h-4 w-4" />
                         Add New Template
                     </button>
                 </div>
@@ -106,27 +176,19 @@ export default function TemplatesPage() {
                 {templates.map((template) => (
                     <div
                         key={template.id}
-                        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow"
+                        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow group"
                     >
                         {/* Thumbnail */}
-                        <div className="relative h-48 bg-gray-200">
-                            {template.thumbnailUrl ? (
-                                <img
-                                    src={template.thumbnailUrl}
-                                    alt={template.name}
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <Package className="h-12 w-12 text-gray-400" />
-                                </div>
-                            )}
-                            <div className="absolute top-3 right-3">
+                        <div className="relative h-48 bg-gray-100 p-8 flex items-center justify-center">
+                            <div className="text-8xl font-serif text-gray-200 select-none group-hover:scale-110 transition-transform duration-500">
+                                {template.name.charAt(0)}
+                            </div>
+                            <div className="absolute top-3 right-3 flex gap-2">
                                 <button
                                     onClick={() => handleToggleStatus(template.id, template.isActive)}
-                                    className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${template.isActive
-                                        ? 'bg-green-500 text-white hover:bg-green-600'
-                                        : 'bg-gray-500 text-white hover:bg-gray-600'
+                                    className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors ${template.isActive
+                                        ? 'bg-green-500 text-white shadow-lg'
+                                        : 'bg-gray-300 text-white'
                                         }`}
                                 >
                                     {template.isActive ? 'Active' : 'Inactive'}
@@ -141,76 +203,110 @@ export default function TemplatesPage() {
                                     <h3 className="font-semibold text-lg text-gray-900">{template.name}</h3>
                                     <p className="text-sm text-gray-500">{template.type}</p>
                                 </div>
-                                <Star className="h-5 w-5 text-yellow-400 fill-current" />
+                                <div className="flex gap-1">
+                                    <button
+                                        onClick={() => handleOpenModal(template)}
+                                        className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                                    >
+                                        <Edit2 className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDelete(template.id)}
+                                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                </div>
                             </div>
 
-                            <p className="text-sm text-gray-600 mb-4 h-12 overflow-hidden line-clamp-2">
+                            <p className="text-sm text-gray-600 mb-6 h-12 overflow-hidden line-clamp-2">
                                 {template.description}
                             </p>
 
-                            <div className="flex items-center gap-2 mb-4">
-                                <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs font-medium">
+                            <div className="flex items-center gap-2 mb-6">
+                                <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold uppercase tracking-widest">
                                     {template.type}
-                                </span>
-                                <span className="text-xs text-gray-400">
-                                    Added: {new Date(template.createdAt).toLocaleDateString()}
                                 </span>
                             </div>
 
                             <div className="flex gap-2">
                                 <a
-                                    href={`http://my-${template.type.toLowerCase()}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
+                                    href={`https://www.digitalcrossmarketing.com/templates/${template.id}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"
+                                    className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                                 >
                                     <Eye className="h-4 w-4" />
-                                    Preview
+                                    Live Preview
                                 </a>
-                                <button className="px-3 py-2 border border-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-50 transition-colors">
-                                    Edit
-                                </button>
                             </div>
                         </div>
                     </div>
                 ))}
             </div>
 
-            {templates.length === 0 && !loading && (
-                <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl p-12 text-center">
-                    <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900">No templates found</h3>
-                    <p className="text-gray-500">Start by adding a new template to the platform.</p>
+            {/* Modal */}
+            {isModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                    <div className="bg-white rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+                        <div className="px-8 pt-8 pb-4 flex items-center justify-between border-b">
+                            <h2 className="text-2xl font-serif text-gray-900">{editingTemplate ? 'Edit Template' : 'Add New Template'}</h2>
+                            <button onClick={handleCloseModal} className="p-2 text-gray-400 hover:bg-gray-100 rounded-full transition-colors">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-widest text-gray-400">Template Name</Label>
+                                <Input
+                                    className="rounded-xl border-gray-200"
+                                    value={formData.name}
+                                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                                    required
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-widest text-gray-400">Category</Label>
+                                <select
+                                    className="w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    value={formData.type}
+                                    onChange={e => setFormData({ ...formData, type: e.target.value })}
+                                >
+                                    <option value="E-ticaret">E-ticaret</option>
+                                    <option value="Landing">Landing</option>
+                                    <option value="Portfolio">Portfolio</option>
+                                    <option value="Blog">Blog</option>
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold uppercase tracking-widest text-gray-400">Description</Label>
+                                <textarea
+                                    className="w-full p-3 min-h-[100px] rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                    value={formData.description}
+                                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                                    required
+                                />
+                            </div>
+                            <div className="flex items-center gap-2 pt-2">
+                                <input
+                                    type="checkbox"
+                                    id="isActive"
+                                    checked={formData.isActive}
+                                    onChange={e => setFormData({ ...formData, isActive: e.target.checked })}
+                                    className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                                />
+                                <Label htmlFor="isActive" className="text-sm font-medium text-gray-700 cursor-pointer">Active and Visible</Label>
+                            </div>
+                            <div className="pt-4 flex gap-3">
+                                <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={handleCloseModal}>Cancel</Button>
+                                <Button type="submit" className="flex-1 bg-purple-600 text-white rounded-xl hover:bg-purple-700">
+                                    {editingTemplate ? 'Save Changes' : 'Create Template'}
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             )}
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                    <p className="text-sm text-gray-500">Total Templates</p>
-                    <p className="text-2xl font-bold text-gray-900">{templates.length}</p>
-                </div>
-                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                    <p className="text-sm text-gray-500">Active</p>
-                    <p className="text-2xl font-bold text-green-600">
-                        {templates.filter(t => t.isActive).length}
-                    </p>
-                </div>
-                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                    <p className="text-sm text-gray-500">Inactive</p>
-                    <p className="text-2xl font-bold text-gray-400">
-                        {templates.filter(t => !t.isActive).length}
-                    </p>
-                </div>
-                <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
-                    <p className="text-sm text-gray-500">Latest Update</p>
-                    <p className="text-lg font-semibold text-purple-600">
-                        {templates.length > 0
-                            ? new Date(Math.max(...templates.map(t => new Date(t.updatedAt).getTime()))).toLocaleDateString()
-                            : 'N/A'}
-                    </p>
-                </div>
-            </div>
         </div>
     );
 }

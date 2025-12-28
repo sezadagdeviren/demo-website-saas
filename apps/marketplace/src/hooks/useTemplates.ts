@@ -18,6 +18,7 @@ export interface Template {
 }
 
 export function useTemplates(type?: string) {
+  const [allTemplates, setAllTemplates] = useState<Template[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,10 +32,12 @@ export function useTemplates(type?: string) {
         const response = await api.templates.getAll();
 
         if (response.data.success) {
-          let filteredTemplates = response.data.data;
+          const rawTemplates = response.data.data;
+          setAllTemplates(rawTemplates);
 
+          let filteredTemplates = rawTemplates;
           if (type) {
-            filteredTemplates = filteredTemplates.filter(
+            filteredTemplates = rawTemplates.filter(
               (template: Template) => template.type === type
             );
           }
@@ -54,7 +57,7 @@ export function useTemplates(type?: string) {
     fetchTemplates();
   }, [type]);
 
-  return { templates, loading, error, refetch: () => window.location.reload() };
+  return { allTemplates, templates, loading, error, refetch: () => window.location.reload() };
 }
 
 export function useTemplate(id: string) {
