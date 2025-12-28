@@ -130,8 +130,8 @@ export const adminApi = {
         apiClient.post(`/domains/${id}/primary`),
 
     // 10. Orders & Settings
-    getOrders: (params?: any) =>
-        apiClient.get('/admin/orders', { params }),
+    getOrders: (page = 1, limit = 20) =>
+        apiClient.get('/admin/orders', { params: { page, limit } }),
     getSettings: () => apiClient.get('/admin/settings'),
     updateSettings: (data: any) => apiClient.put('/admin/settings', data),
 };
