@@ -120,8 +120,8 @@ export class PayTRPaymentService {
             userAddress: userAddress,
             userIp: userIp,
             currency: currency as any,
-            successUrl: process.env.PAYTR_OK_URL || 'http://192.168.64.2:3000/payment/success',
-            failUrl: process.env.PAYTR_FAIL_URL || 'http://192.168.64.2:3000/payment/fail',
+            successUrl: process.env.PAYTR_OK_URL || 'http://localhost:3000/payment/success',
+            failUrl: process.env.PAYTR_FAIL_URL || 'http://localhost:3000/payment/fail',
         });
 
         const iframeToken = result.token;

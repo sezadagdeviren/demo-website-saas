@@ -10,8 +10,8 @@ const envSchema = z.object({
   // Application
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.string().transform(val => parseInt(val, 10)).default('3000'),
-  API_URL: z.string().url().default('http://192.168.64.2:4000'),
-  APP_URL: z.string().url().default('http://192.168.64.2:3000'),
+  API_URL: z.string().url().default('http://localhost:4000'),
+  APP_URL: z.string().url().default('http://localhost:3000'),
 
   // Database
   DATABASE_URL: z.string().min(1),

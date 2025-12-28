@@ -295,7 +295,7 @@ export default function CheckoutPage() {
 
             clearCart();
             alert('Siparişiniz başarıyla oluşturuldu! Yönetim paneline yönlendiriliyorsunuz.');
-            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '192.168.64.2';
+            const isLocal = window.location.hostname === 'localhost';
             const adminUrl = isLocal
                 ? `http://${window.location.hostname}:3001`
                 : `https://admin.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`;
