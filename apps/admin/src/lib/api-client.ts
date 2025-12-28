@@ -94,6 +94,20 @@ export const adminApi = {
     updateCustomCode: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}/custom-code`, data),
 
+    // 6.b Site Content & Advanced Styles (Used in Customization)
+    getSiteContent: (id: string) =>
+        apiClient.get(`/sites/${id}/content`),
+    updateSiteContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content`, data),
+    updateHeroContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content/hero`, data),
+    updateAboutContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content/about`, data),
+    updateServicesContent: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/content/services`, data),
+    updateAdvancedStyles: (id: string, data: any) =>
+        apiClient.put(`/sites/${id}/advanced-styles`, data),
+
     // 7. Hosting Management
     getHostingInfo: (siteId: string) =>
         apiClient.get(`/admin/sites/${siteId}/hosting`),
