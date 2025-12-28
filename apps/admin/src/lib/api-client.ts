@@ -150,6 +150,16 @@ export const adminApi = {
     getHostingProviders: () =>
         apiClient.get('/admin/hosting/providers'),
 
+    // 7.b Site Domain Management (Used in Advanced Settings)
+    getSiteDomains: (id: string) =>
+        apiClient.get(`/sites/${id}/domains`),
+    addSiteDomain: (id: string, domain: string) =>
+        apiClient.post(`/sites/${id}/domains`, { domain }),
+    removeSiteDomain: (id: string, domainId: string) =>
+        apiClient.delete(`/sites/${id}/domains/${domainId}`),
+    verifySiteDomain: (id: string, domainId: string) =>
+        apiClient.post(`/sites/${id}/domains/${domainId}/verify`),
+
     // 8. Hosting Plans
     getHostingPlans: () =>
         apiClient.get('/hosting-plans'),
