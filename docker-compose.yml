@@ -83,19 +83,18 @@ services:
 
   # --- REVERSE PROXY: TRAEFIK ---
   traefik:
-    image: traefik:v2.10
+    image: traefik:v3.1
     container_name: demo_saas_traefik
     command:
       - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--providers.file.watch=true"
       - "--entrypoints.web.address=:80"
-      - "--providers.docker.network=demo-website-saas_internal-network"
     ports:
       - "80:80"
       - "8080:8080" # Dashboard
     volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "./gateway/traefik/dynamic:/etc/traefik/dynamic"
     networks:
       - internal-network
       - external-network
@@ -178,6 +177,16 @@ services:
       resources:
         limits:
           memory: 1G
+
+  # --- CLOUDFLARE TUNNEL ---
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: demo_saas_cloudflared
+    restart: always
+    command: tunnel --no-autoupdate run --token eyJhIjoiMTdmOWE3ZTgwNzA5MjQxMjhlN2EyMGZjMDZjYmQ0ZmYiLCJ0IjoiM2JiMWJkZDAtNjIyNC00ODNmLWJkYzQtYTRhMmExZDI0NzI1IiwicyI6Ik5HTXpNMkV3TjJFdFlXUTROeTAwWTJNMUxXRTBZemt0WW1GbVlUQm1ZbVk1WVRKbSJ9
+    networks:
+      - internal-network
+      - external-network
 
 networks:
   internal-network:

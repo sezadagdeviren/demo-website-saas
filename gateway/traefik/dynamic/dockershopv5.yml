@@ -1,0 +1,12 @@
+http:
+  routers:
+    router-dockershopv5:
+      rule: Host(`dockershopv5.digitalcrossmarketing.com`)
+      service: service-dockershopv5
+      entryPoints:
+        - web
+  services:
+    service-dockershopv5:
+      loadBalancer:
+        servers:
+          - url: http://tenant-dockershopv5:3000

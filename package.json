@@ -21,12 +21,13 @@
     "@types/node": "^20.19.22",
     "@typescript-eslint/eslint-plugin": "^6.13.0",
     "@typescript-eslint/parser": "^6.13.0",
+    "baseline-browser-mapping": "^2.9.11",
     "eslint": "^8.54.0",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.1",
     "prettier": "^3.1.0",
     "turbo": "^1.10.16",
-    "typescript": "^5.9.3"
+    "typescript": "5.4.5"
   },
   "engines": {
     "node": ">=18.0.0"

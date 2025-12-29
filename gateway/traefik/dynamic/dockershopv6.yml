@@ -1,0 +1,12 @@
+http:
+  routers:
+    router-dockershopv6:
+      rule: Host(`dockershopv6.digitalcrossmarketing.com`)
+      service: service-dockershopv6
+      entryPoints:
+        - web
+  services:
+    service-dockershopv6:
+      loadBalancer:
+        servers:
+          - url: http://tenant-dockershopv6:3000

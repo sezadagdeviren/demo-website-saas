@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yükleniyor...</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body {
+            padding: 2rem;
+            background: #f8f9fa;
+        }
+
+        .hero {
+            text-align: center;
+            margin: 4rem 0;
+        }
+
+        .premium-card {
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            background: white;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <div class="premium-card">
+            <header class="hero">
+                <h1 id="site-name">Yükleniyor...</h1>
+                <p id="site-desc">Lütfen bekleyin...</p>
+            </header>
+            <hr>
+            <article>
+                <h3>Hizmetlerimiz</h3>
+                <p>Bu site otomatik olarak hazırlanmıştır. İçeriği Admin panelinden güncelleyebilirsiniz.</p>
+            </article>
+        </div>
+    </main>
+
+    <script>
+        fetch('/api/content')
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                document.title = data.name;
+                document.getElementById('site-name').innerText = data.name;
+                document.getElementById('site-desc').innerText = (data.config && data.config.description) || "Harika bir başlangıç!";
+            })
+            .catch(err => {
+                document.getElementById('site-desc').innerText = "Veri alınamadı: " + err.message;
+            });
+    </script>
+</body>
+
+</html>

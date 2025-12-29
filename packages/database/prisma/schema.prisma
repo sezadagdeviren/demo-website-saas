@@ -14,20 +14,20 @@ model User {
   name                String?
   password            String
   role                UserRole             @default(USER)
-  userType            UserType             @default(INDIVIDUAL)
-  companyName         String?
-  tcNo                String?
-  taxOffice           String?
-  taxNumber           String?
-  phone               String?
-  address             String?
-  city                String?
-  district            String?
-  zip                 String?
   isEmailVerified     Boolean              @default(false)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   status              UserStatus           @default(ACTIVE)
+  address             String?
+  city                String?
+  companyName         String?
+  district            String?
+  phone               String?
+  taxNumber           String?
+  taxOffice           String?
+  userType            UserType             @default(INDIVIDUAL)
+  zip                 String?
+  tcNo                String?
   auditLogs           AuditLog[]
   deployments         Deployment[]
   featureFlags        FeatureFlag[]
@@ -53,7 +53,6 @@ model Session {
 
 model Subscription {
   id          String             @id @default(cuid())
-  userId      String
   planId      String
   status      SubscriptionStatus
   startDate   DateTime
@@ -62,6 +61,7 @@ model Subscription {
   canceledAt  DateTime?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
+  userId      String
   payments    Payment[]
   plan        Plan               @relation(fields: [planId], references: [id])
   user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -87,8 +87,6 @@ model Template {
   description   String?
   type          TemplateType
   thumbnailUrl  String?
-  price         Float?
-  currency      String       @default("TRY")
   isActive      Boolean      @default(true)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -97,13 +95,14 @@ model Template {
   isPremium     Boolean      @default(false)
   metadata      Json?        @default("{}")
   previewUrl    String?
+  currency      String       @default("TRY")
+  price         Float?
   payments      Payment[]
   sites         Site[]
 }
 
 model Site {
   id               String                @id @default(cuid())
-  userId           String
   templateId       String
   name             String
   slug             String
@@ -131,6 +130,7 @@ model Site {
   serverHostname   String?
   serverIp         String?
   hostingPlanId    String?
+  userId           String
   deployments      Deployment[]
   domains          Domain[]
   hostingConfig    HostingConfiguration?
@@ -179,7 +179,6 @@ model SiteConfiguration {
 
 model PaymentIntegration {
   id          String                 @id @default(cuid())
-  userId      String
   type        PaymentIntegrationType
   name        String
   config      Json
@@ -187,30 +186,31 @@ model PaymentIntegration {
   environment Environment            @default(DEMO)
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
+  userId      String
   user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model TenantSettings {
   id                  String       @id @default(cuid())
-  userId              String       @unique
   status              TenantStatus @default(ACTIVE)
   onboardingCompleted Boolean      @default(false)
   offboardingReason   String?
   offboardingDate     DateTime?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
+  userId              String       @unique
   user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model UsageQuota {
   id        String    @id @default(cuid())
-  userId    String
   quotaType QuotaType
   limit     Float
   used      Float     @default(0)
   resetAt   DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, quotaType])
@@ -218,11 +218,11 @@ model UsageQuota {
 
 model FeatureFlag {
   id        String   @id @default(cuid())
-  userId    String
   name      String
   isEnabled Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, name])
@@ -241,7 +241,6 @@ model AuditLog {
 
 model MediaAsset {
   id           String   @id @default(cuid())
-  userId       String
   createdById  String
   name         String
   key          String   @unique
@@ -253,6 +252,7 @@ model MediaAsset {
   metadata     Json?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  userId       String
   createdBy    User     @relation("AssetCreator", fields: [createdById], references: [id])
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -282,11 +282,8 @@ model Domain {
 
 model Payment {
   id                 String        @id @default(cuid())
-  userId             String
   siteId             String?
   subscriptionId     String?
-  templateId         String?
-  hostingPlanId      String?
   amount             Float
   currency           String        @default("TRY")
   status             PaymentStatus
@@ -301,6 +298,9 @@ model Payment {
   paidAt             DateTime?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
+  userId             String
+  hostingPlanId      String?
+  templateId         String?
   hostingPlan        HostingPlan?  @relation(fields: [hostingPlanId], references: [id])
   site               Site?         @relation(fields: [siteId], references: [id])
   subscription       Subscription? @relation(fields: [subscriptionId], references: [id])
@@ -362,13 +362,13 @@ model HostingPlan {
   description String?
   price       Float
   currency    String    @default("TRY")
-  cpu         String?
-  ram         String?
-  disk        String?
   features    Json
   isActive    Boolean   @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  cpu         String?
+  disk        String?
+  ram         String?
   payments    Payment[]
   sites       Site[]
 }
@@ -382,6 +382,57 @@ model GlobalSetting {
   logoUrl         String?
   contactSettings Json?
   updatedAt       DateTime @updatedAt
+}
+
+model Page {
+  id               String    @id @default(cuid())
+  title            String
+  slug             String    @unique
+  content          String
+  meta_title       String?
+  meta_description String?
+  is_published     Boolean   @default(false)
+  published_at     DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  price          Float
+  sku            String?  @unique
+  stock_quantity Int      @default(0)
+  images         Json?    @default("[]")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model BlogPost {
+  id           String    @id @default(cuid())
+  title        String
+  slug         String    @unique
+  excerpt      String?
+  content      String
+  author_name  String?
+  is_published Boolean   @default(false)
+  published_at DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  image_url   String?
+  project_url String?
+  category    String?
+  is_featured Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 enum UserRole {
@@ -495,57 +546,4 @@ enum HostingProvider {
   PLESK
   DIRECTADMIN
   CUSTOM
-}
-
-// --- Tenant Specific Models (Used in Isolated Databases) ---
-
-model Page {
-  id              String   @id @default(cuid())
-  title           String
-  slug            String   @unique
-  content         String   @db.Text
-  meta_title      String?
-  meta_description String?
-  is_published    Boolean  @default(false)
-  published_at     DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-}
-
-model Product {
-  id             String   @id @default(cuid())
-  name           String
-  description    String?  @db.Text
-  price          Float
-  sku            String?  @unique
-  stock_quantity Int      @default(0)
-  images         Json?    @default("[]")
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-}
-
-model BlogPost {
-  id           String    @id @default(cuid())
-  title        String
-  slug         String    @unique
-  excerpt      String?   @db.Text
-  content      String    @db.Text
-  author_name  String?
-  is_published Boolean   @default(false)
-  published_at  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-}
-
-model PortfolioItem {
-  id          String   @id @default(cuid())
-  title       String
-  description String?  @db.Text
-  image_url   String?
-  project_url String?
-  category    String?
-  is_featured Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 }

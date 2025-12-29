@@ -1,0 +1,549 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x", "linux-musl-openssl-3.0.x", "debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  name                String?
+  password            String
+  role                UserRole             @default(USER)
+  isEmailVerified     Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  status              UserStatus           @default(ACTIVE)
+  address             String?
+  city                String?
+  companyName         String?
+  district            String?
+  phone               String?
+  taxNumber           String?
+  taxOffice           String?
+  userType            UserType             @default(INDIVIDUAL)
+  zip                 String?
+  tcNo                String?
+  auditLogs           AuditLog[]
+  deployments         Deployment[]
+  featureFlags        FeatureFlag[]
+  createdAssets       MediaAsset[]         @relation("AssetCreator")
+  mediaAssets         MediaAsset[]
+  payments            Payment[]
+  paymentIntegrations PaymentIntegration[]
+  sessions            Session[]
+  sites               Site[]
+  subscriptions       Subscription[]
+  tenantSettings      TenantSettings?
+  usageQuotas         UsageQuota[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id          String             @id @default(cuid())
+  planId      String
+  status      SubscriptionStatus
+  startDate   DateTime
+  endDate     DateTime?
+  trialEndsAt DateTime?
+  canceledAt  DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  userId      String
+  payments    Payment[]
+  plan        Plan               @relation(fields: [planId], references: [id])
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Plan {
+  id            String         @id @default(cuid())
+  name          String
+  description   String?
+  price         Float
+  currency      String         @default("USD")
+  interval      PlanInterval
+  features      Json
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  subscriptions Subscription[]
+}
+
+model Template {
+  id            String       @id @default(cuid())
+  name          String
+  description   String?
+  type          TemplateType
+  thumbnailUrl  String?
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  features      Json?        @default("[]")
+  githubRepoUrl String?
+  isPremium     Boolean      @default(false)
+  metadata      Json?        @default("{}")
+  previewUrl    String?
+  currency      String       @default("TRY")
+  price         Float?
+  payments      Payment[]
+  sites         Site[]
+}
+
+model Site {
+  id               String                @id @default(cuid())
+  templateId       String
+  name             String
+  slug             String
+  environment      Environment           @default(DEMO)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  status           SiteStatus            @default(ACTIVE)
+  accountId        String?
+  deployedAt       DateTime?
+  deploymentStatus DeploymentStatus      @default(PENDING)
+  deploymentUrl    String?
+  hostingType      HostingType           @default(SHARED)
+  serverId         String?
+  dbHost           String?
+  dbName           String?
+  dbPassword       String?
+  dbPort           Int?                  @default(3306)
+  dbUsername       String?
+  deploymentPath   String?
+  ftpHost          String?
+  ftpPassword      String?
+  ftpPort          Int?                  @default(21)
+  ftpUsername      String?
+  hostingProvider  HostingProvider       @default(PLATFORM)
+  serverHostname   String?
+  serverIp         String?
+  hostingPlanId    String?
+  userId           String
+  deployments      Deployment[]
+  domains          Domain[]
+  hostingConfig    HostingConfiguration?
+  payments         Payment[]
+  hostingPlan      HostingPlan?          @relation(fields: [hostingPlanId], references: [id])
+  template         Template              @relation(fields: [templateId], references: [id])
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  configuration    SiteConfiguration?
+
+  @@unique([userId, slug, environment])
+}
+
+model Theme {
+  id                 String              @id @default(cuid())
+  name               String
+  description        String?
+  config             Json
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  siteConfigurations SiteConfiguration[]
+}
+
+model SiteConfiguration {
+  id             String   @id @default(cuid())
+  themeId        String?
+  config         Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  apiKeys        Json?
+  blockOrder     Json?
+  brandSettings  Json?
+  customCode     Json?
+  globalStyles   Json?
+  lastUpdatedBy  String?
+  siteId         String?  @unique
+  typography     Json?
+  visualContent  Json?
+  advancedStyles Json?
+  contentData    Json?
+  analytics      Json?
+  seo            Json?
+  site           Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  theme          Theme?   @relation(fields: [themeId], references: [id])
+}
+
+model PaymentIntegration {
+  id          String                 @id @default(cuid())
+  type        PaymentIntegrationType
+  name        String
+  config      Json
+  isActive    Boolean                @default(true)
+  environment Environment            @default(DEMO)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  userId      String
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TenantSettings {
+  id                  String       @id @default(cuid())
+  status              TenantStatus @default(ACTIVE)
+  onboardingCompleted Boolean      @default(false)
+  offboardingReason   String?
+  offboardingDate     DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  userId              String       @unique
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UsageQuota {
+  id        String    @id @default(cuid())
+  quotaType QuotaType
+  limit     Float
+  used      Float     @default(0)
+  resetAt   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, quotaType])
+}
+
+model FeatureFlag {
+  id        String   @id @default(cuid())
+  name      String
+  isEnabled Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  resource   String
+  resourceId String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  createdById  String
+  name         String
+  key          String   @unique
+  url          String
+  thumbnailUrl String?
+  size         Int
+  type         String
+  directory    String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  userId       String
+  createdBy    User     @relation("AssetCreator", fields: [createdById], references: [id])
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdById])
+  @@index([directory])
+}
+
+model Domain {
+  id             String       @id @default(cuid())
+  siteId         String
+  domain         String       @unique
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  dnsRecords     Json?
+  dnsVerified    Boolean      @default(false)
+  isPrimary      Boolean      @default(false)
+  providerData   Json?
+  providerId     String?
+  sslCertificate String?
+  sslEnabled     Boolean      @default(false)
+  sslExpiresAt   DateTime?
+  status         DomainStatus @default(PENDING)
+  verifiedAt     DateTime?
+  site           Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  siteId             String?
+  subscriptionId     String?
+  amount             Float
+  currency           String        @default("TRY")
+  status             PaymentStatus
+  method             PaymentMethod
+  provider           String
+  providerPaymentId  String?
+  providerCustomerId String?
+  invoiceNumber      String?       @unique
+  invoiceUrl         String?
+  description        String?
+  metadata           Json?
+  paidAt             DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  userId             String
+  hostingPlanId      String?
+  templateId         String?
+  hostingPlan        HostingPlan?  @relation(fields: [hostingPlanId], references: [id])
+  site               Site?         @relation(fields: [siteId], references: [id])
+  subscription       Subscription? @relation(fields: [subscriptionId], references: [id])
+  template           Template?     @relation(fields: [templateId], references: [id])
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Deployment {
+  id             String           @id @default(cuid())
+  siteId         String
+  version        String
+  status         DeploymentStatus @default(PENDING)
+  buildLog       String?
+  buildDuration  Int?
+  serverType     String?
+  serverId       String?
+  deploymentPath String?
+  deployedBy     String
+  deployedAt     DateTime?
+  createdAt      DateTime         @default(now())
+  user           User             @relation(fields: [deployedBy], references: [id])
+  site           Site             @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model HostingConfiguration {
+  id                String    @id @default(cuid())
+  siteId            String    @unique
+  controlPanelUrl   String?
+  controlPanelUser  String?
+  controlPanelPass  String?
+  apiToken          String?
+  sslEnabled        Boolean   @default(false)
+  sslProvider       String?
+  sslExpiryDate     DateTime?
+  sslAutoRenew      Boolean   @default(true)
+  backupEnabled     Boolean   @default(false)
+  backupFrequency   String?
+  lastBackupDate    DateTime?
+  backupLocation    String?
+  backupRetention   Int?
+  diskQuota         Float?
+  diskUsed          Float?
+  bandwidthQuota    Float?
+  bandwidthUsed     Float?
+  lastResourceCheck DateTime?
+  phpVersion        String?
+  webServer         String?
+  customSettings    Json?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  lastDeployedAt    DateTime?
+  lastDeployedBy    String?
+  site              Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model HostingPlan {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  price       Float
+  currency    String    @default("TRY")
+  features    Json
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  cpu         String?
+  disk        String?
+  ram         String?
+  payments    Payment[]
+  sites       Site[]
+}
+
+model GlobalSetting {
+  id              String   @id @default(cuid())
+  platformName    String   @default("DemoSaaS Platform")
+  supportEmail    String?
+  maintenanceMode Boolean  @default(false)
+  smtpSettings    Json?
+  logoUrl         String?
+  contactSettings Json?
+  updatedAt       DateTime @updatedAt
+}
+
+model Page {
+  id               String    @id @default(cuid())
+  title            String
+  slug             String    @unique
+  content          String
+  meta_title       String?
+  meta_description String?
+  is_published     Boolean   @default(false)
+  published_at     DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  price          Float
+  sku            String?  @unique
+  stock_quantity Int      @default(0)
+  images         Json?    @default("[]")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model BlogPost {
+  id           String    @id @default(cuid())
+  title        String
+  slug         String    @unique
+  excerpt      String?
+  content      String
+  author_name  String?
+  is_published Boolean   @default(false)
+  published_at DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  image_url   String?
+  project_url String?
+  category    String?
+  is_featured Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum UserRole {
+  ADMIN
+  USER
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum UserType {
+  INDIVIDUAL
+  CORPORATE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+  UNPAID
+}
+
+enum PlanInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum TemplateType {
+  ECOMMERCE
+  PORTFOLIO
+  BLOG
+  LANDING
+}
+
+enum SiteStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum Environment {
+  DEMO
+  PRODUCTION
+}
+
+enum PaymentIntegrationType {
+  PAYPAL
+  IYZICO
+  PAYTR
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum QuotaType {
+  API_CALLS
+  STORAGE
+  BANDWIDTH
+  TRANSACTIONS
+}
+
+enum DomainStatus {
+  PENDING
+  ACTIVE
+  FAILED
+  SUSPENDED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELED
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  BANK_TRANSFER
+  PAYPAL
+  CRYPTO
+  OTHER
+}
+
+enum DeploymentStatus {
+  PENDING
+  BUILDING
+  DEPLOYING
+  ACTIVE
+  FAILED
+  ROLLED_BACK
+}
+
+enum HostingType {
+  SHARED
+  DEDICATED
+  CUSTOM
+}
+
+enum HostingProvider {
+  PLATFORM
+  CPANEL
+  PLESK
+  DIRECTADMIN
+  CUSTOM
+}

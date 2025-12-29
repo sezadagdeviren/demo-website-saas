@@ -29,10 +29,8 @@ out
 
 # local env files
 .env
-.env.*
-!.env.example
-!.env.local.template
-!.env.prod.template
+.env.local
+
 
 # logs
 *.log

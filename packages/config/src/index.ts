@@ -111,7 +111,7 @@ export const featureFlags = {
   SEO_TOOLS: 'seo_tools',
   MULTI_LANGUAGE: 'multi_language',
   CUSTOM_DOMAIN: 'custom_domain',
-};
+} as const;
 
 // Tenant isolation strategies
 export enum TenantIsolationStrategy {

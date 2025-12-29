@@ -1,0 +1,12 @@
+http:
+  routers:
+    router-dockershopv7:
+      rule: Host(`dockershopv7.digitalcrossmarketing.com`)
+      service: shared-app-service
+      entryPoints:
+        - web
+  services:
+    shared-app-service:
+      loadBalancer:
+        servers:
+          - url: http://demo-saas-shared-app:3000
