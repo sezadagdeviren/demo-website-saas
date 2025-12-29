@@ -28,7 +28,7 @@
 
 */
 -- CreateEnum
-CREATE TYPE "UserType" AS ENUM ('INDIVIDUAL', 'CORPORATE');
+-- CREATE TYPE "UserType" AS ENUM ('INDIVIDUAL', 'CORPORATE'); -- Already created in 20251222040327_add_user_extra_fields
 
 -- DropForeignKey
 ALTER TABLE "AuditLog" DROP CONSTRAINT "AuditLog_organizationId_fkey";
@@ -119,15 +119,15 @@ ALTER TABLE "UsageQuota" DROP COLUMN "organizationId",
 ADD COLUMN     "userId" TEXT NOT NULL;
 
 -- AlterTable
-ALTER TABLE "User" ADD COLUMN     "address" TEXT,
-ADD COLUMN     "city" TEXT,
-ADD COLUMN     "companyName" TEXT,
-ADD COLUMN     "district" TEXT,
-ADD COLUMN     "phone" TEXT,
-ADD COLUMN     "taxNumber" TEXT,
-ADD COLUMN     "taxOffice" TEXT,
-ADD COLUMN     "userType" "UserType" NOT NULL DEFAULT 'INDIVIDUAL',
-ADD COLUMN     "zip" TEXT;
+-- ALTER TABLE "User" ADD COLUMN     "address" TEXT,
+-- ADD COLUMN     "city" TEXT,
+-- ADD COLUMN     "companyName" TEXT,
+-- ADD COLUMN     "district" TEXT,
+-- ADD COLUMN     "phone" TEXT,
+-- ADD COLUMN     "taxNumber" TEXT,
+-- ADD COLUMN     "taxOffice" TEXT,
+-- ADD COLUMN     "userType" "UserType" NOT NULL DEFAULT 'INDIVIDUAL',
+-- ADD COLUMN     "zip" TEXT;
 
 -- DropTable
 DROP TABLE "Organization";

@@ -15,6 +15,8 @@ interface Template {
     type: string;
     isActive: boolean;
     thumbnailUrl?: string;
+    price?: number;
+    currency: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -33,7 +35,9 @@ export default function TemplatesPage() {
         description: '',
         type: 'E-ticaret',
         isActive: true,
-        thumbnailUrl: ''
+        thumbnailUrl: '',
+        price: '',
+        currency: 'TRY'
     });
 
     const fetchTemplates = useCallback(async () => {
@@ -71,7 +75,9 @@ export default function TemplatesPage() {
                 description: template.description,
                 type: template.type,
                 isActive: template.isActive,
-                thumbnailUrl: template.thumbnailUrl || ''
+                thumbnailUrl: template.thumbnailUrl || '',
+                price: template.price?.toString() || '',
+                currency: template.currency || 'TRY'
             });
         } else {
             setEditingTemplate(null);
@@ -80,7 +86,9 @@ export default function TemplatesPage() {
                 description: '',
                 type: 'E-ticaret',
                 isActive: true,
-                thumbnailUrl: ''
+                thumbnailUrl: '',
+                price: '',
+                currency: 'TRY'
             });
         }
         setIsModalOpen(true);
@@ -201,7 +209,12 @@ export default function TemplatesPage() {
                             <div className="flex items-start justify-between mb-3">
                                 <div>
                                     <h3 className="font-semibold text-lg text-gray-900">{template.name}</h3>
-                                    <p className="text-sm text-gray-500">{template.type}</p>
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-sm text-gray-500">{template.type}</p>
+                                        <span className="text-sm font-bold text-purple-600">
+                                            {template.price ? `${template.price} ${template.currency}` : 'Free'}
+                                        </span>
+                                    </div>
                                 </div>
                                 <div className="flex gap-1">
                                     <button
@@ -286,6 +299,30 @@ export default function TemplatesPage() {
                                     onChange={e => setFormData({ ...formData, description: e.target.value })}
                                     required
                                 />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-400">Price</Label>
+                                    <Input
+                                        type="number"
+                                        className="rounded-xl border-gray-200"
+                                        value={formData.price}
+                                        onChange={e => setFormData({ ...formData, price: e.target.value })}
+                                        placeholder="0.00"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-gray-400">Currency</Label>
+                                    <select
+                                        className="w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                        value={formData.currency}
+                                        onChange={e => setFormData({ ...formData, currency: e.target.value })}
+                                    >
+                                        <option value="TRY">TRY</option>
+                                        <option value="USD">USD</option>
+                                        <option value="EUR">EUR</option>
+                                    </select>
+                                </div>
                             </div>
                             <div className="flex items-center gap-2 pt-2">
                                 <input

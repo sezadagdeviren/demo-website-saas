@@ -2,32 +2,25 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 export function TemplateCardSkeleton() {
   return (
-    <Card className="overflow-hidden">
-      {/* Image Skeleton */}
-      <div className="h-48 bg-gray-200 animate-pulse" />
-      
-      <CardHeader>
-        <div className="space-y-2">
-          <div className="h-6 bg-gray-200 rounded animate-pulse" />
-          <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4" />
+    <div className="space-y-6">
+      <div className="aspect-[4/5] bg-zinc-100 animate-pulse rounded-[1.5rem] lg:rounded-[2.5rem]" />
+      <div className="px-2 lg:px-4 space-y-3">
+        <div className="h-8 bg-zinc-100 animate-pulse rounded-lg w-3/4" />
+        <div className="h-4 bg-zinc-50 animate-pulse rounded-lg w-full" />
+        <div className="h-4 bg-zinc-50 animate-pulse rounded-lg w-2/3" />
+        <div className="pt-4 flex gap-3">
+          <div className="h-11 lg:h-12 flex-1 bg-zinc-100 animate-pulse rounded-full" />
+          <div className="h-11 lg:h-12 w-11 lg:w-12 bg-zinc-50 animate-pulse rounded-full" />
         </div>
-      </CardHeader>
-
-      <CardContent>
-        <div className="space-y-2">
-          <div className="h-4 bg-gray-200 rounded animate-pulse" />
-          <div className="h-4 bg-gray-200 rounded animate-pulse w-5/6" />
-          <div className="h-4 bg-gray-200 rounded animate-pulse w-4/6" />
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
 export function TemplatesGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 6 }).map((_, index) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-16 lg:gap-y-24">
+      {Array.from({ length: 4 }).map((_, index) => (
         <TemplateCardSkeleton key={index} />
       ))}
     </div>

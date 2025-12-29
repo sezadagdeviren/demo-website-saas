@@ -1,44 +1,70 @@
-version: '3.8'
-
 services:
+  # --- DATABASE: POSTGRESQL ---
   postgres:
-    image: postgres:15
+    image: postgres:15-alpine
     container_name: demo_saas_postgres
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: demo_saas
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-demo_saas}
     ports:
       - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
-      - demo_saas_network
+      - internal-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  # --- DATABASE: MONGODB ---
   mongodb:
-    image: mongo:6
+    image: mongo:6-jammy
     container_name: demo_saas_mongodb
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: root
-      MONGO_INITDB_DATABASE: demo_saas_content
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-root}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-demo_saas_content}
     ports:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
     networks:
-      - demo_saas_network
+      - internal-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: [ "CMD-SHELL", "echo 'db.runCommand(\"ping\").ok' | mongosh localhost:27017/test --quiet" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  # --- CACHE: REDIS ---
   redis:
-    image: redis:7
+    image: redis:7-alpine
     container_name: demo_saas_redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
-      - demo_saas_network
+      - internal-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
 
+  # --- SEARCH: ELASTICSEARCH ---
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.10.2
     container_name: demo_saas_elasticsearch
@@ -46,19 +72,122 @@ services:
       - discovery.type=single-node
       - xpack.security.enabled=false
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
-    ports:
-      - "9200:9200"
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     networks:
-      - demo_saas_network
+      - internal-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # --- REVERSE PROXY: TRAEFIK ---
+  traefik:
+    image: traefik:v2.10
+    container_name: demo_saas_traefik
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--providers.docker.network=demo-website-saas_internal-network"
+    ports:
+      - "80:80"
+      - "8080:8080" # Dashboard
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    networks:
+      - internal-network
+      - external-network
+
+  # --- PLATFORM API SERVICE ---
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: demo_saas_api
+    restart: always
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/demo_saas}
+      - MONGODB_URI=${MONGODB_URI:-mongodb://root:root@mongodb:27017/demo_saas_content?authSource=admin}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - JWT_SECRET=${JWT_SECRET}
+      - COOKIE_SECRET=${COOKIE_SECRET}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
+      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
+      - CLOUDFLARE_TUNNEL_ID=${CLOUDFLARE_TUNNEL_ID}
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    networks:
+      - internal-network
+      - external-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api.rule=Host(`${API_DOMAIN:-api.digitalcrossmarketing.com}`)"
+      - "traefik.http.routers.api.entrypoints=web"
+      - "traefik.http.services.api.loadbalancer.server.port=4000"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # --- ADMIN PANEL ---
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    container_name: demo_saas_admin
+    restart: always
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://api.digitalcrossmarketing.com}
+    networks:
+      - internal-network
+      - external-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.admin.rule=Host(`${ADMIN_DOMAIN:-admin.digitalcrossmarketing.com}`)"
+      - "traefik.http.routers.admin.entrypoints=web"
+      - "traefik.http.services.admin.loadbalancer.server.port=3001"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # --- MARKETPLACE / VITRIN ---
+  marketplace:
+    build:
+      context: .
+      dockerfile: apps/marketplace/Dockerfile
+    container_name: demo_saas_marketplace
+    restart: always
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://api.digitalcrossmarketing.com}
+    networks:
+      - internal-network
+      - external-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.marketplace.rule=Host(`${MAIN_DOMAIN:-digitalcrossmarketing.com}`) || Host(`www.${MAIN_DOMAIN:-digitalcrossmarketing.com}`)"
+      - "traefik.http.routers.marketplace.entrypoints=web"
+      - "traefik.http.services.marketplace.loadbalancer.server.port=3000"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+networks:
+  internal-network:
+    driver: bridge
+    name: demo-website-saas_internal-network
+  external-network:
+    driver: bridge
 
 volumes:
   postgres_data:
   mongodb_data:
   redis_data:
   elasticsearch_data:
-
-networks:
-  demo_saas_network:
-    driver: bridge

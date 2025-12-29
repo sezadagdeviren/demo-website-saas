@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
-import { Globe, Package, Calendar, Building, Trash2, XCircle, PlayCircle, ExternalLink, Edit, Settings } from 'lucide-react';
+import { Globe, Package, Calendar, Building, Trash2, XCircle, PlayCircle, ExternalLink, Edit, Settings, Mail } from 'lucide-react';
 
 interface Site {
     id: string;
@@ -12,13 +12,20 @@ interface Site {
     environment: 'DEMO' | 'PRODUCTION';
     status?: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
     createdAt: string;
-    organization: {
+    user: {
         name: string;
+        email: string;
+        companyName?: string;
     };
     template: {
         name: string;
         type: string;
     };
+    domains?: Array<{
+        domain: string;
+        isPrimary: boolean;
+        status: string;
+    }>;
 }
 
 interface PaginationData {
@@ -143,7 +150,11 @@ export default function SitesPage() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <h3 className="font-semibold text-gray-900 truncate">{site.name}</h3>
-                                    <p className="text-sm text-gray-500 truncate">{site.slug}.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}</p>
+                                    <p className="text-sm text-gray-500 truncate">
+                                        {site.domains && site.domains.length > 0
+                                            ? site.domains[0].domain
+                                            : `${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
+                                    </p>
                                 </div>
                             </div>
                             <span
@@ -166,9 +177,13 @@ export default function SitesPage() {
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-2 text-sm">
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
                                 <Building className="h-4 w-4 text-gray-400" />
-                                <span className="text-gray-600">{site.organization.name}</span>
+                                <span className="truncate">{site.user?.companyName || site.user?.name || 'No Owner'}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Mail className="h-4 w-4 text-gray-400" />
+                                <span className="truncate">{site.user?.email || 'N/A'}</span>
                             </div>
 
                             <div className="flex items-center gap-2 text-sm">
@@ -194,7 +209,9 @@ export default function SitesPage() {
                                 <>
                                     <div className="flex items-center gap-2">
                                         <a
-                                            href={`http://${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
+                                            href={`http://${site.domains && site.domains.length > 0
+                                                ? site.domains[0].domain
+                                                : `${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"

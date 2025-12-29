@@ -53,6 +53,8 @@ export const adminApi = {
     // 4. User Management
     getUsers: (page = 1, limit = 10, filters?: any) =>
         apiClient.get('/admin/users', { params: { page, limit, ...filters } }),
+    createUser: (data: any) =>
+        apiClient.post('/admin/users', data),
     updateUser: (id: string, data: any) =>
         apiClient.put(`/admin/users/${id}`, data),
     deleteUser: (id: string) =>
@@ -164,11 +166,11 @@ export const adminApi = {
     getHostingPlans: () =>
         apiClient.get('/hosting-plans'),
     createHostingPlan: (data: any) =>
-        apiClient.post('/admin/hosting-plans', data),
+        apiClient.post('/hosting-plans', data),
     updateHostingPlan: (id: string, data: any) =>
-        apiClient.put(`/admin/hosting-plans/${id}`, data),
+        apiClient.put(`/hosting-plans/${id}`, data),
     deleteHostingPlan: (id: string) =>
-        apiClient.delete(`/admin/hosting-plans/${id}`),
+        apiClient.delete(`/hosting-plans/${id}`),
 
     // 9. Domain Management
     getDomains: (page = 1, limit = 20, status?: string) =>

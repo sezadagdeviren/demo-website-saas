@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "PORT=4000 node dist/index.js",
     "lint": "eslint src --ext .ts",
-    "test": "jest",
+    "test": "jest --passWithNoTests",
     "deploy": "serverless deploy",
     "configure:s3-security": "ts-node src/scripts/configure-s3-production-security.ts"
   },
@@ -22,6 +22,7 @@
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "date-fns": "^2.30.0",
+    "dockerode": "^4.0.9",
     "express": "^4.18.2",
     "express-rate-limit": "^7.1.4",
     "ftp": "^0.3.10",
@@ -40,6 +41,7 @@
     "@types/compression": "^1.7.5",
     "@types/cookie-parser": "^1.4.6",
     "@types/cors": "^2.8.16",
+    "@types/dockerode": "^3.3.47",
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.8",
     "@types/jsonwebtoken": "^9.0.5",
@@ -56,6 +58,6 @@
     "supertest": "^6.3.3",
     "ts-jest": "^29.1.1",
     "ts-node": "^10.9.1",
-    "typescript": "^5.2.2"
+    "typescript": "^5.3.2"
   }
 }

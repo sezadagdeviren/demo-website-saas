@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
+import { prisma } from '@demo-saas/database';
 import { domainService } from '../services/domainService';
 import { authenticate, requireSuperAdmin } from '../middleware/authMiddleware';
 
@@ -241,15 +242,16 @@ router.get('/', authenticate, requireSuperAdmin, async (req: Request, res: Respo
         }
 
         const [domains, total] = await Promise.all([
-            (global as any).prisma.domain.findMany({
+            prisma.domain.findMany({
                 where,
                 include: {
                     site: {
                         include: {
-                            organization: {
+                            user: {
                                 select: {
                                     id: true,
                                     name: true,
+                                    companyName: true,
                                 },
                             },
                         },
@@ -259,7 +261,7 @@ router.get('/', authenticate, requireSuperAdmin, async (req: Request, res: Respo
                 skip: (Number(page) - 1) * Number(limit),
                 take: Number(limit),
             }),
-            (global as any).prisma.domain.count({ where }),
+            prisma.domain.count({ where }),
         ]);
 
         res.json({

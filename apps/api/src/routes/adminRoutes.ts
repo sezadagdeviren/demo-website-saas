@@ -6,11 +6,16 @@ import * as sites from '../controllers/admin/adminSiteController';
 import * as logs from '../controllers/admin/adminLogController';
 import * as orders from '../controllers/admin/adminOrderController';
 import * as settings from '../controllers/admin/adminSettingsController';
+import { authenticate, requireAdmin } from '../middleware/authMiddleware';
 
 const router = Router();
 
 // Public Admin Routes
 router.post('/login', auth.login);
+
+// Protected Admin Routes (Require SUPER_ADMIN or ADMIN role)
+router.use(authenticate);
+router.use(requireAdmin);
 
 // Public Health Check (Super Admin level but accessible for monitoring)
 router.get('/health', auth.getHealth);
@@ -29,6 +34,7 @@ router.get('/stats/export', stats.exportData);
 
 // Users Management
 router.get('/users', users.getUsers);
+router.post('/users', users.createUser);
 router.put('/users/:id', users.updateUser);
 router.delete('/users/:id', users.deleteUser);
 router.post('/users/:id/ban', users.banUser);

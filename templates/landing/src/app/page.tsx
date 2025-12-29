@@ -1,18 +1,25 @@
-'use client';
-
-import { useState } from 'react';
+import prisma from '../lib/prisma';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 
-export default function LandingPage() {
-  const [email, setEmail] = useState('');
+export const dynamic = 'force-dynamic';
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Email submitted:', email);
-    // Burada API çağrısı yapılabilir
-    alert('Teşekkürler! En kısa sürede sizinle iletişime geçeceğiz.');
-    setEmail('');
+export default async function LandingPage() {
+  // Fetch page content from DB
+  const pageData = await prisma.page.findUnique({
+    where: { slug: 'home' }
+  });
+
+  const content = pageData ? {
+    title: pageData.title,
+    mainHeading: pageData.title,
+    mainContent: pageData.content,
+    metaTitle: pageData.meta_title
+  } : {
+    title: 'İşletmeniz İçin Mükemmel Çözüm',
+    mainHeading: 'İşletmeniz İçin Mükemmel Çözüm',
+    mainContent: 'Modern ve güçlü araçlarla işinizi bir üst seviyeye taşıyın',
+    metaTitle: 'Landing Page'
   };
 
   return (
@@ -22,10 +29,10 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
           <div className="text-center">
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6">
-              İşletmeniz İçin Mükemmel Çözüm
+              {content.mainHeading}
             </h1>
             <p className="text-xl sm:text-2xl mb-8 text-indigo-100 max-w-3xl mx-auto">
-              Modern ve güçlü araçlarla işinizi bir üst seviyeye taşıyın
+              {content.mainContent}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button size="lg" variant="secondary">
@@ -124,7 +131,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="bg-white p-8 rounded-lg shadow-sm">
+          <form className="bg-white p-8 rounded-lg shadow-sm">
             <div className="space-y-6">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
@@ -145,8 +152,6 @@ export default function LandingPage() {
                 <Input
                   type="email"
                   id="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="ornek@email.com"
                   required
                 />

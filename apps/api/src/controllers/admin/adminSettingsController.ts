@@ -1,8 +1,10 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { prisma } from '@demo-saas/database';
 import { auditLoggingService } from '../../services/auditLoggingService';
+import { AuthenticatedRequest } from '../../middleware/authMiddleware';
 
-export const getSettings = async (req: Request, res: Response) => {
+
+export const getSettings = async (req: AuthenticatedRequest, res: Response) => {
     try {
         let settings = await prisma.globalSetting.findFirst();
 
@@ -26,7 +28,7 @@ export const getSettings = async (req: Request, res: Response) => {
     }
 };
 
-export const updateSettings = async (req: Request, res: Response) => {
+export const updateSettings = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { platformName, supportEmail, maintenanceMode, smtpSettings, contactSettings } = req.body;
 
@@ -51,7 +53,7 @@ export const updateSettings = async (req: Request, res: Response) => {
         });
 
         await auditLoggingService.logEvent({
-            userId: (req as any).user?.userId,
+            userId: req.userId!,
             action: 'SETTINGS_UPDATED',
             resource: 'GlobalSetting',
             metadata: { updatedFields: Object.keys(req.body) }

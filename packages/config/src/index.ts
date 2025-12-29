@@ -2,8 +2,22 @@ import { z } from 'zod';
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Load environment variables from .env file
-dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+import fs from 'fs';
+
+// Load environment variables
+const envPath = fs.existsSync(path.resolve(process.cwd(), '.env.local'))
+  ? path.resolve(process.cwd(), '.env.local')
+  : path.resolve(process.cwd(), '.env');
+
+dotenv.config({ path: envPath });
+
+// Fallback logic for database variables (Ensure they exist before Zod validation)
+if (!process.env.DATABASE_URL && process.env.POSTGRES_URL) {
+  process.env.DATABASE_URL = process.env.POSTGRES_URL;
+}
+if (!process.env.MONGODB_URI && process.env.MONGODB_URL) {
+  process.env.MONGODB_URI = process.env.MONGODB_URL;
+}
 
 // Define environment variables schema
 const envSchema = z.object({
@@ -33,8 +47,13 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRATION: z.string().default('1d'),
   COOKIE_SECRET: z.string().min(1),
+  NEXTAUTH_SECRET: z.string().min(1),
+  NEXTAUTH_URL: z.string().url().optional(),
 
-
+  // Cloud & Automation
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+  PLATFORM_IP: z.string().optional(),
 
   // PayPal (optional)
   PAYPAL_CLIENT_ID: z.string().optional(),
@@ -50,7 +69,7 @@ const envSchema = z.object({
 
   // Email (optional)
   SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.string().transform(val => parseInt(val, 10)).optional(),
+  SMTP_PORT: z.string().transform(val => val ? parseInt(val, 10) : undefined).optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().email().optional(),

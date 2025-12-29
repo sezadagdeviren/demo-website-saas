@@ -1,0 +1,225 @@
+
+<--- Last few GCs --->
+
+[47172:0xa24800000]   152139 ms: Mark-Compact 4040.7 (4131.1) -> 4026.2 (4132.6) MB, 16482.50 / 0.00 ms  (average mu = 0.097, current mu = 0.044) allocation failure; scavenge might not succeed
+[47172:0xa24800000]   165048 ms: Mark-Compact 4042.1 (4132.6) -> 4027.7 (4134.1) MB, 12651.29 / 0.00 ms  (average mu = 0.065, current mu = 0.020) allocation failure; scavenge might not succeed
+
+
+<--- JS stacktrace --->
+
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+----- Native stack trace -----
+
+ 1: 0x10482fe90 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 2: 0x1049deb0c v8::internal::V8::FatalProcessOutOfMemory(v8::internal::Isolate*, char const*, v8::OOMDetails const&) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 3: 0x104bec960 v8::internal::Heap::GarbageCollectionReasonToString(v8::internal::GarbageCollectionReason) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 4: 0x104bf045c v8::internal::Heap::CollectGarbageShared(v8::internal::LocalHeap*, v8::internal::GarbageCollectionReason) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 5: 0x104bed2d8 v8::internal::Heap::PerformGarbageCollection(v8::internal::GarbageCollector, v8::internal::GarbageCollectionReason, char const*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 6: 0x104beae54 v8::internal::Heap::CollectGarbage(v8::internal::AllocationSpace, v8::internal::GarbageCollectionReason, v8::GCCallbackFlags) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 7: 0x104be1164 v8::internal::HeapAllocator::AllocateRawWithLightRetrySlowPath(int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 8: 0x104be19bc v8::internal::HeapAllocator::AllocateRawWithRetryOrFailSlowPath(int, v8::internal::AllocationType, v8::internal::AllocationOrigin, v8::internal::AllocationAlignment) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+ 9: 0x104bc5e9c v8::internal::Factory::NewFillerObject(int, v8::internal::AllocationAlignment, v8::internal::AllocationType, v8::internal::AllocationOrigin) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+10: 0x104fd2fd4 v8::internal::Runtime_AllocateInYoungGeneration(int, unsigned long*, v8::internal::Isolate*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+11: 0x105364c44 Builtins_CEntry_Return1_ArgvOnStack_NoBuiltinExit [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+12: 0x10eeae058 
+13: 0x10e89af9c 
+14: 0x10ec9a138 
+15: 0x10ee203d8 
+16: 0x10ed39a88 
+17: 0x10ec8f798 
+18: 0x10ee7759c 
+19: 0x10eda149c 
+20: 0x10ecba604 
+21: 0x10ecaad44 
+22: 0x10ee0ef14 
+23: 0x10ec50b74 
+24: 0x10ec7af10 
+25: 0x10ed4fbc4 
+26: 0x10ed56f34 
+27: 0x10ecaab10 
+28: 0x10ee0ef14 
+29: 0x10ec50b74 
+30: 0x10ed50824 
+31: 0x10ed56f34 
+32: 0x10ecaab10 
+33: 0x10ee0ef14 
+34: 0x10ec50b74 
+35: 0x10ecaaec8 
+36: 0x10ee0ef14 
+37: 0x10ec50b74 
+38: 0x10ed50824 
+39: 0x10e9a7c20 
+40: 0x10ecaab10 
+41: 0x10ee0ef14 
+42: 0x10ec50b74 
+43: 0x10ecaaec8 
+44: 0x10ee0ef14 
+45: 0x10ec50b74 
+46: 0x10e94e7bc 
+47: 0x10e82f830 
+48: 0x10e9a7c20 
+49: 0x10e93accc 
+50: 0x10ee0ef14 
+51: 0x10ec50b74 
+52: 0x10e93b0e4 
+53: 0x10ee0ef14 
+54: 0x10ec50b74 
+55: 0x10e94e7bc 
+56: 0x10e82f830 
+57: 0x10e9a7c20 
+58: 0x10e93accc 
+59: 0x10ee0ef14 
+60: 0x10ec50b74 
+61: 0x10e93b0e4 
+62: 0x10ee0ef14 
+63: 0x10ec50b74 
+64: 0x10e94e7bc 
+65: 0x10e82f830 
+66: 0x10e9a7c20 
+67: 0x10e93accc 
+68: 0x10ee0ef14 
+69: 0x10ec50b74 
+70: 0x10e93b0e4 
+71: 0x10ee0ef14 
+72: 0x10ec50b74 
+73: 0x10e94e7bc 
+74: 0x10e82f830 
+75: 0x10e9a7c20 
+76: 0x10e93accc 
+77: 0x10ee0ef14 
+78: 0x10ec50b74 
+79: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+80: 0x10ee0ef14 
+81: 0x10ec50b74 
+82: 0x10e94e7bc 
+83: 0x10e82f830 
+84: 0x10e9a7c20 
+85: 0x10ec4bfe0 
+86: 0x10ee0ef14 
+87: 0x10ec50b74 
+88: 0x10e94d554 
+89: 0x10e9afaa4 
+90: 0x10ec4bfe0 
+91: 0x10ee0ef14 
+92: 0x10ec50b74 
+93: 0x10e94e7bc 
+94: 0x10e82f830 
+95: 0x10ec50af4 
+96: 0x10e9adf60 
+97: 0x10ec4bfe0 
+98: 0x10ee0ef14 
+99: 0x10ec50b74 
+100: 0x10e9a39a8 
+101: 0x10e82f9dc 
+102: 0x10e9a7c20 
+103: 0x10ec4bfe0 
+104: 0x10ee0ef14 
+105: 0x10ec50b74 
+106: 0x10e94e7bc 
+107: 0x10e82f830 
+108: 0x10e9a7c20 
+109: 0x10ec4bfe0 
+110: 0x10ee0ef14 
+111: 0x10ec50b74 
+112: 0x10ec74dd0 
+113: 0x10ec5a624 
+114: 0x10e937930 
+115: 0x10e9af844 
+116: 0x10ec4bfe0 
+117: 0x10ee0ef14 
+118: 0x10ec50b74 
+119: 0x10ec70cf0 
+120: 0x10e94ada0 
+121: 0x10e9af728 
+122: 0x10e93accc 
+123: 0x10ee0ef14 
+124: 0x10e699448 
+125: 0x10e9a39a8 
+126: 0x10e82f9dc 
+127: 0x10e9a7c20 
+128: 0x10e93accc 
+129: 0x10ee0ef14 
+130: 0x10e699448 
+131: 0x10ee5dbb0 
+132: 0x10e6e2ee4 
+133: 0x10e96c7f8 
+134: 0x10e98afd8 
+135: 0x10e9d4560 
+136: 0x10e9c9094 
+137: 0x10e9dd39c 
+138: 0x10e9d9d00 
+139: 0x10e94dbe4 
+140: 0x10e9b9190 
+141: 0x10e90f704 
+142: 0x10e898118 
+143: 0x10e95b658 
+144: 0x10e9f09b8 
+145: 0x10e97041c 
+146: 0x10ee58804 
+147: 0x10eddff58 
+148: 0x10e991a1c 
+149: 0x10e97014c 
+150: 0x10ee58804 
+151: 0x10ede8f68 
+152: 0x10ea2f094 
+153: 0x10e96f61c 
+154: 0x10ee58804 
+155: 0x10eddff58 
+156: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+157: 0x10e97065c 
+158: 0x10ee58804 
+159: 0x10eddff58 
+160: 0x10ed32914 
+161: 0x10eeb2534 
+162: 0x10e88a9f8 
+163: 0x10eea2e88 
+164: 0x10e88bb3c 
+165: 0x10e8d08e4 
+166: 0x10e8d029c 
+167: 0x10e8cf504 
+168: 0x10e8cfc74 
+169: 0x10e8cf71c 
+170: 0x10e8cf898 
+171: 0x10e833de0 
+172: 0x10e833adc 
+173: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+174: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+175: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+176: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+177: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+178: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+179: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+180: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+181: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+182: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+183: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+184: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+185: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+186: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+187: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+188: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+189: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+190: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+191: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+192: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+193: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+194: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+195: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+196: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+197: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+198: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+199: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+200: 0x1052dc3e4 Builtins_InterpreterEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+201: 0x1052da50c Builtins_JSEntryTrampoline [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+202: 0x1052da1f4 Builtins_JSEntry [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+203: 0x104b57418 v8::internal::(anonymous namespace)::Invoke(v8::internal::Isolate*, v8::internal::(anonymous namespace)::InvokeParams const&) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+204: 0x104b56cac v8::internal::Execution::Call(v8::internal::Isolate*, v8::internal::Handle<v8::internal::Object>, v8::internal::Handle<v8::internal::Object>, int, v8::internal::Handle<v8::internal::Object>*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+205: 0x1049fab3c v8::Function::Call(v8::Local<v8::Context>, v8::Local<v8::Value>, int, v8::Local<v8::Value>*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+206: 0x10480e0c4 node::builtins::BuiltinLoader::CompileAndCall(v8::Local<v8::Context>, char const*, node::Realm*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+207: 0x1048b2b38 node::Realm::ExecuteBootstrapper(char const*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+208: 0x1047ee094 node::StartExecution(node::Environment*, char const*) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+209: 0x1047edfa8 node::StartExecution(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+210: 0x1047495c8 node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+211: 0x104874804 node::NodeMainInstance::Run() [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+212: 0x1047f1020 node::Start(int, char**) [/Users/seza/.nvm/versions/node/v20.19.5/bin/node]
+213: 0x19f585d54 start [/usr/lib/dyld]

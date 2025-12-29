@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
-import { ShoppingCart, Calendar, User, Globe, Server, CreditCard, RefreshCw } from 'lucide-react';
+import { ShoppingCart, Calendar, User, Globe, Server, CreditCard, RefreshCw, Mail, Package } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 interface Order {
@@ -16,22 +16,45 @@ interface Order {
     createdAt: string;
     invoiceNumber: string | null;
     user: {
-        name: string | null;
-        email: string;
         id: string;
-    } | null;
-    site: {
-        name: string;
-        slug: string;
-        domain: string | null;
-        template: string;
-        hosting: string;
-        environment: string;
-    } | null;
-    subscription: {
-        plan: string;
-        period: string;
-    } | null;
+        fullName: string;
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string | null;
+        company: string | null;
+    };
+    products: {
+        template: {
+            id?: string;
+            name: string;
+            type: string;
+            price: number;
+        } | null;
+        hosting: {
+            id?: string;
+            name: string;
+            price: number;
+            cpu?: string;
+            ram?: string;
+            disk?: string;
+        } | null;
+        domain: {
+            name: string;
+            type: 'CUSTOM_DOMAIN' | 'SUBDOMAIN';
+            status: string;
+            isNewRegistration?: boolean;
+        } | null;
+    };
+    pricing: {
+        templatePrice: number;
+        hostingPrice: number;
+        subtotal: number;
+        taxRate: string;
+        taxAmount: number;
+        total: number;
+        paidAmount: number;
+    };
 }
 
 interface PaginationData {
@@ -98,14 +121,14 @@ export default function OrdersPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Orders & Purchases</h1>
+                    <h1 className="text-3xl font-bold text-gray-900 font-serif">Order Intelligence</h1>
                     <p className="mt-2 text-gray-600">
-                        View real-time purchasing history and details
+                        Granular view of platform transactions and entity attribution
                     </p>
                 </div>
-                <div className="bg-white px-4 py-2 rounded-lg border border-gray-200">
-                    <p className="text-sm text-gray-500">Total Sales</p>
-                    <p className="text-2xl font-bold text-gray-900">{pagination?.totalCount || 0}</p>
+                <div className="bg-white px-6 py-3 rounded-2xl border border-gray-100 shadow-sm">
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Global Ledger</p>
+                    <p className="text-3xl font-black text-purple-600">{pagination?.totalCount || 0}</p>
                 </div>
             </div>
 
@@ -113,139 +136,188 @@ export default function OrdersPage() {
             <div className="flex justify-end">
                 <button
                     onClick={() => fetchOrders(currentPage)}
-                    className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2 text-sm font-medium text-gray-700"
+                    className="px-4 py-2 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2 text-sm font-bold text-gray-700 shadow-sm active:scale-95"
                 >
-                    <RefreshCw className="h-4 w-4" />
-                    Refresh Data
+                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                    Sync Ledger
                 </button>
             </div>
 
             {/* Orders Table */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="bg-white rounded-[2rem] shadow-xl shadow-purple-500/5 border border-gray-100 overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full">
-                        <thead className="bg-gray-50 border-b border-gray-200">
+                        <thead className="bg-gray-50/50 border-b border-gray-100 text-[9px] font-black text-gray-400 uppercase tracking-[0.2em]">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Customer
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Product / Site
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Hosting & Domain
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Amount
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Status
-                                </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                    Date
-                                </th>
+                                <th className="px-6 py-4 text-left">Customer</th>
+                                <th className="px-6 py-4 text-left">Template</th>
+                                <th className="px-6 py-4 text-left">Domain Details</th>
+                                <th className="px-6 py-4 text-left">Hosting Config</th>
+                                <th className="px-6 py-4 text-left">Financials</th>
+                                <th className="px-6 py-4 text-left">Status</th>
+                                <th className="px-6 py-4 text-left">Time</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
+                        <tbody className="divide-y divide-gray-50">
                             {orders.map((order) => (
-                                <tr key={order.id} className="hover:bg-gray-50 transition-colors">
-                                    <td className="px-6 py-4">
+                                <tr key={order.id} className="hover:bg-purple-50/30 transition-colors">
+                                    {/* Customer */}
+                                    <td className="px-6 py-5">
                                         <div className="flex items-center">
-                                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-                                                <User className="h-4 w-4 text-blue-600" />
+                                            <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-600 rounded-xl flex items-center justify-center shrink-0 shadow-lg border-2 border-white">
+                                                <span className="text-white font-black text-xs uppercase">{(order.user?.fullName || 'U').charAt(0)}</span>
                                             </div>
-                                            <div className="ml-3">
-                                                <div className="text-sm font-medium text-gray-900">
-                                                    {order.user?.name || 'Unknown User'}
-                                                </div>
-                                                <div className="text-xs text-gray-500">
+                                            <div className="ml-4">
+                                                <div className="text-sm font-black text-gray-900">{order.user?.fullName}</div>
+                                                <div className="text-[10px] text-gray-400 font-mono mt-0.5 select-all">ID: {order.user?.id}</div>
+                                                <div className="text-xs text-purple-500 mt-1 flex items-center gap-1">
+                                                    <Mail className="h-3 w-3" />
                                                     {order.user?.email}
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4">
-                                        {order.site ? (
+
+                                    {/* Template */}
+                                    <td className="px-6 py-5">
+                                        {order.products?.template ? (
                                             <div className="space-y-1">
-                                                <div className="text-sm font-medium text-gray-900 flex items-center gap-1">
-                                                    <Globe className="h-3 w-3 text-gray-400" />
-                                                    {order.site.name}
+                                                <div className="text-sm font-bold text-gray-900 group-hover:text-purple-600 transition-colors">
+                                                    {order.products.template.name}
                                                 </div>
-                                                <div className="text-xs text-gray-500">
-                                                    Template: {order.site.template}
+                                                <div className="text-[9px] font-black text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full inline-block uppercase mt-1">
+                                                    {order.products.template.type}
+                                                </div>
+                                                {order.products.template.id && (
+                                                    <div className="text-[9px] font-mono text-gray-300 mt-1 select-all">
+                                                        UID: {order.products.template.id}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-gray-400 font-medium italic">Custom Service</span>
+                                        )}
+                                    </td>
+
+                                    {/* Domain */}
+                                    <td className="px-6 py-5">
+                                        {order.products?.domain ? (
+                                            <div className="space-y-1.5">
+                                                <div className="text-xs font-black text-gray-900 flex items-center gap-1.5 group/domain">
+                                                    <Globe className="h-3.5 w-3.5 text-blue-500" />
+                                                    <span className="underline decoration-blue-200 decoration-2 underline-offset-4">{order.products.domain.name}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase ${order.products.domain.type === 'CUSTOM_DOMAIN' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-gray-50 text-gray-500'}`}>
+                                                        {order.products.domain.type.replace('_', ' ')}
+                                                    </span>
+                                                    <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase ${order.products.domain.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-600' : 'bg-yellow-50 text-yellow-600'}`}>
+                                                        {order.products.domain.status}
+                                                    </span>
                                                 </div>
                                             </div>
                                         ) : (
-                                            <span className="text-sm text-gray-400">No Site</span>
+                                            <span className="text-xs text-gray-300 font-medium">None</span>
                                         )}
                                     </td>
-                                    <td className="px-6 py-4">
-                                        <div className="space-y-1">
-                                            <div className="text-sm text-gray-900 flex items-center gap-1">
-                                                <Server className="h-3 w-3 text-gray-400" />
-                                                {order.site?.hosting || 'Standard'}
+
+                                    {/* Hosting */}
+                                    <td className="px-6 py-5">
+                                        {order.products?.hosting ? (
+                                            <div className="space-y-1.5">
+                                                <div className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                                                    <Server className="h-3.5 w-3.5 text-emerald-500" />
+                                                    {order.products.hosting.name}
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-1">
+                                                    <div className="bg-gray-50 p-1 rounded flex flex-col items-center">
+                                                        <span className="text-[7px] font-black text-gray-400 uppercase">CPU</span>
+                                                        <span className="text-[9px] font-bold text-gray-700">{order.products.hosting.cpu || '1C'}</span>
+                                                    </div>
+                                                    <div className="bg-gray-50 p-1 rounded flex flex-col items-center">
+                                                        <span className="text-[7px] font-black text-gray-400 uppercase">RAM</span>
+                                                        <span className="text-[9px] font-bold text-gray-700">{order.products.hosting.ram || '1G'}</span>
+                                                    </div>
+                                                    <div className="bg-gray-50 p-1 rounded flex flex-col items-center">
+                                                        <span className="text-[7px] font-black text-gray-400 uppercase">DISK</span>
+                                                        <span className="text-[9px] font-bold text-gray-700">{order.products.hosting.disk || '10G'}</span>
+                                                    </div>
+                                                </div>
+                                                {order.products.hosting.id && (
+                                                    <div className="text-[8px] font-mono text-gray-300 select-all">
+                                                        ID: {order.products.hosting.id}
+                                                    </div>
+                                                )}
                                             </div>
-                                            <div className="text-xs text-gray-500">
-                                                {order.site?.domain || 'Subdomain only'}
-                                            </div>
-                                        </div>
+                                        ) : (
+                                            <span className="text-xs text-gray-300 font-medium">Standard</span>
+                                        )}
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm font-medium text-gray-900">
-                                            {new Intl.NumberFormat('tr-TR', { style: 'currency', currency: order.currency === 'TL' ? 'TRY' : order.currency }).format(order.amount)}
+
+                                    {/* Financials */}
+                                    <td className="px-6 py-5">
+                                        <div className="text-base font-black text-gray-900 tracking-tighter">
+                                            {new Intl.NumberFormat('en-US', {
+                                                style: 'currency',
+                                                currency: order.currency === 'TL' ? 'TRY' : (order.currency || 'TRY')
+                                            }).format(order.amount)}
                                         </div>
-                                        <div className="text-xs text-gray-500 flex items-center gap-1">
+                                        <div className="text-[9px] font-black text-gray-400 uppercase flex items-center gap-1 mt-1">
                                             <CreditCard className="h-3 w-3" />
-                                            {order.provider}
+                                            {order.provider} • {order.method || 'VISA'}
                                         </div>
+                                        {order.pricing && (
+                                            <div className="mt-2 text-[9px] space-y-0.5 border-t border-dashed pt-1">
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-400">NET</span>
+                                                    <span className="font-bold text-gray-600">{order.pricing.subtotal.toFixed(2)}</span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span className="text-emerald-500">TAX (20%)</span>
+                                                    <span className="font-bold text-emerald-600">+{order.pricing.taxAmount.toFixed(2)}</span>
+                                                </div>
+                                            </div>
+                                        )}
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusBadge(order.status)}`}>
+
+                                    {/* Status */}
+                                    <td className="px-6 py-5">
+                                        <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-sm border ${getStatusBadge(order.status)} border-current/10`}>
                                             {order.status}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="flex items-center gap-2 text-sm text-gray-500">
-                                            <Calendar className="h-4 w-4" />
-                                            {new Date(order.createdAt).toLocaleDateString()}
-                                        </div>
-                                        <div className="text-xs text-gray-400 mt-0.5">
-                                            {new Date(order.createdAt).toLocaleTimeString()}
+
+                                    {/* Chronology */}
+                                    <td className="px-6 py-5 whitespace-nowrap">
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-bold text-gray-900">{new Date(order.createdAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                                            <span className="text-[10px] font-black text-gray-400 uppercase mt-0.5">{new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                         </div>
                                     </td>
                                 </tr>
                             ))}
-                            {orders.length === 0 && (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
-                                        <ShoppingCart className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                                        <p className="text-lg font-medium">No orders found</p>
-                                        <p className="text-sm">Purchases will appear here automatically.</p>
-                                    </td>
-                                </tr>
-                            )}
                         </tbody>
                     </table>
                 </div>
 
                 {/* Pagination */}
                 {pagination && pagination.totalPages > 1 && (
-                    <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
-                        <div className="text-sm text-gray-700">
-                            Showing page {pagination.page} of {pagination.totalPages}
+                    <div className="bg-gray-50/50 px-8 py-6 flex items-center justify-between border-t border-gray-100">
+                        <div className="text-sm font-bold text-gray-500 uppercase tracking-widest">
+                            Transaction Ledger <span className="text-purple-600 font-black">{pagination.page}</span> OF <span className="text-gray-900">{pagination.totalPages}</span>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-3">
                             <button
                                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                 disabled={currentPage === 1}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-4 py-2 text-xs font-black uppercase tracking-widest text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 disabled:opacity-30 transition-all shadow-sm active:scale-95"
                             >
-                                Previous
+                                Prev
                             </button>
                             <button
                                 onClick={() => setCurrentPage(p => Math.min(pagination.totalPages, p + 1))}
                                 disabled={currentPage === pagination.totalPages}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-4 py-2 text-xs font-black uppercase tracking-widest text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 disabled:opacity-30 transition-all shadow-sm active:scale-95"
                             >
                                 Next
                             </button>

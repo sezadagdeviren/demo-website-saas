@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@demo-saas/database';
-import { authenticate, restrictTo } from '../middleware/authMiddleware';
+import { authenticate, requireAdmin } from '../middleware/authMiddleware';
 
 const router = Router();
 
@@ -8,7 +8,7 @@ const router = Router();
  * GET /api/v1/dashboard/stats
  * Get dashboard statistics (admin only)
  */
-router.get('/stats', authenticate, restrictTo('ADMIN'), async (req, res) => {
+router.get('/stats', authenticate, requireAdmin, async (req, res) => {
     try {
         // Get total counts
         const [

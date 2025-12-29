@@ -4,14 +4,12 @@ import { env } from '@demo-saas/config';
 import { prisma } from '@demo-saas/database';
 import { AppError } from './errorHandler';
 
+
 // Interface to extend Express Request
-declare global {
-  namespace Express {
-    interface Request {
-      userId?: string;
-      userRole?: string;
-    }
-  }
+export interface AuthenticatedRequest extends Request {
+  userId?: string;
+  userRole?: string;
+  tenantId?: string;
 }
 
 // JWT payload interface
@@ -24,7 +22,7 @@ interface JwtPayload {
  * Middleware to protect routes with JWT authentication
  */
 export const authenticate = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
@@ -87,7 +85,7 @@ export const authenticate = async (
  * Middleware to restrict access based on user roles
  */
 export const restrictTo = (...roles: string[]) => {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.userRole) {
       return next(new AppError('Authentication required', 401));
     }
@@ -104,13 +102,13 @@ export const restrictTo = (...roles: string[]) => {
  * Middleware to check if user belongs to the tenant's organization
  */
 export const checkTenantAccess = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
   try {
     // Skip for admin users
-    if (req.userRole === 'ADMIN') {
+    if (req.userRole === 'ADMIN' || req.userRole === 'SUPER_ADMIN') {
       return next();
     }
 
@@ -135,3 +133,6 @@ export const auth = authenticate;
 
 // Export requireSuperAdmin as alias for restrictTo('SUPER_ADMIN')
 export const requireSuperAdmin = restrictTo('SUPER_ADMIN');
+
+// Export requireAdmin as alias for restrictTo('SUPER_ADMIN', 'ADMIN')
+export const requireAdmin = restrictTo('SUPER_ADMIN', 'ADMIN');

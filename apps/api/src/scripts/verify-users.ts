@@ -22,6 +22,7 @@ async function main() {
                 console.log(`\n- User: ${u.name} (${u.email})`);
                 console.log(`  ID: ${u.id}`);
                 console.log(`  Status: ${u.status}`);
+                console.log(`  Role: ${u.role}`);
                 console.log(`  Created: ${u.createdAt}`);
                 console.log(`  Sessions: ${u.sessions.length} active sessions`);
             });

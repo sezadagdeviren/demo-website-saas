@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '@demo-saas/database';
 import { AppError } from './errorHandler';
 import { logger } from '../utils/logger';
+import { TenantDataService } from '../services/database/TenantDataService';
+import { TenantMongoService } from '../services/database/TenantMongoService';
 
 // Interface to extend Express Request
 declare global {
@@ -10,6 +12,8 @@ declare global {
       tenantId?: string;
       userId?: string;
       tenantPrisma?: typeof prisma;
+      tenantDb?: TenantDataService;
+      tenantMongo?: TenantMongoService;
     }
   }
 }
@@ -87,6 +91,8 @@ export const identifyTenant = async (
       // Attach tenant info to request
       req.tenantId = tenantId;
       req.userId = user.id;
+      req.tenantDb = new TenantDataService(user.id);
+      req.tenantMongo = new TenantMongoService(user.id);
 
       // Log tenant request
       logger.debug(`Request for tenant user: ${tenantId}`, {

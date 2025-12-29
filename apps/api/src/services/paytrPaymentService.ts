@@ -5,6 +5,8 @@ import { provisioningService } from './provisioningService';
 
 export interface CreatePaymentInput {
     siteId?: string;
+    templateId?: string;
+    hostingPlanId?: string;
     subscriptionId?: string;
     amount: number;
     currency?: string;
@@ -14,6 +16,7 @@ export interface CreatePaymentInput {
     userPhone?: string;
     userAddress?: string;
     userId: string;
+    metadata?: any;
 }
 
 export interface PayTRIframeRequest {
@@ -64,6 +67,8 @@ export class PayTRPaymentService {
     async createPayment(input: CreatePaymentInput, userIp: string) {
         const {
             siteId,
+            templateId,
+            hostingPlanId,
             subscriptionId,
             userId,
             amount,
@@ -73,6 +78,7 @@ export class PayTRPaymentService {
             userName,
             userPhone = '0000000000',
             userAddress = 'Türkiye',
+            metadata: inputMetadata = {},
         } = input;
 
         // Create payment record
@@ -82,6 +88,8 @@ export class PayTRPaymentService {
             data: {
                 userId,
                 siteId,
+                templateId,
+                hostingPlanId,
                 subscriptionId,
                 amount,
                 currency,
@@ -95,11 +103,14 @@ export class PayTRPaymentService {
                     userName,
                     userPhone,
                     userIp,
+                    ...inputMetadata,
                 },
             },
             include: {
                 user: true,
                 site: true,
+                template: true,
+                hostingPlan: true,
             },
         });
 
@@ -235,9 +246,41 @@ export class PayTRPaymentService {
     /**
      * Activate site after successful payment
      */
-    private async activateSiteAfterPayment(siteId: string, payment: any) {
+    private async activateSiteAfterPayment(siteId: string | null, payment: any) {
+        let currentSiteId = siteId;
+
+        // If no siteId exists (New Purchase), create the site first
+        if (!currentSiteId) {
+            const metadata = (payment.metadata as any) || {};
+            const domainName = metadata.domain || `site-${Date.now()}.local`;
+            const slug = domainName.split('.')[0];
+
+            logger.info(`Creating initial site for payment ${payment.id} using template ${payment.templateId}`);
+
+            const newSite = await prisma.site.create({
+                data: {
+                    userId: payment.userId,
+                    templateId: payment.templateId || 'template_landing', // Fallback to a default if missing
+                    hostingPlanId: payment.hostingPlanId,
+                    name: metadata.siteName || `Site ${slug}`,
+                    slug: slug,
+                    environment: 'PRODUCTION',
+                    status: 'ACTIVE',
+                    hostingProvider: 'PLATFORM'
+                }
+            });
+
+            currentSiteId = newSite.id;
+
+            // Link payment to the new site
+            await prisma.payment.update({
+                where: { id: payment.id },
+                data: { siteId: currentSiteId }
+            });
+        }
+
         await prisma.site.update({
-            where: { id: siteId },
+            where: { id: currentSiteId },
             data: {
                 environment: 'PRODUCTION',
                 status: 'ACTIVE',
@@ -246,14 +289,23 @@ export class PayTRPaymentService {
 
         // Trigger provisioning if scenario exists in metadata
         const metadata = (payment.metadata as any) || {};
-        if (metadata.purchaseScenario && metadata.domain) {
+        const domain = metadata.domain;
+
+        // Determine scenario if not explicitly provided
+        let scenario = metadata.purchaseScenario;
+        if (!scenario && domain) {
+            scenario = 'DOMAIN_AND_HOSTING'; // Default for marketplace purchases
+        }
+
+        if (scenario && domain) {
             try {
+                logger.info(`Triggering provisioning for site ${currentSiteId} with scenario ${scenario}`);
                 await provisioningService.handlePurchaseScenario({
-                    scenario: metadata.purchaseScenario,
-                    domain: metadata.domain,
-                    siteId: siteId,
+                    scenario: scenario,
+                    domain: domain,
+                    siteId: currentSiteId,
                     userId: payment.userId,
-                    hostingPlanId: payment.metadata?.hostingPlanId
+                    hostingPlanId: payment.hostingPlanId
                 });
             } catch (error) {
                 logger.error('Failed to trigger provisioning after payment:', error);

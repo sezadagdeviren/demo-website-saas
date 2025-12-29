@@ -5,7 +5,7 @@ import {
   startOffboarding,
   getTenantStatus
 } from '../controllers/tenantController';
-import { authenticate, restrictTo, checkTenantAccess } from '../middleware/authMiddleware';
+import { authenticate, restrictTo, checkTenantAccess, requireAdmin } from '../middleware/authMiddleware';
 import { identifyTenant, requireTenant } from '../middleware/tenantMiddleware';
 
 const router = Router();
@@ -24,7 +24,7 @@ router.post('/offboarding/start', startOffboarding);
 router.get('/status', getTenantStatus);
 
 // Admin-only routes
-router.use(restrictTo('ADMIN'));
+router.use(requireAdmin);
 
 // These routes are only accessible by platform admins
 router.post('/offboarding/complete/:userId', async (req, res, next) => {

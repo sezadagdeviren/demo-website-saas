@@ -59,9 +59,7 @@ export class CloudflareClient {
             const response = await this.client.get('/zones', {
                 params: {
                     name: domain,
-                    account: {
-                        id: this.config.accountId,
-                    },
+                    'account.id': this.config.accountId,
                 },
             });
 
@@ -228,19 +226,143 @@ export class CloudflareClient {
     }
 
     /**
-     * Enable Universal SSL
+     * Get Tunnel configuration (Ingress rules)
      */
-    async enableSSL(zoneId: string): Promise<boolean> {
+    async getTunnelConfig(tunnelId: string): Promise<any> {
         try {
-            const response = await this.client.patch(`/zones/${zoneId}/settings/ssl`, {
-                value: 'flexible', // Options: off, flexible, full, strict
-            });
-
-            return response.data.success;
+            const response = await this.client.get(`/accounts/${this.config.accountId}/cfd_tunnel/${tunnelId}/configurations`);
+            return response.data.result;
         } catch (error: any) {
-            console.error('Cloudflare enableSSL error:', error.response?.data || error.message);
-            throw new Error(`Failed to enable SSL: ${error.response?.data?.errors?.[0]?.message || error.message}`);
+            console.error('Cloudflare getTunnelConfig error:', error.response?.data || error.message);
+            throw new Error(`Failed to get tunnel config: ${error.response?.data?.errors?.[0]?.message || error.message}`);
         }
+    }
+
+    /**
+     * Update Tunnel configuration
+     */
+    async updateTunnelConfig(tunnelId: string, config: any): Promise<any> {
+        try {
+            const response = await this.client.put(`/accounts/${this.config.accountId}/cfd_tunnel/${tunnelId}/configurations`, config);
+            return response.data.result;
+        } catch (error: any) {
+            console.error('Cloudflare updateTunnelConfig error:', error.response?.data || error.message);
+            throw new Error(`Failed to update tunnel config: ${error.response?.data?.errors?.[0]?.message || error.message}`);
+        }
+    }
+
+    /**
+     * Add an ingress rule to a tunnel
+     */
+    async addTunnelIngressRule(tunnelId: string, hostname: string, service: string): Promise<void> {
+        const config = await this.getTunnelConfig(tunnelId);
+        const ingress = config.config?.ingress || [];
+
+        // Check if rule already exists
+        const existing = ingress.find((r: any) => r.hostname === hostname);
+        if (existing) {
+            if (existing.service === service) return;
+            existing.service = service;
+        } else {
+            // Add new rule BEFORE the last catch-all rule (which usually has no hostname)
+            const catchAllIndex = ingress.findIndex((r: any) => !r.hostname);
+            if (catchAllIndex !== -1) {
+                ingress.splice(catchAllIndex, 0, { hostname, service });
+            } else {
+                ingress.push({ hostname, service });
+                // Ensure a catch-all is at the end if missing (Cloudflare requires it)
+                ingress.push({ service: 'http_status:404' });
+            }
+        }
+
+        await this.updateTunnelConfig(tunnelId, { config: { ...config.config, ingress } });
+    }
+
+    /**
+     * Automatically setup a new custom domain for the platform tunnel
+     */
+    async setupTunnelCustomDomain(domain: string, targetService: string = 'http://localhost:80'): Promise<void> {
+        const tunnelId = process.env.CLOUDFLARE_TUNNEL_ID;
+        if (!tunnelId) throw new Error('CLOUDFLARE_TUNNEL_ID not configured');
+
+        // 1. Create Zone if it doesn't exist
+        let zone = await this.getZone(domain);
+        if (!zone) {
+            console.log(`Creating zone for ${domain}...`);
+            zone = await this.createZone(domain);
+        }
+
+        // 2. Create CNAME record pointing to tunnel
+        console.log(`Creating CNAME for ${domain} pointing to ${tunnelId}.cfargotunnel.com...`);
+        await this.createDNSRecord(zone.id, {
+            type: 'CNAME',
+            name: '@',
+            content: `${tunnelId}.cfargotunnel.com`,
+            proxied: true
+        });
+
+        // 3. Add Ingress rule to Tunnel
+        console.log(`Adding ingress rule for ${domain} -> ${targetService}...`);
+        await this.addTunnelIngressRule(tunnelId, domain, targetService);
+    }
+    /**
+     * Set up a subdomain with proper DNS and Tunnel Ingress
+     */
+    async setupSubdomainTunnel(subdomain: string, targetService: string): Promise<void> {
+        const tunnelId = process.env.CLOUDFLARE_TUNNEL_ID;
+        const mainDomain = process.env.MAIN_DOMAIN || 'digitalcrossmarketing.com';
+        const fullHostname = `${subdomain}.${mainDomain}`;
+
+        if (!tunnelId) throw new Error('CLOUDFLARE_TUNNEL_ID not configured');
+
+        console.log(`[Cloudflare] Auto-configuring ${fullHostname} -> ${targetService}`);
+
+        const zone = await this.getZone(mainDomain);
+        if (!zone) throw new Error(`Zone for platform domain ${mainDomain} not found`);
+
+        // 1. Ensure CNAME exists pointing to the tunnel
+        await this.createDNSRecord(zone.id, {
+            type: 'CNAME',
+            name: subdomain,
+            content: `${tunnelId}.cfargotunnel.com`,
+            proxied: true
+        }).catch(err => {
+            if (!err.message.includes('already exists')) throw err;
+            console.log(`[Cloudflare] DNS Record already exists for ${subdomain}`);
+        });
+
+        // 2. Add Tunnel Ingress Rule
+        await this.addTunnelIngressRule(tunnelId, fullHostname, targetService);
+    }
+
+    /**
+     * Ensure a subdomain exists for the main platform domain
+     */
+    async ensureSubdomain(subdomain: string, targetIp: string): Promise<CloudflareDNSRecord> {
+        const mainDomain = process.env.MAIN_DOMAIN || 'digitalcrossmarketing.com';
+        const zone = await this.getZone(mainDomain);
+
+        if (!zone) {
+            throw new Error(`Zone for platform domain ${mainDomain} not found`);
+        }
+
+        const existingRecords = await this.listDNSRecords(zone.id);
+        const existing = existingRecords.find(r => r.name === `${subdomain}.${mainDomain}` && r.type === 'A');
+
+        if (existing) {
+            if (existing.content !== targetIp) {
+                return await this.updateDNSRecord(zone.id, existing.id, { content: targetIp });
+            }
+            return existing;
+        }
+
+        return await this.createDNSRecord(zone.id, {
+            type: 'A',
+            name: subdomain,
+            content: targetIp,
+            proxied: false,
+            ttl: 3600
+        });
     }
 }
 

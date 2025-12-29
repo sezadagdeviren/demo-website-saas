@@ -1,8 +1,10 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { prisma } from '@demo-saas/database';
 import { z } from 'zod';
 import { auditLoggingService } from '../../services/auditLoggingService';
 import { EncryptionService } from '../../services/encryptionService';
+import { AuthenticatedRequest } from '../../middleware/authMiddleware';
+
 
 const globalStylesSchema = z.object({
     maxWidth: z.string().optional(),
@@ -53,7 +55,7 @@ const customCodeSchema = z.object({
     bodyScripts: z.array(z.string()).optional(),
 });
 
-export const getSites = async (req: Request, res: Response) => {
+export const getSites = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
@@ -92,6 +94,11 @@ export const getSites = async (req: Request, res: Response) => {
                 orderBy: { createdAt: 'desc' },
                 include: {
                     template: { select: { name: true, type: true } },
+                    user: { select: { name: true, email: true, companyName: true } },
+                    domains: {
+                        where: { isPrimary: true },
+                        take: 1
+                    }
                 },
             }),
             prisma.site.count({ where }),
@@ -115,7 +122,7 @@ export const getSites = async (req: Request, res: Response) => {
     }
 };
 
-export const getSiteDetails = async (req: Request, res: Response) => {
+export const getSiteDetails = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const site = await prisma.site.findUnique({
@@ -137,7 +144,7 @@ export const getSiteDetails = async (req: Request, res: Response) => {
     }
 };
 
-export const updateSite = async (req: Request, res: Response) => {
+export const updateSite = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const { name, slug } = req.body;
@@ -157,7 +164,7 @@ export const updateSite = async (req: Request, res: Response) => {
     }
 };
 
-export const deleteSite = async (req: Request, res: Response) => {
+export const deleteSite = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const site = await prisma.site.findUnique({ where: { id } });
@@ -165,7 +172,7 @@ export const deleteSite = async (req: Request, res: Response) => {
 
         if (site) {
             await auditLoggingService.logEvent({
-                userId: (req as any).user?.userId,
+                userId: req.userId!,
                 action: 'SITE_DELETED_ADMIN',
                 resource: 'Site',
                 resourceId: id,
@@ -177,7 +184,7 @@ export const deleteSite = async (req: Request, res: Response) => {
     }
 };
 
-export const suspendSite = async (req: Request, res: Response) => {
+export const suspendSite = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const site = await prisma.site.update({
@@ -187,7 +194,14 @@ export const suspendSite = async (req: Request, res: Response) => {
         });
 
         await auditLoggingService.logEvent({
-            userId: (req as any).user?.userId,
+            userId: req.userId!,
+            action: 'SETTINGS_UPDATED',
+            resource: 'GlobalSetting',
+            metadata: { updatedFields: Object.keys(req.body) }
+        });
+
+        await auditLoggingService.logEvent({
+            userId: req.userId!,
             action: 'SITE_SUSPENDED',
             resource: 'Site',
             resourceId: id,
@@ -199,7 +213,7 @@ export const suspendSite = async (req: Request, res: Response) => {
     }
 };
 
-export const activateSite = async (req: Request, res: Response) => {
+export const activateSite = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const site = await prisma.site.update({
@@ -214,7 +228,7 @@ export const activateSite = async (req: Request, res: Response) => {
     }
 };
 
-export const updateGlobalStyles = async (req: Request, res: Response) => {
+export const updateGlobalStyles = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const validation = globalStylesSchema.safeParse(req.body);
@@ -228,7 +242,7 @@ export const updateGlobalStyles = async (req: Request, res: Response) => {
         } else {
             config = await prisma.siteConfiguration.update({
                 where: { id: config.id },
-                data: { globalStyles: validation.data, lastUpdatedBy: (req as any).user?.userId }
+                data: { globalStyles: validation.data, lastUpdatedBy: req.userId! }
             });
         }
         res.json({ status: 'success', data: config, message: 'Global styles updated successfully' });
@@ -237,7 +251,7 @@ export const updateGlobalStyles = async (req: Request, res: Response) => {
     }
 };
 
-export const updateBrandSettings = async (req: Request, res: Response) => {
+export const updateBrandSettings = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const validation = brandSettingsSchema.safeParse(req.body);
@@ -251,7 +265,7 @@ export const updateBrandSettings = async (req: Request, res: Response) => {
         } else {
             config = await prisma.siteConfiguration.update({
                 where: { id: config.id },
-                data: { brandSettings: validation.data, lastUpdatedBy: (req as any).user?.userId }
+                data: { brandSettings: validation.data, lastUpdatedBy: req.userId! }
             });
         }
         res.json({ status: 'success', data: config, message: 'Brand settings updated successfully' });
@@ -260,7 +274,7 @@ export const updateBrandSettings = async (req: Request, res: Response) => {
     }
 };
 
-export const updateTypography = async (req: Request, res: Response) => {
+export const updateTypography = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const validation = typographySchema.safeParse(req.body);
@@ -274,7 +288,7 @@ export const updateTypography = async (req: Request, res: Response) => {
         } else {
             config = await prisma.siteConfiguration.update({
                 where: { id: config.id },
-                data: { typography: validation.data, lastUpdatedBy: (req as any).user?.userId }
+                data: { typography: validation.data, lastUpdatedBy: req.userId! }
             });
         }
         res.json({ status: 'success', data: config, message: 'Typography settings updated successfully' });
@@ -283,7 +297,7 @@ export const updateTypography = async (req: Request, res: Response) => {
     }
 };
 
-export const updateApiKeys = async (req: Request, res: Response) => {
+export const updateApiKeys = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const validation = apiKeysSchema.safeParse(req.body);
@@ -303,7 +317,7 @@ export const updateApiKeys = async (req: Request, res: Response) => {
         } else {
             config = await prisma.siteConfiguration.update({
                 where: { id: config.id },
-                data: { apiKeys: encryptedKeys, lastUpdatedBy: (req as any).user?.userId }
+                data: { apiKeys: encryptedKeys, lastUpdatedBy: req.userId! }
             });
         }
         res.json({ status: 'success', message: 'API keys updated successfully (encrypted)' });
@@ -312,7 +326,7 @@ export const updateApiKeys = async (req: Request, res: Response) => {
     }
 };
 
-export const updateCustomCode = async (req: Request, res: Response) => {
+export const updateCustomCode = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const validation = customCodeSchema.safeParse(req.body);
@@ -325,7 +339,8 @@ export const updateCustomCode = async (req: Request, res: Response) => {
             approved: false,
             sandboxed: true,
             submittedAt: new Date(),
-            submittedBy: (req as any).user?.userId,
+            submittedBy: req.userId!,
+            lastUpdatedBy: req.userId!,
         };
 
         let config = await prisma.siteConfiguration.findFirst({ where: { siteId: id } });
@@ -334,7 +349,7 @@ export const updateCustomCode = async (req: Request, res: Response) => {
         } else {
             config = await prisma.siteConfiguration.update({
                 where: { id: config.id },
-                data: { customCode: codeData, lastUpdatedBy: (req as any).user?.userId }
+                data: { customCode: codeData, lastUpdatedBy: req.userId! }
             });
         }
         res.json({ status: 'success', data: { approved: false, requiresReview: true }, message: 'Custom code submitted for review' });
@@ -343,7 +358,7 @@ export const updateCustomCode = async (req: Request, res: Response) => {
     }
 };
 
-export const getAdvancedConfig = async (req: Request, res: Response) => {
+export const getAdvancedConfig = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const { id } = req.params;
         const config = await prisma.siteConfiguration.findFirst({

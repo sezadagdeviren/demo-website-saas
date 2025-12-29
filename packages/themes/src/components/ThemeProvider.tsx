@@ -111,13 +111,12 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     if (!isManual && now - lastFetched < 2000) return;
 
     try {
-      const slug = getSiteSlug();
+      const slug = process.env.NEXT_PUBLIC_SITE_SLUG || getSiteSlug();
       if (!slug) return;
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.64.3:4000/api/v1';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
       // Fetch site data from the public endpoint (no auth required)
-      // Remove trailing /api/v1 if present in apiUrl to avoid duplication if the endpoint also adds it
       const normalizedApiUrl = apiUrl.endsWith('/api/v1') ? apiUrl.slice(0, -7) : apiUrl;
       const res = await fetch(`${normalizedApiUrl}/api/v1/sites/public/${slug}`);
       if (!res.ok) throw new Error('Failed to fetch site data');

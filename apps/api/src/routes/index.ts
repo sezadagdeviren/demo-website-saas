@@ -14,7 +14,7 @@ import adminRoutes from './adminRoutes';
 import domainRoutes from './domainRoutes';
 import hostingRoutes from './hostingRoutes';
 import hostingPlanRoutes from './hostingPlanRoutes';
-// Import other routes as they are created
+import storeRoutes from './storeRoutes';
 
 /**
  * Set up all API routes
@@ -35,6 +35,9 @@ export const setupRoutes = (app: Express) => {
   app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  // Dummy favicon route
+  app.get('/favicon.ico', (req, res) => res.status(204).end());
   // Register routes
   app.use(`${apiPrefix}/tenants`, tenantRoutes);
   app.use(`${apiPrefix}/auth`, authRoutes);
@@ -53,8 +56,9 @@ export const setupRoutes = (app: Express) => {
   app.use(`${apiPrefix}/sites`, contentRoutes); // Content management
   app.use(`${apiPrefix}/domains`, domainRoutes); // Domain management
   app.use(`${apiPrefix}/hosting-plans`, hostingPlanRoutes); // Hosting Plans
-  app.use(`${apiPrefix}/admin`, adminRoutes);
   app.use(`${apiPrefix}/admin/sites`, hostingRoutes); // Hosting management
+  app.use(`${apiPrefix}/admin`, adminRoutes);
+  app.use(`${apiPrefix}/store`, storeRoutes); // Public store API
 
   // 404 handler
   app.use('*', (req, res) => {

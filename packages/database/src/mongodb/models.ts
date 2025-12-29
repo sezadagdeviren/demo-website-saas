@@ -266,10 +266,20 @@ const PageSchema = new Schema<IPage>(
 PageSchema.index({ tenantId: 1, slug: 1 }, { unique: true });
 PageSchema.index({ tenantId: 1, template: 1 });
 
-// Create and export models
+// Export schemas for dynamic model creation
+export {
+  AssetSchema,
+  ProductSchema,
+  OrderSchema,
+  BlogPostSchema,
+  PortfolioProjectSchema,
+  PageSchema
+};
+
+// Create and export default models (for global/shared use if needed)
 export const Asset = mongoose.models.Asset || model<IAsset>('Asset', AssetSchema);
-export const Product = mongoose.models.Product || model<IProduct>('Product', ProductSchema);
+export const MongoProduct = mongoose.models.Product || model<IProduct>('Product', ProductSchema);
 export const Order = mongoose.models.Order || model<IOrder>('Order', OrderSchema);
-export const BlogPost = mongoose.models.BlogPost || model<IBlogPost>('BlogPost', BlogPostSchema);
+export const MongoBlogPost = mongoose.models.BlogPost || model<IBlogPost>('BlogPost', BlogPostSchema);
 export const PortfolioProject = mongoose.models.PortfolioProject || model<IPortfolioProject>('PortfolioProject', PortfolioProjectSchema);
-export const Page = mongoose.models.Page || model<IPage>('Page', PageSchema);
+export const MongoPage = mongoose.models.Page || model<IPage>('Page', PageSchema);

@@ -1,60 +1,83 @@
+import { prisma, PaymentStatus, PaymentMethod } from '@demo-saas/database';
+import * as dotenv from 'dotenv';
+import * as path from 'path';
 
-import { prisma } from '@demo-saas/database';
+dotenv.config({ path: path.resolve(__dirname, '../../../../.env.local') });
 
-async function main() {
-    console.log('🌱 Seeding mock payments for testing...');
+async function seedPayments() {
+    console.log('--- Seeding Payments for Admin Dashboard ---');
 
     try {
-        // 1. Get existing users with sites
-        const users = await prisma.user.findMany({
-            include: {
-                sites: {
-                    include: {
-                        template: true
-                    }
-                }
-            },
-            take: 5
-        });
-
-        if (users.length === 0) {
-            console.log('❌ No users found. Cannot create payments.');
+        const user = await prisma.user.findFirst();
+        if (!user) {
+            console.error('No user found to associate payments with.');
             return;
         }
 
-        console.log(`Found ${users.length} users.`);
+        const sites = await prisma.site.findMany({
+            where: { userId: user.id },
+            include: { template: true }
+        });
 
-        // 2. Create mock payments
-        for (const user of users) {
-            if (!user.sites || user.sites.length === 0) continue;
+        if (sites.length === 0) {
+            console.error('No sites found for the user.');
+            return;
+        }
 
-            const site = user.sites[0]; // Use the first site
+        const hostingPlans = await prisma.hostingPlan.findMany();
+        if (hostingPlans.length === 0) {
+            console.error('No hosting plans found.');
+            return;
+        }
 
-            console.log(`Creating payment for User: ${user.email}, Site: ${site.name}`);
+        const paymentsData = sites.map((site, index) => ({
+            userId: user.id,
+            siteId: site.id,
+            amount: (site.template?.price || 0) + (hostingPlans[0].price || 0),
+            currency: 'TRY',
+            status: PaymentStatus.COMPLETED,
+            method: PaymentMethod.CREDIT_CARD,
+            provider: 'PAYTR',
+            invoiceNumber: `INV-2025-${1000 + index}`,
+            templateId: site.templateId,
+            hostingPlanId: hostingPlans[0].id,
+            metadata: {
+                domain: site.slug + '.digitalcrossmarketing.com',
+                isNewDomain: false
+            }
+        }));
 
+        console.log(`Clearing existing payments...`);
+        await prisma.payment.deleteMany({});
+
+        console.log(`Creating ${paymentsData.length} payments...`);
+        for (const data of paymentsData) {
+            // Note: Relation fields 'template' and 'hostingPlan' are not in Prisma schema for Payment?
+            // Wait, let me check the schema for Payment model.
             await prisma.payment.create({
                 data: {
-                    amount: 199.99,
-                    currency: 'USD',
-                    status: 'COMPLETED',
-                    method: 'CREDIT_CARD',
-                    provider: 'STRIPE',
-                    userId: user.id,
-                    siteId: site.id,
-                    invoiceNumber: `INV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-                    description: `Purchase for ${site.name} (${site.template.name})`,
-                    paidAt: new Date(),
+                    userId: data.userId,
+                    siteId: data.siteId,
+                    amount: data.amount,
+                    currency: data.currency,
+                    status: data.status,
+                    method: PaymentMethod.CREDIT_CARD,
+                    provider: data.provider,
+                    invoiceNumber: data.invoiceNumber,
+                    templateId: data.templateId,
+                    hostingPlanId: data.hostingPlanId,
+                    metadata: data.metadata as any
                 }
             });
         }
 
-        console.log('✅ Mock payments created successfully!');
+        console.log('Payments seeded successfully.');
 
     } catch (error) {
-        console.error('❌ Error seeding payments:', error);
+        console.error('Seeding failed:', error);
     } finally {
         await prisma.$disconnect();
     }
 }
 
-main();
+seedPayments();

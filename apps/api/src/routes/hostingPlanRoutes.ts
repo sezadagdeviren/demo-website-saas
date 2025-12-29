@@ -12,6 +12,9 @@ const planSchema = z.object({
     description: z.string().optional(),
     price: z.number().min(0, "Price must be positive"),
     currency: z.string().default("TRY"),
+    cpu: z.string().optional(),
+    ram: z.string().optional(),
+    disk: z.string().optional(),
     features: z.record(z.any()), // flexible json object
     isActive: z.boolean().optional().default(true),
 });

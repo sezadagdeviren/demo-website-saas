@@ -18,9 +18,10 @@ interface Domain {
         id: string;
         name: string;
         slug: string;
-        organization: {
+        user: {
             id: string;
             name: string;
+            companyName?: string;
         };
     };
 }
@@ -246,7 +247,7 @@ export default function DomainsPage() {
 
                             <div className="pt-2 border-t border-gray-100">
                                 <p className="text-xs text-gray-500">
-                                    Organization: {domain.site.organization.name}
+                                    Owner: {domain.site.user.companyName || domain.site.user.name}
                                 </p>
                                 <p className="text-xs text-gray-500">
                                     Created: {new Date(domain.createdAt).toLocaleDateString()}
