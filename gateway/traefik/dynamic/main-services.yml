@@ -1,0 +1,31 @@
+http:
+  routers:
+    router-marketplace:
+      rule: Host(`digitalcrossmarketing.com`) || Host(`www.digitalcrossmarketing.com`)
+      service: marketplace-service
+      entryPoints:
+        - web
+    router-api:
+      rule: Host(`api.digitalcrossmarketing.com`)
+      service: api-service
+      entryPoints:
+        - web
+    router-admin:
+      rule: Host(`admin.digitalcrossmarketing.com`)
+      service: admin-service
+      entryPoints:
+        - web
+
+  services:
+    marketplace-service:
+      loadBalancer:
+        servers:
+          - url: http://demo_saas_marketplace:3000
+    api-service:
+      loadBalancer:
+        servers:
+          - url: http://demo_saas_api:4000
+    admin-service:
+      loadBalancer:
+        servers:
+          - url: http://demo_saas_admin:3001
