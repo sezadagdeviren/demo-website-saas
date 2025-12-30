@@ -39,7 +39,7 @@ const registerSchema = z.object({
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
-export function RegisterForm() {
+export default function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { login } = useAuth();
@@ -166,7 +166,7 @@ export function RegisterForm() {
             <Link href="/privacy" className="font-semibold text-indigo-600 hover:text-indigo-500">
               Gizlilik Politikası
             </Link>
-            'nı kabul ediyorum
+            &apos;nı kabul ediyorum
           </label>
           {errors.terms && (
             <p className="text-sm text-red-600 mt-1">{errors.terms.message}</p>

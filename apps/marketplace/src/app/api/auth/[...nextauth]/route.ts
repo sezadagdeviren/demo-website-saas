@@ -19,10 +19,11 @@ const handler = NextAuth({
           const response = await api.auth.login(credentials.email, credentials.password);
 
           if (response.data.status === 'success') {
+            const userData = response.data.data.user;
             return {
-              id: response.data.data.userId,
-              email: response.data.data.email,
-              name: response.data.data.name,
+              id: userData.id,
+              email: userData.email,
+              name: userData.name,
               accessToken: response.data.data.token,
             };
           }

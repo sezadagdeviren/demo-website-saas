@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,33 +76,24 @@ export default function TemplateDetailPage() {
     const [loading, setLoading] = useState(true);
     const [showCreateModal, setShowCreateModal] = useState(false);
 
-    useEffect(() => {
-        if (params.id) {
-            fetchTemplate(params.id as string);
-        }
-    }, [params.id]);
-
-    const fetchTemplate = async (id: string) => {
+    const fetchTemplate = useCallback(async (id: string) => {
         try {
             setLoading(true);
             const response = await api.templates.getById(id);
 
             console.log('Template response:', response.data);
 
-            // Handle both { success: true, data: {...} } and { data: {...} } formats
-            if (response.data) {
-                const templateData = response.data.success === true
-                    ? response.data.data
-                    : response.data;
+            if (response.data && response.data.status === 'success') {
+                const templateData = response.data.data;
 
                 if (templateData) {
                     setTemplate(templateData);
                 } else {
-                    console.error('No template data found');
+                    console.error('No template data found in success response');
                     router.push('/templates');
                 }
             } else {
-                console.error('Invalid response format');
+                console.error('Invalid response or error status:', response.data?.status);
                 router.push('/templates');
             }
         } catch (error) {
@@ -111,12 +102,18 @@ export default function TemplateDetailPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [router]);
+
+    useEffect(() => {
+        if (params.id) {
+            fetchTemplate(params.id as string);
+        }
+    }, [params.id, fetchTemplate]);
 
     const getDemoUrl = () => {
         if (!template) return '#';
         const subdomain = TEMPLATE_SUBDOMAINS[template.id];
-        const mainDomain = process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local';
+        const mainDomain = process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'digitalcrossmarketing.com';
         return subdomain ? `http://${subdomain}.${mainDomain}` : '#';
     };
 

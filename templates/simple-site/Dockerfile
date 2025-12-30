@@ -1,11 +1,37 @@
-FROM node:20-slim
-# Install openssl for Prisma
-RUN apt-get update -y && apt-get install -y openssl
+FROM node:20-slim AS builder
+
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+
+# Install openssl for Prisma and pnpm
+RUN apt-get update && apt-get install -y openssl libssl-dev && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm@10
+
+# Copy EVERYTHING (Monorepo safe)
 COPY . .
-ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
-RUN npx prisma generate --schema=./prisma/schema.prisma
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile --filter temp-next-app...
+
+# Generate Prisma (from the shared database package)
+RUN cd packages/database && npx prisma generate
+
+# Generate Prisma (from the template's own prisma schema)
+RUN cd templates/simple-site && npx prisma generate
+
+# Build the app
+RUN NEXT_BUILD=true pnpm --filter temp-next-app build
+
+# Final Stage
+FROM node:20-slim AS runner
+WORKDIR /app
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm@10
+
+COPY --from=builder /app ./
+
 EXPOSE 3000
-CMD ["node", "server.js"]
+ENV NODE_ENV=production
+ENV PORT=3000
+
+WORKDIR /app/templates/simple-site
+CMD ["pnpm", "start"]

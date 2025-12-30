@@ -24,8 +24,8 @@ async function seedPostgres() {
   // 2. Seed Templates
   const templates = await seedTemplates(prisma);
   const templateIds = {
-    portfolioTemplate: templates.portfolioTemplate.id,
     blogTemplate: templates.blogTemplate.id,
+    landingTemplate: templates.landingTemplate.id,
   };
 
   // 3. Seed Themes

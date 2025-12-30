@@ -31,8 +31,6 @@ const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Users', href: '/dashboard/users', icon: Users },
     { name: 'Sites', href: '/dashboard/sites', icon: Globe },
-    { name: 'Orders', href: '/dashboard/orders', icon: ShoppingCart },
-    { name: 'Hosting Plans', href: '/dashboard/hostings', icon: Server },
     { name: 'Templates', href: '/dashboard/templates', icon: Package },
     { name: 'Logs', href: '/dashboard/audit-logs', icon: Activity },
     { name: 'Settings', href: '/dashboard/settings', icon: Settings },
@@ -42,7 +40,7 @@ export default function AdminDashboardLayout({ children }: AdminLayoutProps) {
     const router = useRouter();
     const pathname = usePathname();
     const [adminEmail, setAdminEmail] = useState('');
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -59,8 +57,6 @@ export default function AdminDashboardLayout({ children }: AdminLayoutProps) {
         const handleResize = () => {
             if (window.innerWidth < 1024) {
                 setIsSidebarOpen(false);
-            } else {
-                setIsSidebarOpen(true);
             }
         };
 

@@ -33,7 +33,7 @@ export default function TemplatesPage() {
     const [formData, setFormData] = useState({
         name: '',
         description: '',
-        type: 'E-ticaret',
+        type: 'ECOMMERCE',
         isActive: true,
         thumbnailUrl: '',
         price: '',
@@ -45,7 +45,7 @@ export default function TemplatesPage() {
             setLoading(true);
             setError(null);
             const response = await adminApi.getTemplates();
-            if (response.data.success) {
+            if (response.data.status === 'success') {
                 setTemplates(response.data.data);
             } else {
                 setError('Templates could not be loaded');
@@ -84,7 +84,7 @@ export default function TemplatesPage() {
             setFormData({
                 name: '',
                 description: '',
-                type: 'E-ticaret',
+                type: 'ECOMMERCE',
                 isActive: true,
                 thumbnailUrl: '',
                 price: '',
@@ -285,10 +285,10 @@ export default function TemplatesPage() {
                                     value={formData.type}
                                     onChange={e => setFormData({ ...formData, type: e.target.value })}
                                 >
-                                    <option value="E-ticaret">E-ticaret</option>
-                                    <option value="Landing">Landing</option>
-                                    <option value="Portfolio">Portfolio</option>
-                                    <option value="Blog">Blog</option>
+                                    <option value="ECOMMERCE">E-ticaret</option>
+                                    <option value="LANDING">Landing</option>
+                                    <option value="PORTFOLIO">Portfolio</option>
+                                    <option value="BLOG">Blog</option>
                                 </select>
                             </div>
                             <div className="space-y-2">

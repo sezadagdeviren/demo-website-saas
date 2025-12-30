@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
-import { ArrowLeft, Save, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft as ArrowLeftIcon, Save as SaveIcon, Plus as PlusIcon, Trash2 as Trash2Icon } from 'lucide-react';
+
+const ArrowLeft = ArrowLeftIcon as any;
+const Save = SaveIcon as any;
+const Plus = PlusIcon as any;
+const Trash2 = Trash2Icon as any;
 
 export default function ContentManagementPage() {
     const params = useParams();
@@ -35,11 +40,7 @@ export default function ContentManagementPage() {
         }
     });
 
-    useEffect(() => {
-        fetchData();
-    }, [siteId]);
-
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
             setLoading(true);
             const [siteRes, contentRes] = await Promise.all([
@@ -59,7 +60,11 @@ export default function ContentManagementPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [siteId]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
     const handleSave = async () => {
         try {
@@ -94,7 +99,7 @@ export default function ContentManagementPage() {
                         onClick={() => router.back()}
                         className="p-2 hover:bg-gray-100 rounded-lg"
                     >
-                        <ArrowLeft className="h-5 w-5" />
+                        <ArrowLeft className="h-5 w-5 text-gray-600" />
                     </button>
                     <div>
                         <h1 className="text-3xl font-bold">Content Management</h1>
@@ -106,7 +111,7 @@ export default function ContentManagementPage() {
                     disabled={saving}
                     className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
                 >
-                    <Save className="h-5 w-5" />
+                    <Save className="h-4 w-4" />
                     {saving ? 'Saving...' : 'Save All Changes'}
                 </button>
             </div>

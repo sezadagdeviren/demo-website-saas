@@ -1,0 +1,443 @@
+
+> @demo-saas/admin@0.1.0 build
+> next build
+
+ ⚠ You are using a non-standard "NODE_ENV" value in your environment. This creates inconsistencies in the project and is strongly advised against. Read more: https://nextjs.org/docs/messages/non-standard-node-env
+   ▲ Next.js 14.0.3
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/15) ...
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/reset-password". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/users". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/audit-logs". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/_not-found". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/sites". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+   Generating static pages (3/15) 
+Error: <Html> should not be imported outside of pages/_document.
+Read more: https://nextjs.org/docs/messages/no-document-import-in-page
+    at eu (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/pages.runtime.prod.js:16:5482)
+    at y (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/258.js:6:1299)
+    at renderWithHooks (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5658:16)
+    at renderIndeterminateComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5731:15)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5946:7)
+    at renderNodeDestructiveImpl (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6104:11)
+    at renderNodeDestructive (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6076:14)
+    at finishClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5688:3)
+    at renderClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5696:3)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5943:7)
+
+Error occurred prerendering page "/500". Read more: https://nextjs.org/docs/messages/prerender-error
+Error: <Html> should not be imported outside of pages/_document.
+Read more: https://nextjs.org/docs/messages/no-document-import-in-page
+    at eu (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/pages.runtime.prod.js:16:5482)
+    at y (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/258.js:6:1299)
+    at renderWithHooks (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5658:16)
+    at renderIndeterminateComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5731:15)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5946:7)
+    at renderNodeDestructiveImpl (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6104:11)
+    at renderNodeDestructive (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6076:14)
+    at finishClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5688:3)
+    at renderClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5696:3)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5943:7)
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/domains". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/login". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+   Generating static pages (7/15) 
+Error: <Html> should not be imported outside of pages/_document.
+Read more: https://nextjs.org/docs/messages/no-document-import-in-page
+    at eu (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/pages.runtime.prod.js:16:5482)
+    at y (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/258.js:6:1299)
+    at renderWithHooks (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5658:16)
+    at renderIndeterminateComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5731:15)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5946:7)
+    at renderNodeDestructiveImpl (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6104:11)
+    at renderNodeDestructive (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6076:14)
+    at finishClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5688:3)
+    at renderClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5696:3)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5943:7)
+
+Error occurred prerendering page "/404". Read more: https://nextjs.org/docs/messages/prerender-error
+Error: <Html> should not be imported outside of pages/_document.
+Read more: https://nextjs.org/docs/messages/no-document-import-in-page
+    at eu (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/pages.runtime.prod.js:16:5482)
+    at y (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/258.js:6:1299)
+    at renderWithHooks (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5658:16)
+    at renderIndeterminateComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5731:15)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5946:7)
+    at renderNodeDestructiveImpl (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6104:11)
+    at renderNodeDestructive (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:6076:14)
+    at finishClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5688:3)
+    at renderClassComponent (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5696:3)
+    at renderElement (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/react-dom@18.2.0_react@18.2.0/node_modules/react-dom/cjs/react-dom-server.browser.development.js:5943:7)
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/reports". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/forgot-password". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+   Generating static pages (11/15) 
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/settings". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ⨯ TypeError: Cannot read properties of null (reading 'useContext')
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+
+Error occurred prerendering page "/dashboard/templates". Read more: https://nextjs.org/docs/messages/prerender-error
+TypeError: Cannot read properties of null (reading 'useContext')
+    at t.useContext (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:12:106189)
+    at g (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:21894)
+    at d (/Users/seza/Desktop/demo-website-saas/apps/admin/.next/server/chunks/148.js:1:12209)
+    at as (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:6505)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:11284
+    at aw (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13038)
+    at e (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:46298)
+    at ak (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:48276)
+    at av (/Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:7923)
+    at /Users/seza/Desktop/demo-website-saas/node_modules/.pnpm/next@14.0.3_react-dom@18.2.0_react@18.2.0__react@18.2.0/node_modules/next/dist/compiled/next-server/app-page.runtime.dev.js:35:13014
+ ✓ Generating static pages (15/15) 
+
+> Export encountered errors on following paths:
+	/_error: /404
+	/_error: /500
+	/_not-found
+	/dashboard/audit-logs/page: /dashboard/audit-logs
+	/dashboard/domains/page: /dashboard/domains
+	/dashboard/page: /dashboard
+	/dashboard/reports/page: /dashboard/reports
+	/dashboard/settings/page: /dashboard/settings
+	/dashboard/sites/page: /dashboard/sites
+	/dashboard/templates/page: /dashboard/templates
+	/dashboard/users/page: /dashboard/users
+	/forgot-password/page: /forgot-password
+	/login/page: /login
+	/page: /
+	/reset-password/page: /reset-password
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path /Users/seza/Desktop/demo-website-saas/apps/admin
+npm error workspace @demo-saas/admin@0.1.0
+npm error location /Users/seza/Desktop/demo-website-saas/apps/admin
+npm error command failed
+npm error command sh -c next build

@@ -1,11 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
-import { ArrowLeft, Shield, Key, Code, Settings } from 'lucide-react';
+import { ArrowLeft as ArrowLeftIcon, Shield as ShieldIcon, Key as KeyIcon, Code as CodeIcon, Settings as SettingsIcon, Globe as GlobeIcon } from 'lucide-react';
+import { DomainManagementForm } from '@/components/customize/DomainManagementForm';
 
-type TabType = 'global-styles' | 'api-keys' | 'custom-code';
+const ArrowLeft = ArrowLeftIcon as any;
+const Shield = ShieldIcon as any;
+const Key = KeyIcon as any;
+const Code = CodeIcon as any;
+const Settings = SettingsIcon as any;
+const Globe = GlobeIcon as any;
+const Icon = (props: any) => {
+    const { icon: LucideIcon, ...rest } = props;
+    const Comp = LucideIcon as any;
+    return <Comp {...rest} />;
+};
+
+type TabType = 'global-styles' | 'api-keys' | 'custom-code' | 'domains';
 
 export default function AdvancedSettingsPage() {
     const params = useParams();
@@ -17,11 +30,7 @@ export default function AdvancedSettingsPage() {
     const [config, setConfig] = useState<any>(null);
     const [site, setSite] = useState<any>(null);
 
-    useEffect(() => {
-        fetchData();
-    }, [siteId]);
-
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
             setLoading(true);
             const [configRes, siteRes] = await Promise.all([
@@ -41,7 +50,11 @@ export default function AdvancedSettingsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [siteId]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
 
     if (loading) {
         return (
@@ -53,6 +66,7 @@ export default function AdvancedSettingsPage() {
 
     const tabs = [
         { id: 'global-styles' as TabType, name: 'Global Styles', icon: Settings },
+        { id: 'domains' as TabType, name: 'Domains', icon: Globe },
         { id: 'api-keys' as TabType, name: 'API Keys', icon: Key },
         { id: 'custom-code' as TabType, name: 'Custom Code', icon: Code },
     ];
@@ -104,8 +118,8 @@ export default function AdvancedSettingsPage() {
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === tab.id
-                                            ? 'bg-purple-50 text-purple-600'
-                                            : 'text-gray-600 hover:bg-gray-50'
+                                        ? 'bg-purple-50 text-purple-600'
+                                        : 'text-gray-600 hover:bg-gray-50'
                                         }`}
                                 >
                                     <Icon className="h-4 w-4" />
@@ -138,6 +152,17 @@ export default function AdvancedSettingsPage() {
                             initialValues={config?.customCode}
                             siteId={siteId}
                             onSave={fetchData}
+                        />
+                    )}
+
+                    {activeTab === 'domains' && (
+                        <DomainManagementForm
+                            siteId={siteId}
+                            siteStatus={site?.status}
+                            onStatusUpdate={async (newStatus: string) => {
+                                await adminApi.updateSiteStatus(siteId, newStatus);
+                                fetchData();
+                            }}
                         />
                     )}
                 </div>

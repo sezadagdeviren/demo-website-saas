@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import { Mail, ArrowLeft } from 'lucide-react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.digitalcrossmarketing.com/api/v1';
 
 export default function ForgotPasswordPage() {
     const router = useRouter();
@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
                         </p>
 
                         <p className="text-sm text-gray-500 text-center mb-6">
-                            Didn't receive it? Check your spam folder or try again.
+                            Didn&apos;t receive it? Check your spam folder or try again.
                         </p>
 
                         <button
@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
                     </h2>
 
                     <p className="text-gray-600 text-center mb-8">
-                        Enter your email address and we'll send you a link to reset your password.
+                        Enter your email address and we&apos;ll send you a link to reset your password.
                     </p>
 
                     <form onSubmit={handleSubmit} className="space-y-6">

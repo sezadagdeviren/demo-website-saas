@@ -11,6 +11,8 @@ export interface Template {
   thumbnailUrl?: string;
   isPremium: boolean;
   features: string[];
+  price?: number;
+  currency?: string;
   metadata: Record<string, any>;
   isActive: boolean;
   createdAt: string;
@@ -31,7 +33,7 @@ export function useTemplates(type?: string) {
 
         const response = await api.templates.getAll();
 
-        if (response.data.success) {
+        if (response.data.status === 'success') {
           const rawTemplates = response.data.data;
           setAllTemplates(rawTemplates);
 
@@ -73,7 +75,7 @@ export function useTemplate(id: string) {
 
         const response = await api.templates.getById(id);
 
-        if (response.data.success) {
+        if (response.data.status === 'success') {
           setTemplate(response.data.data);
         } else {
           setError('Şablon bulunamadı');

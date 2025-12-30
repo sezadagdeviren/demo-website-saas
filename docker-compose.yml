@@ -64,23 +64,6 @@ services:
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
 
-  # --- SEARCH: ELASTICSEARCH ---
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.2
-    container_name: demo_saas_elasticsearch
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    networks:
-      - internal-network
-    deploy:
-      resources:
-        limits:
-          memory: 1G
-
   # --- REVERSE PROXY: TRAEFIK ---
   traefik:
     image: traefik:v3.1
@@ -99,6 +82,10 @@ services:
     networks:
       - internal-network
       - external-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   # --- PLATFORM API SERVICE ---
   api:
@@ -107,19 +94,12 @@ services:
       dockerfile: apps/api/Dockerfile
     container_name: demo_saas_api
     restart: always
+    env_file: .env
     environment:
-      - NODE_ENV=${NODE_ENV:-development}
-      - PORT=${PORT:-4000}
-      - NODE_OPTIONS=--max-old-space-size=2048
-      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/demo_saas}
-      - MONGODB_URI=${MONGODB_URI:-mongodb://root:root@mongodb:27017/demo_saas_content?authSource=admin}
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
-      - JWT_SECRET=${JWT_SECRET}
-      - COOKIE_SECRET=${COOKIE_SECRET}
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
-      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
-      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
-      - CLOUDFLARE_TUNNEL_ID=${CLOUDFLARE_TUNNEL_ID}
+      - NODE_ENV=production
+      - PORT=4000
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/demo_saas
+      - MONGODB_URI=mongodb://root:root@mongodb:27017/demo_saas_content?authSource=admin
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock"
     networks:
@@ -133,7 +113,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 2G
+          memory: 512M
 
   # --- ADMIN PANEL ---
   admin:
@@ -142,12 +122,11 @@ services:
       dockerfile: apps/admin/Dockerfile
     container_name: demo_saas_admin
     restart: always
-    command: pnpm dev --filter @demo-saas/admin
+    env_file: .env
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=production
       - PORT=3001
-      - NODE_OPTIONS=--max-old-space-size=2048
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-https://api.digitalcrossmarketing.com}
+      - NEXTAUTH_URL=https://admin.digitalcrossmarketing.com
     networks:
       - internal-network
       - external-network
@@ -159,21 +138,24 @@ services:
     deploy:
       resources:
         limits:
-          memory: 2G
+          memory: 512M
 
   # --- MARKETPLACE / VITRIN ---
   marketplace:
     build:
       context: .
       dockerfile: apps/marketplace/Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=https://api.digitalcrossmarketing.com/api/v1
+        - NEXT_PUBLIC_MAIN_DOMAIN=digitalcrossmarketing.com
     container_name: demo_saas_marketplace
     restart: always
-    command: pnpm dev --filter @demo-saas/marketplace
+    env_file: .env
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=production
       - PORT=3000
-      - NODE_OPTIONS=--max-old-space-size=2048
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-https://api.digitalcrossmarketing.com}
+      - NEXTAUTH_URL=https://digitalcrossmarketing.com
+      - NEXT_PUBLIC_API_URL=https://api.digitalcrossmarketing.com/api/v1
     networks:
       - internal-network
       - external-network
@@ -185,17 +167,45 @@ services:
     deploy:
       resources:
         limits:
-          memory: 2G
+          memory: 512M
+
+  # --- SHARED APPS (TEMPLATES) ---
+  shared-simple-site:
+    build:
+      context: .
+      dockerfile: templates/simple-site/Dockerfile
+    container_name: demo-saas-shared-app
+    restart: always
+    env_file: .env
+    environment:
+      - PORT=3000
+    networks:
+      - internal-network
+      - external-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.shared-simple.rule=HostRegexp(`{domain:.+}`)"
+      - "traefik.http.routers.shared-simple.priority=1"
+      - "traefik.http.routers.shared-simple.entrypoints=web"
+      - "traefik.http.services.shared-simple.loadbalancer.server.port=3000"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   # --- CLOUDFLARE TUNNEL ---
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: demo_saas_cloudflared
     restart: always
-    command: tunnel --no-autoupdate run --token eyJhIjoiMTdmOWE3ZTgwNzA5MjQxMjhlN2EyMGZjMDZjYmQ0ZmYiLCJ0IjoiM2JiMWJkZDAtNjIyNC00ODNmLWJkYzQtYTRhMmExZDI0NzI1IiwicyI6Ik5HTXpNMkV3TjJFdFlXUTROeTAwWTJNMUxXRTBZemt0WW1GbVlUQm1ZbVk1WVRKbSJ9
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
     networks:
       - internal-network
       - external-network
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
 networks:
   internal-network:
@@ -208,4 +218,3 @@ volumes:
   postgres_data:
   mongodb_data:
   redis_data:
-  elasticsearch_data:

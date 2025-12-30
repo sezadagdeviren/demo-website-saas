@@ -1,9 +1,8 @@
 import axios from 'axios';
-import https from 'https';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.demosaas.local/api/v1';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.digitalcrossmarketing.com/api/v1';
 
 const apiClient = axios.create({
   baseURL: API_URL,
@@ -11,8 +10,10 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true,
-  // Geliştirme ortamında self-signed sertifikalara izin ver
-  httpsAgent: isDevelopment ? new https.Agent({ rejectUnauthorized: false }) : undefined,
+  // Geliştirme ortamında self-signed sertifikalara izin ver (Sadece Server-side)
+  ...(typeof window === 'undefined' && isDevelopment ? {
+    httpsAgent: new (require('https')).Agent({ rejectUnauthorized: false })
+  } : {}),
 });
 
 // Request interceptor
@@ -86,16 +87,8 @@ export const api = {
     check: (domain: string) => apiClient.get(`/domains/check?domain=${domain}`),
   },
 
-  // Organizations
-  organizations: {
-    getAll: () => apiClient.get('/organizations'),
-    getById: (id: string) => apiClient.get(`/organizations/${id}`),
-    create: (data: any) => apiClient.post('/organizations', data),
-    update: (id: string, data: any) => apiClient.put(`/organizations/${id}`, data),
-  },
-
-  // Hosting Plans
-  hostingPlans: {
+  // Plans
+  plans: {
     getAll: () => apiClient.get('/hosting-plans'),
   },
 

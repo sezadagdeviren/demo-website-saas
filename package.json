@@ -8,10 +8,10 @@
   ],
   "scripts": {
     "dev": "turbo run dev --concurrency 20",
-    "build": "turbo run build",
+    "build": "NODE_ENV=production turbo run build",
     "start": "turbo run start",
     "lint": "turbo run lint",
-    "test": "turbo run test",
+    "test": "NODE_ENV=production turbo run test",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:migrate": "npm run db:migrate --workspace=packages/database",
     "db:seed": "npm run db:seed --workspace=packages/database",
@@ -33,9 +33,27 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
+    "@prisma/client": "5.22.0",
     "axios": "^1.13.2",
     "dockerode": "^4.0.9",
     "dotenv": "^17.2.3",
+    "prisma": "5.22.0",
     "ts-node": "^10.9.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "@types/react": "18.2.38",
+      "@types/react-dom": "18.2.15"
+    },
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "cpu-features",
+      "esbuild",
+      "prisma",
+      "protobufjs",
+      "ssh2",
+      "unrs-resolver"
+    ]
   }
 }

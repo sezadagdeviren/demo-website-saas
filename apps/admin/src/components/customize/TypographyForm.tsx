@@ -4,19 +4,21 @@ import React, { useState, useEffect } from 'react';
 
 // Typography Form Component
 export function TypographyForm({ initialValues = {}, onSave }: any) {
-    const [headingFont, setHeadingFont] = useState(initialValues.headingFont || 'Inter');
-    const [bodyFont, setBodyFont] = useState(initialValues.bodyFont || 'Inter');
-    const [baseSize, setBaseSize] = useState(initialValues.baseSize || 16);
+    const [fontSerif, setFontSerif] = useState(initialValues?.fontSerif || 'Newsreader');
+    const [fontPrimary, setFontPrimary] = useState(initialValues?.fontPrimary || 'Geist Sans');
     const [isLoading, setIsLoading] = useState(false);
 
-    const fonts = [
-        'Inter', 'Roboto', 'Montserrat', 'Playfair Display', 'Open Sans', 'Lato', 'Poppins',
-        'Oswald', 'Raleway', 'Merriweather', 'Nunito', 'Ubuntu', 'Prompt', 'Kanit'
+    const serifFonts = [
+        'Newsreader', 'Playfair Display', 'Lora', 'Merriweather', 'Georgia', 'PT Serif'
+    ];
+
+    const sansFonts = [
+        'Geist Sans', 'Inter', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Arial'
     ];
 
     useEffect(() => {
         // Load fonts for preview
-        const uniqueFonts = Array.from(new Set([headingFont, bodyFont]));
+        const uniqueFonts = Array.from(new Set([fontSerif, fontPrimary]));
         const linkId = 'fonts-preview-loader';
         let link = document.getElementById(linkId) as HTMLLinkElement;
 
@@ -28,92 +30,80 @@ export function TypographyForm({ initialValues = {}, onSave }: any) {
         }
 
         link.href = `https://fonts.googleapis.com/css2?family=${uniqueFonts.map(f => f.replace(/ /g, '+')).join('&family=')}&display=swap`;
-    }, [headingFont, bodyFont]);
+    }, [fontSerif, fontPrimary]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
 
         try {
-            await onSave({ headingFont, bodyFont, baseSize });
+            await onSave({ fontPrimary, fontSerif });
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-4">
-                <p className="text-sm text-blue-800">
-                    Sistem Google Fonts üzerinden otomatik yükleme yapar. İstediğiniz fontu seçebilirsiniz.
+        <form onSubmit={handleSubmit} className="space-y-8">
+            <div className="bg-purple-50 border border-purple-100 rounded-[1.5rem] p-6 mb-4">
+                <p className="text-xs font-bold text-purple-800 uppercase tracking-widest leading-loose">
+                    Tipografi Sistemi • Google Fonts Altyapısı
+                </p>
+                <p className="text-xs text-purple-600 mt-1">
+                    Seçtiğiniz fontlar sitenizin tüm başlıklarına ve içeriklerine otomatik olarak uygulanır.
                 </p>
             </div>
 
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Heading Font (Başlık Yazı Tipi)
+            <div className="space-y-4">
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                    Başlık Yazı Tipi (Serif Font)
                 </label>
                 <select
-                    value={headingFont}
-                    onChange={(e) => setHeadingFont(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    value={fontSerif}
+                    onChange={(e) => setFontSerif(e.target.value)}
+                    className="w-full h-14 bg-gray-50 border border-gray-100 rounded-2xl px-6 font-bold text-sm focus:ring-2 focus:ring-purple-500 focus:bg-white outline-none transition-all"
                 >
-                    {fonts.map((font) => (
+                    {serifFonts.map((font) => (
                         <option key={font} value={font}>
                             {font}
                         </option>
                     ))}
                 </select>
-                <div className="mt-4 p-6 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-                    <p className="text-3xl font-bold" style={{ fontFamily: headingFont }}>
-                        The quick brown fox jumps over the lazy dog
+                <div className="p-8 bg-gray-50 rounded-[2rem] border border-dashed border-gray-200">
+                    <p className="text-3xl font-bold tracking-tight text-gray-900" style={{ fontFamily: fontSerif }}>
+                        Haberin en doğru adresi.
                     </p>
                 </div>
             </div>
 
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Body Font (İçerik Yazı Tipi)
+            <div className="space-y-4">
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                    İçerik Yazı Tipi (Sans Font)
                 </label>
                 <select
-                    value={bodyFont}
-                    onChange={(e) => setBodyFont(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    value={fontPrimary}
+                    onChange={(e) => setFontPrimary(e.target.value)}
+                    className="w-full h-14 bg-gray-50 border border-gray-100 rounded-2xl px-6 font-bold text-sm focus:ring-2 focus:ring-purple-500 focus:bg-white outline-none transition-all"
                 >
-                    {fonts.map((font) => (
+                    {sansFonts.map((font) => (
                         <option key={font} value={font}>
                             {font}
                         </option>
                     ))}
                 </select>
-                <div className="mt-4 p-6 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-                    <p className="text-base leading-relaxed" style={{ fontFamily: bodyFont }}>
-                        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+                <div className="p-8 bg-gray-50 rounded-[2rem] border border-dashed border-gray-200">
+                    <p className="text-sm leading-relaxed text-gray-600" style={{ fontFamily: fontPrimary }}>
+                        Haber platformumuz, en son gelişmeleri en hızlı ve tarafsız şekilde sizlere sunar. Minimalist tasarım ve okuma kolaylığı önceliğimizdir.
                     </p>
                 </div>
-            </div>
-
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Base Font Size (Temel Yazı Boyutu: {baseSize}px)
-                </label>
-                <input
-                    type="range"
-                    min="12"
-                    max="20"
-                    step="1"
-                    value={baseSize}
-                    onChange={(e) => setBaseSize(parseInt(e.target.value))}
-                    className="w-full"
-                />
             </div>
 
             <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors font-semibold"
+                className="w-full h-14 bg-gray-900 text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-black disabled:opacity-50 transition-all shadow-xl shadow-gray-200"
             >
-                {isLoading ? 'Kaydediliyor...' : 'Tipografi Ayarlarını Kaydet'}
+                {isLoading ? 'Kaydediliyor...' : 'Yazı Tiplerini Onayla'}
             </button>
         </form>
     );

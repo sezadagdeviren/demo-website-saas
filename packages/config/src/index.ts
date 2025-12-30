@@ -5,11 +5,14 @@ import path from 'path';
 import fs from 'fs';
 
 // Load environment variables
-const envPath = fs.existsSync(path.resolve(process.cwd(), '.env.local'))
-  ? path.resolve(process.cwd(), '.env.local')
-  : path.resolve(process.cwd(), '.env');
+const findEnv = () => {
+  const rootEnv = path.resolve(process.cwd(), '../../.env');
+  const localEnv = path.resolve(process.cwd(), '.env');
+  if (fs.existsSync(rootEnv)) return rootEnv;
+  return localEnv;
+};
 
-dotenv.config({ path: envPath });
+dotenv.config({ path: findEnv() });
 
 // Fallback logic for database variables (Ensure they exist before Zod validation)
 if (!process.env.DATABASE_URL && process.env.POSTGRES_URL) {
@@ -24,8 +27,8 @@ const envSchema = z.object({
   // Application
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.string().transform(val => parseInt(val, 10)).default('3000'),
-  API_URL: z.string().url().default('http://localhost:4000'),
-  APP_URL: z.string().url().default('http://localhost:3000'),
+  API_URL: z.string().url().default('https://api.digitalcrossmarketing.com'),
+  APP_URL: z.string().url().default('https://digitalcrossmarketing.com'),
 
   // Database
   DATABASE_URL: z.string().min(1),

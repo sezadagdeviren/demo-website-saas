@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useToast } from '@demo-saas/ui'
 import FileUploader from './FileUploader'
 import FileList, { FileItem } from './FileList'
@@ -32,13 +32,13 @@ export const FileManager: React.FC<FileManagerProps> = ({
   const { toast } = useToast()
 
   // Fetch files from API
-  const fetchFiles = async (path: string = currentPath) => {
+  const fetchFiles = useCallback(async (path: string = currentPath) => {
     setIsLoading(true)
     try {
       // In a real app, this would be an API call
       const response = await fetch(`/api/v1/tenants/${tenantId}/files?path=${encodeURIComponent(path)}`);
       if (!response.ok) throw new Error('Failed to fetch files');
-      
+
       const data = await response.json();
       setFiles(data.files);
     } catch (error) {
@@ -52,7 +52,7 @@ export const FileManager: React.FC<FileManagerProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentPath, tenantId, toast]);
 
   // Handle file upload
   const handleFileUpload = async (files: File[]) => {
@@ -62,15 +62,15 @@ export const FileManager: React.FC<FileManagerProps> = ({
         title: 'Uploading files...',
         description: `Uploading ${files.length} file(s)`,
       });
-      
+
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1500));
-      
+
       toast({
         title: 'Success',
         description: `${files.length} file(s) uploaded successfully`,
       });
-      
+
       // Refresh file list
       fetchFiles();
     } catch (error) {
@@ -86,24 +86,24 @@ export const FileManager: React.FC<FileManagerProps> = ({
   // Handle file deletion
   const handleFileDelete = async (file: FileItem) => {
     if (!allowDelete) return;
-    
+
     if (!confirm(`Are you sure you want to delete ${file.name}?`)) return;
-    
+
     try {
       // In a real app, this would be an API call
       toast({
         title: 'Deleting file...',
         description: `Deleting ${file.name}`,
       });
-      
+
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       toast({
         title: 'Success',
         description: `${file.name} deleted successfully`,
       });
-      
+
       // Refresh file list
       fetchFiles();
     } catch (error) {
@@ -149,11 +149,11 @@ export const FileManager: React.FC<FileManagerProps> = ({
       fetchFiles();
       return;
     }
-    
+
     setIsLoading(true);
     // In a real app, this would be an API call with search params
     setTimeout(() => {
-      const filteredFiles = files.filter(file => 
+      const filteredFiles = files.filter(file =>
         file.name.toLowerCase().includes(searchQuery.toLowerCase())
       );
       setFiles(filteredFiles);
@@ -164,7 +164,7 @@ export const FileManager: React.FC<FileManagerProps> = ({
   // Initial fetch
   useEffect(() => {
     fetchFiles(initialPath);
-  }, [initialPath, tenantId]);
+  }, [initialPath, fetchFiles]);
 
   return (
     <div className="space-y-6">
@@ -184,7 +184,7 @@ export const FileManager: React.FC<FileManagerProps> = ({
             <FiSearch size={18} />
           </button>
         </form>
-        
+
         <div className="flex gap-2">
           <button
             onClick={() => fetchFiles()}

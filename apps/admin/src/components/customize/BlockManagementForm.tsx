@@ -5,45 +5,17 @@ import React, { useState } from 'react';
 // Block Management Form Component
 export function BlockManagementForm({ initialValues = {}, onSave, templateId, onEditBlock }: any) {
     const getBlocksByTemplate = (tid: string) => {
-        switch (tid) {
-            case 'template_blog':
-                return [
-                    { id: 'hero', order: 1, visible: true, name: 'Hero Post' },
-                    { id: 'featured', order: 2, visible: true, name: 'Featured Posts' },
-                    { id: 'latest', order: 3, visible: true, name: 'Latest Posts' },
-                    { id: 'categories', order: 4, visible: true, name: 'Categories' },
-                    { id: 'newsletter', order: 5, visible: true, name: 'Newsletter' },
-                ];
-            case 'template_ecommerce':
-                return [
-                    { id: 'hero', order: 1, visible: true, name: 'Main Banner' },
-                    { id: 'categories', order: 2, visible: true, name: 'Product Categories' },
-                    { id: 'featured', order: 3, visible: true, name: 'Featured Products' },
-                    { id: 'new-arrivals', order: 4, visible: true, name: 'New Arrivals' },
-                    { id: 'promotion', order: 5, visible: true, name: 'Promotion' },
-                ];
-            case 'template_landing':
-                return [
-                    { id: 'hero', order: 1, visible: true, name: 'Hero Section' },
-                    { id: 'features', order: 2, visible: true, name: 'Key Features' },
-                    { id: 'testimonials', order: 3, visible: true, name: 'Testimonials' },
-                    { id: 'pricing', order: 4, visible: true, name: 'Pricing Table' },
-                    { id: 'faq', order: 5, visible: true, name: 'FAQ' },
-                    { id: 'cta', order: 6, visible: true, name: 'Call to Action' },
-                ];
-            default:
-                return [
-                    { id: 'hero', order: 1, visible: true, name: 'Hero Section' },
-                    { id: 'about', order: 2, visible: true, name: 'About Section' },
-                    { id: 'services', order: 3, visible: true, name: 'Services Section' },
-                    { id: 'portfolio', order: 4, visible: true, name: 'Portfolio Section' },
-                    { id: 'testimonials', order: 5, visible: true, name: 'Testimonials' },
-                    { id: 'contact', order: 6, visible: true, name: 'Contact Section' },
-                ];
-        }
+        return [
+            { id: 'hero', order: 1, visible: true, name: 'Hero Section' },
+            { id: 'about', order: 2, visible: true, name: 'About Section' },
+            { id: 'services', order: 3, visible: true, name: 'Services Section' },
+            { id: 'portfolio', order: 4, visible: true, name: 'Portfolio Section' },
+            { id: 'testimonials', order: 5, visible: true, name: 'Testimonials' },
+            { id: 'contact', order: 6, visible: true, name: 'Contact Section' },
+        ];
     };
 
-    const [blocks, setBlocks] = useState(initialValues.blocks || getBlocksByTemplate(templateId));
+    const [blocks, setBlocks] = useState(() => (initialValues?.blocks || getBlocksByTemplate(templateId)));
     const [isLoading, setIsLoading] = useState(false);
 
     const toggleVisibility = (id: string) => {

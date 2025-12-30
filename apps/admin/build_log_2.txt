@@ -1,0 +1,36 @@
+
+> @demo-saas/admin@0.1.0 build
+> next build
+
+ ⚠ You are using a non-standard "NODE_ENV" value in your environment. This creates inconsistencies in the project and is strongly advised against. Read more: https://nextjs.org/docs/messages/non-standard-node-env
+   ▲ Next.js 14.0.3
+
+   Creating an optimized production build ...
+Failed to compile.
+
+./src/app/dashboard/reports/page.tsx
+ReactServerComponentsError:
+
+You're importing a component that needs useEffect. It only works in a Client Component but none of its parents are marked with "use client", so they're Server Components by default.
+Learn more: https://nextjs.org/docs/getting-started/react-essentials
+
+   ,-[[36;1;4m/Users/seza/Desktop/demo-website-saas/apps/admin/src/app/dashboard/reports/page.tsx[0m:1:1]
+ [2m1[0m | import { useState, useEffect, useCallback } from 'react';
+   : [31;1m                   ^^^^^^^^^[0m
+ [2m2[0m | import { useRouter } from 'next/navigation';
+ [2m3[0m | import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+ [2m4[0m | import { Download, Calendar, RefreshCw, AlertCircle, Activity } from 'lucide-react';
+   `----
+
+Maybe one of these should be marked as a client entry with "use client":
+  ./src/app/dashboard/reports/page.tsx
+
+
+> Build failed because of webpack errors
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path /Users/seza/Desktop/demo-website-saas/apps/admin
+npm error workspace @demo-saas/admin@0.1.0
+npm error location /Users/seza/Desktop/demo-website-saas/apps/admin
+npm error command failed
+npm error command sh -c next build

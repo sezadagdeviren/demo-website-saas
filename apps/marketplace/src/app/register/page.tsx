@@ -1,6 +1,10 @@
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { RegisterForm } from '@/components/forms/RegisterForm';
 import { CheckCircle2 } from 'lucide-react';
+
+const RegisterForm = dynamic(() => import('@/components/forms/RegisterForm'), {
+  loading: () => <div className="h-96 w-full animate-pulse bg-zinc-100 rounded-2xl" />,
+});
 
 export default function RegisterPage() {
   const benefits = [
@@ -36,7 +40,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="mt-16 p-8 bg-zinc-50 rounded-3xl border border-zinc-100 italic text-zinc-500 leading-relaxed">
-            "DigitalCross ile markamızın dijital kimliğini sadece birkaç saat içinde baştan yarattık. Sadelik ve estetik bir arada."
+            &quot;DigitalCross ile markamızın dijital kimliğini sadece birkaç saat içinde baştan yarattık. Sadelik ve estetik bir arada.&quot;
             <span className="block mt-4 font-sans font-bold not-italic text-zinc-900 text-sm">— Ahmet Y., Kreatif Direktör</span>
           </div>
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
 import { Activity, Search, Calendar, Filter, Terminal, ChevronLeft, ChevronRight, Info } from 'lucide-react';
@@ -35,17 +35,7 @@ export default function AuditLogsPage() {
         resource: '',
     });
 
-    useEffect(() => {
-        const adminAuth = sessionStorage.getItem('adminAuth');
-        if (!adminAuth) {
-            router.push('/login');
-            return;
-        }
-
-        fetchLogs(currentPage);
-    }, [currentPage, router, filters.action, filters.resource]);
-
-    const fetchLogs = async (page: number) => {
+    const fetchLogs = useCallback(async (page: number) => {
         try {
             setLoading(true);
             const response = await adminApi.getLogs({
@@ -63,7 +53,17 @@ export default function AuditLogsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filters]);
+
+    useEffect(() => {
+        const adminAuth = sessionStorage.getItem('adminAuth');
+        if (!adminAuth) {
+            router.push('/login');
+            return;
+        }
+
+        fetchLogs(currentPage);
+    }, [currentPage, router, fetchLogs]);
 
     const getActionColor = (action: string) => {
         if (action.includes('DELETE')) return 'text-red-600 bg-red-50';

@@ -22,7 +22,7 @@ export function useAuth() {
     if (result?.ok) {
       window.location.href = '/';
     }
-  }, [router]);
+  }, []);
 
   const logout = useCallback(async () => {
     await signOut({ redirect: false });

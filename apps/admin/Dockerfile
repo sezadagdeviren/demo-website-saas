@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 
 RUN apk add --no-cache libc6-compat
 RUN apk update
-RUN npm install -g pnpm turbo
+RUN npm install -g pnpm@10 turbo
 
 WORKDIR /app
 
@@ -24,14 +24,18 @@ RUN pnpm --filter @demo-saas/admin build
 # Final Stage
 FROM node:20-alpine AS runner
 WORKDIR /app
-RUN npm install -g pnpm
+RUN npm install -g pnpm@10
 
-# Copy built app and dependencies
-COPY --from=builder /app ./
+# Copy built standalone app and dependencies
+COPY --from=builder /app/apps/admin/.next/standalone ./
+COPY --from=builder /app/apps/admin/.next/static ./apps/admin/.next/static
+COPY --from=builder /app/apps/admin/public ./apps/admin/public
 
 EXPOSE 3001
 ENV NODE_ENV=production
 ENV PORT=3001
+# Host 0.0.0.0 is needed for container accessibility
+ENV HOSTNAME="0.0.0.0"
 
-# Start the app
-CMD ["pnpm", "start", "--filter", "@demo-saas/admin"]
+# Start the app using the standalone server
+CMD ["node", "apps/admin/server.js"]

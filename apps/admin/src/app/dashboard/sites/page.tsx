@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api-client';
-import { Globe, Package, Calendar, Building, Trash2, XCircle, PlayCircle, ExternalLink, Edit, Settings, Mail } from 'lucide-react';
+import { Globe } from 'lucide-react';
+import { SiteCard } from '@/components/sites/SiteCard';
+import { SiteHeader } from '@/components/sites/SiteHeader';
 
 interface Site {
     id: string;
@@ -41,6 +43,7 @@ export default function SitesPage() {
     const [sites, setSites] = useState<Site[]>([]);
     const [pagination, setPagination] = useState<PaginationData | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
         const adminAuth = sessionStorage.getItem('adminAuth');
@@ -75,7 +78,6 @@ export default function SitesPage() {
 
         try {
             await adminApi.deleteSite(siteId);
-            alert('Site deleted successfully');
             fetchSites(currentPage);
         } catch (error: any) {
             alert(error.response?.data?.message || 'Failed to delete site');
@@ -89,7 +91,6 @@ export default function SitesPage() {
 
         try {
             await adminApi.suspendSite(siteId);
-            alert('Site suspended successfully');
             fetchSites(currentPage);
         } catch (error) {
             alert('Failed to suspend site');
@@ -99,7 +100,6 @@ export default function SitesPage() {
     const handleActivate = async (siteId: string, siteName: string) => {
         try {
             await adminApi.activateSite(siteId);
-            alert('Site activated successfully');
             fetchSites(currentPage);
         } catch (error) {
             alert('Failed to activate site');
@@ -108,201 +108,73 @@ export default function SitesPage() {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+            <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
+                <div className="w-16 h-16 border-4 border-blue-600/20 border-t-blue-600 rounded-full animate-spin"></div>
+                <p className="text-gray-500 font-medium animate-pulse">Loading sites...</p>
             </div>
         );
     }
 
+    const filteredSites = sites.filter(site =>
+        site.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        site.slug.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        site.domains?.some(d => d.domain.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Sites</h1>
-                    <p className="mt-2 text-gray-600">
-                        All sites created on the platform
-                    </p>
-                </div>
-                <div className="bg-white px-4 py-2 rounded-lg border border-gray-200">
-                    <p className="text-sm text-gray-500">Total Sites</p>
-                    <p className="text-2xl font-bold text-gray-900">{pagination?.totalCount || 0}</p>
-                </div>
-            </div>
+        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-700">
+            <SiteHeader
+                totalSites={pagination?.totalCount || 0}
+                activeSites={sites.filter(s => s.status === 'ACTIVE').length}
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+            />
 
             {/* Sites Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {sites.map((site) => (
-                    <div
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {filteredSites.map((site) => (
+                    <SiteCard
                         key={site.id}
-                        className={`bg-white rounded-xl shadow-sm border-2 p-6 hover:shadow-md transition-all ${site.status === 'SUSPENDED' ? 'border-yellow-200 bg-yellow-50/30' :
-                            site.status === 'DELETED' ? 'border-red-200 bg-red-50/30 opacity-60' :
-                                'border-gray-200'
-                            }`}
-                    >
-                        <div className="flex items-start justify-between mb-4">
-                            <div className="flex items-center gap-3 flex-1">
-                                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${site.status === 'ACTIVE' ? 'bg-gradient-to-br from-purple-500 to-blue-500' :
-                                    site.status === 'SUSPENDED' ? 'bg-gradient-to-br from-yellow-500 to-orange-500' :
-                                        'bg-gradient-to-br from-gray-400 to-gray-500'
-                                    }`}>
-                                    <Globe className="h-6 w-6 text-white" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <h3 className="font-semibold text-gray-900 truncate">{site.name}</h3>
-                                    <p className="text-sm text-gray-500 truncate">
-                                        {site.domains && site.domains.length > 0
-                                            ? site.domains[0].domain
-                                            : `${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}
-                                    </p>
-                                </div>
-                            </div>
-                            <span
-                                className={`px-2 py-1 rounded-full text-xs font-medium shrink-0 ${site.status === 'ACTIVE' ? 'bg-green-100 text-green-700' :
-                                    site.status === 'SUSPENDED' ? 'bg-yellow-100 text-yellow-700' :
-                                        site.status === 'DELETED' ? 'bg-red-100 text-red-700' :
-                                            'bg-gray-100 text-gray-700'
-                                    }`}
-                            >
-                                {site.status || 'ACTIVE'}
-                            </span>
-                        </div>
-
-                        <div className="space-y-2 mb-4">
-                            <div className="flex items-center gap-2 text-sm">
-                                <Package className="h-4 w-4 text-gray-400" />
-                                <span className="text-gray-600">{site.template.name}</span>
-                                <span className="px-2 py-0.5 bg-purple-100 text-purple-600 rounded text-xs">
-                                    {site.template.type}
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <Building className="h-4 w-4 text-gray-400" />
-                                <span className="truncate">{site.user?.companyName || site.user?.name || 'No Owner'}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <Mail className="h-4 w-4 text-gray-400" />
-                                <span className="truncate">{site.user?.email || 'N/A'}</span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-sm">
-                                <Calendar className="h-4 w-4 text-gray-400" />
-                                <span className="text-gray-600">
-                                    {new Date(site.createdAt).toLocaleDateString()}
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 text-sm">
-                                <span className={`px-2 py-0.5 rounded text-xs font-medium ${site.environment === 'PRODUCTION'
-                                    ? 'bg-blue-100 text-blue-700'
-                                    : 'bg-gray-100 text-gray-700'
-                                    }`}>
-                                    {site.environment}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="space-y-2 pt-4 border-t border-gray-100">
-                            {site.status !== 'DELETED' && (
-                                <>
-                                    <div className="flex items-center gap-2">
-                                        <a
-                                            href={`http://${site.domains && site.domains.length > 0
-                                                ? site.domains[0].domain
-                                                : `${site.slug}.${process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}`}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"
-                                        >
-                                            <ExternalLink className="h-4 w-4" />
-                                            View Site
-                                        </a>
-
-                                        {site.status !== 'ACTIVE' ? (
-                                            <button
-                                                onClick={() => handleActivate(site.id, site.name)}
-                                                className="px-3 py-2 text-green-600 bg-green-50 hover:bg-green-100 rounded-lg transition-colors text-sm font-medium"
-                                                title="Activate"
-                                            >
-                                                Activate
-                                            </button>
-                                        ) : (
-                                            <button
-                                                onClick={() => handleSuspend(site.id, site.name)}
-                                                className="px-3 py-2 text-yellow-600 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition-colors text-sm font-medium"
-                                                title="Suspend"
-                                            >
-                                                Suspend
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => router.push(`/dashboard/sites/${site.id}/customize`)}
-                                            className="flex-1 px-3 py-2 bg-blue-50 text-blue-600 text-sm rounded-lg hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
-                                        >
-                                            <Edit className="h-4 w-4" />
-                                            Customize
-                                        </button>
-
-                                        <button
-                                            onClick={() => router.push(`/dashboard/sites/${site.id}/advanced`)}
-                                            className="flex-1 px-3 py-2 bg-purple-50 text-purple-600 text-sm rounded-lg hover:bg-purple-100 transition-colors flex items-center justify-center gap-2"
-                                        >
-                                            <Settings className="h-4 w-4" />
-                                            Advanced
-                                        </button>
-
-                                        <button
-                                            onClick={() => handleDelete(site.id, site.name)}
-                                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                            title="Delete"
-                                        >
-                                            <Trash2 className="h-5 w-5" />
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-
-                            {site.status === 'DELETED' && (
-                                <div className="w-full text-center text-sm text-gray-500 py-2">
-                                    Deleted
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                        site={site}
+                        onActivate={handleActivate}
+                        onSuspend={handleSuspend}
+                        onDelete={handleDelete}
+                        onCustomize={(id) => router.push(`/dashboard/sites/${id}/customize`)}
+                        onAdvanced={(id) => router.push(`/dashboard/sites/${id}/advanced`)}
+                    />
                 ))}
             </div>
 
-            {sites.length === 0 && (
-                <div className="text-center py-12">
-                    <Globe className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No sites found</h3>
-                    <p className="text-gray-500">Sites created by users will appear here</p>
+            {filteredSites.length === 0 && (
+                <div className="text-center py-24 bg-white rounded-[3rem] border border-gray-100">
+                    <div className="w-24 h-24 bg-gray-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6">
+                        <Globe className="h-12 w-12 text-gray-200" />
+                    </div>
+                    <h3 className="text-2xl font-black text-gray-900 mb-2">No infrastructure found</h3>
+                    <p className="text-gray-500 max-w-sm mx-auto font-medium">
+                        Deployment pipeline is currently idle. Launch a new site to see it appear here.
+                    </p>
                 </div>
             )}
 
             {/* Pagination */}
             {pagination && pagination.totalPages > 1 && (
-                <div className="bg-white rounded-lg px-6 py-4 flex items-center justify-between border border-gray-200">
-                    <div className="text-sm text-gray-700">
-                        Showing page {pagination.page} of {pagination.totalPages}
-                    </div>
-                    <div className="flex gap-2">
+                <div className="flex items-center justify-between bg-white rounded-3xl border border-gray-100 p-6 shadow-sm">
+                    <p className="text-sm font-bold text-gray-500">
+                        Page <span className="text-blue-600">{pagination.page}</span> / {pagination.totalPages}
+                    </p>
+                    <div className="flex gap-3">
                         <button
                             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                             disabled={currentPage === 1}
-                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="px-6 py-2 text-sm font-black uppercase tracking-widest text-gray-600 bg-white border border-gray-200 rounded-2xl hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all active:scale-95"
                         >
-                            Previous
+                            Back
                         </button>
                         <button
                             onClick={() => setCurrentPage(p => Math.min(pagination.totalPages, p + 1))}
                             disabled={currentPage === pagination.totalPages}
-                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="px-6 py-2 text-sm font-black uppercase tracking-widest text-white bg-blue-600 rounded-2xl hover:bg-blue-700 disabled:opacity-30 disabled:cursor-not-allowed shadow-lg shadow-blue-500/20 transition-all active:scale-95"
                         >
                             Next
                         </button>

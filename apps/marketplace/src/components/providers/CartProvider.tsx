@@ -8,7 +8,9 @@ export interface Template {
     name: string;
     description: string;
     type: string;
-    thumbnailUrl?: string; // Adjust based on actual data
+    thumbnailUrl?: string;
+    price?: number;
+    currency?: string;
 }
 
 export interface CartItem {
@@ -47,12 +49,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
+    const { data: session } = useSession();
+
     // Save to local storage on change
     useEffect(() => {
         localStorage.setItem('demosaas_cart', JSON.stringify(items));
     }, [items]);
 
-    const { data: session } = useSession();
+    // Sync auth token to localStorage for apiClient
+    useEffect(() => {
+        if (session?.accessToken) {
+            localStorage.setItem('auth_token', session.accessToken as string);
+        } else if (session === null) {
+            localStorage.removeItem('auth_token');
+        }
+    }, [session]);
 
     const generateId = () => {
         return Date.now().toString(36) + Math.random().toString(36).substring(2);

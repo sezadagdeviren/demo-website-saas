@@ -211,7 +211,12 @@ export async function setupBucketSecurity(publicRead: boolean = false) {
   const corsSuccess = await configureBucketCORS([
     'http://localhost:3000',
     'http://localhost:4000',
-    'https://*.your-domain.com'
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:4000',
+    'https://digitalcrossmarketing.com',
+    'https://api.digitalcrossmarketing.com',
+    'https://admin.digitalcrossmarketing.com',
+    'https://*.digitalcrossmarketing.com'
   ]);
 
   // Bucket politikasını ayarla

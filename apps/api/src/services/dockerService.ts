@@ -1,5 +1,4 @@
 import Docker from 'dockerode';
-import { env } from '@demo-saas/config';
 import fs from 'fs/promises';
 import path from 'path';
 import yaml from 'js-yaml';
@@ -22,8 +21,8 @@ export class DockerService {
         slug: string;
         domain?: string;
     }) {
-        const { siteId, slug, domain } = params;
-        const host = domain || `${slug}.${process.env.MAIN_DOMAIN || 'localhost'}`;
+        const { slug, domain } = params;
+        const host = domain || `${slug}.${process.env.MAIN_DOMAIN || 'digitalcrossmarketing.com'}`;
         const sharedContainerName = `demo-saas-shared-app`;
 
         try {

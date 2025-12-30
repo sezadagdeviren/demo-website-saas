@@ -122,37 +122,17 @@ export const adminApi = {
     updateSiteTypography: (id: string, data: any) =>
         apiClient.put(`/admin/sites/${id}/typography`, data),
     updateSiteAnalytics: (id: string, data: any) =>
-        apiClient.put(`/admin/sites/${id}/api-keys`, data),
+        apiClient.put(`/admin/sites/${id}/analytics`, data),
     updateSiteStatus: (id: string, status: string) =>
         apiClient.put(`/admin/sites/${id}/status`, { status }),
     updateSiteVisualContent: (id: string, data: any) =>
-        apiClient.put(`/admin/sites/${id}/brand-settings`, data), // Map to brand settings if specific route missing
+        apiClient.put(`/admin/sites/${id}/visual-content`, data),
     updateSiteBlocks: (id: string, data: any) =>
-        apiClient.put(`/admin/sites/${id}/brand-settings`, data), // Map to brand settings if specific route missing
+        apiClient.put(`/admin/sites/${id}/blocks`, data),
     updateSiteSeo: (id: string, data: any) =>
-        apiClient.put(`/admin/sites/${id}/brand-settings`, data), // Map to brand settings if specific route missing
+        apiClient.put(`/admin/sites/${id}/seo`, data),
 
-    // 7. Hosting Management
-    getHostingInfo: (siteId: string) =>
-        apiClient.get(`/admin/sites/${siteId}/hosting`),
-    updateHostingInfo: (siteId: string, data: any) =>
-        apiClient.put(`/admin/sites/${siteId}/hosting`, data),
-    updateHostingConfig: (siteId: string, data: any) =>
-        apiClient.put(`/admin/sites/${siteId}/hosting/config`, data),
-    testHostingConnection: (siteId: string) =>
-        apiClient.post(`/admin/sites/${siteId}/hosting/test-connection`),
-    getHostingResources: (siteId: string) =>
-        apiClient.get(`/admin/sites/${siteId}/hosting/resources`),
-    deployToHosting: (siteId: string) =>
-        apiClient.post(`/admin/sites/${siteId}/hosting/deploy`),
-    createBackup: (siteId: string) =>
-        apiClient.post(`/admin/sites/${siteId}/hosting/backup`),
-    getBackups: (siteId: string) =>
-        apiClient.get(`/admin/sites/${siteId}/hosting/backups`),
-    getHostingProviders: () =>
-        apiClient.get('/admin/hosting/providers'),
-
-    // 7.b Site Domain Management (Used in Advanced Settings)
+    // 7. Site Domain Management (Used in Advanced Settings)
     getSiteDomains: (id: string) =>
         apiClient.get(`/sites/${id}/domains`),
     addSiteDomain: (id: string, domain: string) =>
@@ -162,15 +142,9 @@ export const adminApi = {
     verifySiteDomain: (id: string, domainId: string) =>
         apiClient.post(`/sites/${id}/domains/${domainId}/verify`),
 
-    // 8. Hosting Plans
+    // 8. Plans & Templates
     getHostingPlans: () =>
         apiClient.get('/hosting-plans'),
-    createHostingPlan: (data: any) =>
-        apiClient.post('/hosting-plans', data),
-    updateHostingPlan: (id: string, data: any) =>
-        apiClient.put(`/hosting-plans/${id}`, data),
-    deleteHostingPlan: (id: string) =>
-        apiClient.delete(`/hosting-plans/${id}`),
 
     // 9. Domain Management
     getDomains: (page = 1, limit = 20, status?: string) =>
@@ -184,11 +158,18 @@ export const adminApi = {
     setPrimaryDomain: (id: string) =>
         apiClient.post(`/domains/${id}/primary`),
 
-    // 10. Orders & Settings
-    getOrders: (page = 1, limit = 20) =>
-        apiClient.get('/admin/orders', { params: { page, limit } }),
+    // 10. Platform Settings
     getSettings: () => apiClient.get('/admin/settings'),
     updateSettings: (data: any) => apiClient.put('/admin/settings', data),
 };
+
+// Error handling interceptor
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        console.error(`[API ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url}:`, error.response?.data || error.message);
+        return Promise.reject(error);
+    }
+);
 
 export default apiClient;

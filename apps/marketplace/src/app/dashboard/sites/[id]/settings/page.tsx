@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
@@ -39,11 +39,7 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
     });
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        fetchSite();
-    }, [params.id]);
-
-    const fetchSite = async () => {
+    const fetchSite = useCallback(async () => {
         try {
             setLoading(true);
             const response = await api.sites.getById(params.id);
@@ -62,7 +58,11 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
         } finally {
             setLoading(false);
         }
-    };
+    }, [params.id, router]);
+
+    useEffect(() => {
+        fetchSite();
+    }, [fetchSite]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -127,7 +127,7 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
         return null;
     }
 
-    const mainDomain = process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local';
+    const mainDomain = process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'digitalcrossmarketing.com';
     const siteUrl = `http://${formData.slug}.${mainDomain}`;
 
     return (
@@ -199,7 +199,7 @@ export default function SiteSettings({ params }: SiteSettingsProps) {
                                             maxLength={30}
                                         />
                                         <span className="text-sm text-gray-500 whitespace-nowrap">
-                                            .{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
+                                            .{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'digitalcrossmarketing.com'}
                                         </span>
                                     </div>
                                     <p className="text-sm text-gray-500">

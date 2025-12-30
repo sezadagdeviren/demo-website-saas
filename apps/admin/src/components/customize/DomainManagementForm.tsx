@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { adminApi } from '@/lib/api-client';
-import { Settings, Globe } from 'lucide-react';
+import { Settings as SettingsIcon, Globe as GlobeIcon } from 'lucide-react';
+
+const Settings = SettingsIcon as any;
+const Globe = GlobeIcon as any;
 
 // Domain & Publishing Management Component
 export function DomainManagementForm({ siteId, siteStatus, onStatusUpdate }: any) {
@@ -11,7 +14,7 @@ export function DomainManagementForm({ siteId, siteStatus, onStatusUpdate }: any
     const [isLoading, setIsLoading] = useState(false);
     const [isFetching, setIsFetching] = useState(true);
 
-    const fetchDomains = async () => {
+    const fetchDomains = useCallback(async () => {
         try {
             const res = await adminApi.getSiteDomains(siteId);
             if (res.data.status === 'success') {
@@ -22,11 +25,11 @@ export function DomainManagementForm({ siteId, siteStatus, onStatusUpdate }: any
         } finally {
             setIsFetching(false);
         }
-    };
+    }, [siteId]);
 
     useEffect(() => {
         fetchDomains();
-    }, [siteId]);
+    }, [fetchDomains]);
 
     const handleAddDomain = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -144,7 +147,7 @@ export function DomainManagementForm({ siteId, siteStatus, onStatusUpdate }: any
                                     <tr key={d.id}>
                                         <td className="px-6 py-4 font-medium">{d.domain}</td>
                                         <td className="px-6 py-4">
-                                            {d.dnsVerified ? (
+                                            {d.status === 'ACTIVE' ? (
                                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                                     Doğrulandı
                                                 </span>
@@ -155,7 +158,7 @@ export function DomainManagementForm({ siteId, siteStatus, onStatusUpdate }: any
                                             )}
                                         </td>
                                         <td className="px-6 py-4 text-right space-x-2">
-                                            {!d.dnsVerified && (
+                                            {d.status !== 'ACTIVE' && (
                                                 <button
                                                     onClick={() => handleVerifyDomain(d.id)}
                                                     className="text-blue-600 hover:text-blue-800 text-sm font-medium"

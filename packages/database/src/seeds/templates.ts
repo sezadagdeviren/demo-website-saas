@@ -1,32 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 
 export async function seedTemplates(prisma: PrismaClient) {
-    const ecommerceTemplate = await prisma.template.upsert({
-        where: { id: 'template_ecommerce' },
-        update: {},
-        create: {
-            id: 'template_ecommerce',
-            name: 'E-commerce Store',
-            description: 'A complete e-commerce store template with product listings, cart, and checkout.',
-            type: 'ECOMMERCE',
-            thumbnailUrl: 'https://example.com/thumbnails/ecommerce.jpg',
-            isActive: true,
-        },
-    });
-
-    const portfolioTemplate = await prisma.template.upsert({
-        where: { id: 'template_portfolio' },
-        update: {},
-        create: {
-            id: 'template_portfolio',
-            name: 'Portfolio',
-            description: 'Professional portfolio template to showcase your work and services.',
-            type: 'PORTFOLIO',
-            thumbnailUrl: 'https://example.com/thumbnails/portfolio.jpg',
-            isActive: true,
-        },
-    });
-
     const blogTemplate = await prisma.template.upsert({
         where: { id: 'template_blog' },
         update: {},
@@ -55,5 +29,5 @@ export async function seedTemplates(prisma: PrismaClient) {
 
     console.log('Created templates');
 
-    return { ecommerceTemplate, portfolioTemplate, blogTemplate, landingTemplate };
+    return { blogTemplate, landingTemplate };
 }

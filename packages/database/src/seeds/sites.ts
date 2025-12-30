@@ -1,39 +1,36 @@
 import { PrismaClient } from '@prisma/client';
 
 export async function seedSites(prisma: PrismaClient, userId: string, templateIds: Record<string, string>, themeIds: Record<string, string>) {
-    const portfolioSite = await prisma.site.upsert({
+    const demoSite = await prisma.site.upsert({
         where: {
             userId_slug_environment: {
                 userId,
-                slug: 'my-portfolio',
+                slug: 'demo-blog',
                 environment: 'DEMO'
             }
         },
         update: {},
         create: {
             user: { connect: { id: userId } },
-            template: { connect: { id: templateIds.portfolioTemplate } },
-            name: 'My Portfolio',
-            slug: 'my-portfolio',
+            template: { connect: { id: templateIds.blogTemplate } },
+            name: 'Demo Blog',
+            slug: 'demo-blog',
             environment: 'DEMO',
             configuration: {
                 create: {
-                    theme: { connect: { id: themeIds.lightTheme } },
-                    config: {
-                        logo: 'https://example.com/logo.png',
-                        socialLinks: {
-                            twitter: 'https://twitter.com/example',
-                            linkedin: 'https://linkedin.com/in/example',
-                        },
-                    },
+                    primaryColor: '#6d28d9',
+                    secondaryColor: '#4f46e5',
+                    fontFamily: 'Inter',
+                    logoUrl: 'https://example.com/logo.png',
+                    seoTitle: 'My Demo Blog',
+                    seoDescription: 'A demo blog powered by DemoSaas'
                 },
             },
             domains: {
                 create: {
-                    domain: 'portfolio.example.com',
+                    domain: 'demo-blog.example.com',
                     isPrimary: true,
                     status: 'ACTIVE',
-                    dnsVerified: true,
                 },
             },
         },
@@ -43,7 +40,7 @@ export async function seedSites(prisma: PrismaClient, userId: string, templateId
         where: {
             userId_slug_environment: {
                 userId,
-                slug: 'my-blog',
+                slug: 'my-personal-blog',
                 environment: 'DEMO'
             }
         },
@@ -51,17 +48,15 @@ export async function seedSites(prisma: PrismaClient, userId: string, templateId
         create: {
             user: { connect: { id: userId } },
             template: { connect: { id: templateIds.blogTemplate } },
-            name: 'My Blog',
-            slug: 'my-blog',
+            name: 'My Personal Blog',
+            slug: 'my-personal-blog',
             environment: 'DEMO',
             configuration: {
                 create: {
-                    theme: { connect: { id: themeIds.darkTheme } },
-                    config: {
-                        logo: 'https://example.com/blog-logo.png',
-                        postsPerPage: 10,
-                        showAuthor: true,
-                    },
+                    primaryColor: '#10b981',
+                    secondaryColor: '#064e3b',
+                    fontFamily: 'Outfit',
+                    logoUrl: 'https://example.com/blog-logo.png',
                 },
             },
         },
@@ -69,5 +64,5 @@ export async function seedSites(prisma: PrismaClient, userId: string, templateId
 
     console.log('Created demo sites');
 
-    return { portfolioSite, blogSite };
+    return { demoSite, blogSite };
 }

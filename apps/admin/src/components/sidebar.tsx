@@ -27,7 +27,6 @@ const navigation = [
   { name: 'Sites', href: '/dashboard/sites', icon: GlobeAltIcon },
   { name: 'Templates', href: '/dashboard/templates', icon: DocumentDuplicateIcon },
   { name: 'Domains', href: '/dashboard/domains', icon: ServerIcon },
-  { name: 'Orders', href: '/dashboard/orders', icon: ShoppingCartIcon },
   { name: 'Reports', href: '/dashboard/reports', icon: ChartBarIcon },
   { name: 'Audit Logs', href: '/dashboard/audit-logs', icon: ListBulletIcon },
   { name: 'Settings', href: '/dashboard/settings', icon: Cog6ToothIcon },

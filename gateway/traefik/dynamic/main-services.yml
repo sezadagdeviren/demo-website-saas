@@ -15,6 +15,12 @@ http:
       service: admin-service
       entryPoints:
         - web
+    router-shared-simple:
+      rule: HostRegexp(`^[a-z0-9-]+\.digitalcrossmarketing\.com$`)
+      service: shared-simple-service
+      priority: 1
+      entryPoints:
+        - web
 
   services:
     marketplace-service:
@@ -29,3 +35,7 @@ http:
       loadBalancer:
         servers:
           - url: http://demo_saas_admin:3001
+    shared-simple-service:
+      loadBalancer:
+        servers:
+          - url: http://demo-saas-shared-app:3000

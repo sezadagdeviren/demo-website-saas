@@ -5,10 +5,10 @@ import { Settings } from 'lucide-react';
 
 // Advanced Code Form
 export function AdvancedCodeForm({ initialValues = {}, onSave }: any) {
-    const [customCSS, setCustomCSS] = useState(initialValues.customCSS || '');
-    const [customJS, setCustomJS] = useState(initialValues.customJS || '');
-    const [headScripts, setHeadScripts] = useState(initialValues.headScripts?.join('\n') || '');
-    const [bodyScripts, setBodyScripts] = useState(initialValues.bodyScripts?.join('\n') || '');
+    const [customCSS, setCustomCSS] = useState(initialValues?.customCSS || '');
+    const [customJS, setCustomJS] = useState(initialValues?.customJS || '');
+    const [headScripts, setHeadScripts] = useState(initialValues?.headScripts?.join('\n') || '');
+    const [bodyScripts, setBodyScripts] = useState(initialValues?.bodyScripts?.join('\n') || '');
     const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {

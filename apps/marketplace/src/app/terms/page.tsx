@@ -28,7 +28,7 @@ export default function TermsPage() {
                 <section className="mb-8">
                     <h2 className="text-xl font-semibold mb-4">4. Fikri Mülkiyet</h2>
                     <p className="text-gray-600">
-                        DemoSaaS üzerindeki tüm içerikler, logolar ve yazılımlar DemoSaaS'a aittir ve telif hakları ile korunmaktadır.
+                        DemoSaaS üzerindeki tüm içerikler, logolar ve yazılımlar DemoSaaS&apos;a aittir ve telif hakları ile korunmaktadır.
                     </p>
                 </section>
 

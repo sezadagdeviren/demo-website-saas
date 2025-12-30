@@ -1,5 +1,9 @@
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { LoginForm } from '@/components/forms/LoginForm';
+
+const LoginForm = dynamic(() => import('@/components/forms/LoginForm'), {
+  loading: () => <div className="h-64 w-full animate-pulse bg-zinc-100 rounded-2xl" />,
+});
 
 export default function LoginPage() {
   return (

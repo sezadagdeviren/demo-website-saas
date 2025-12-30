@@ -1,7 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: 'standalone',
   transpilePackages: ['@demo-saas/ui'],
+  experimental: {
+    optimizePackageImports: ['lucide-react', '@headlessui/react', '@heroicons/react'],
+  },
+  modularizeImports: {
+    'lucide-react': {
+      transform: 'lucide-react/dist/esm/icons/{{kebabCase member}}',
+    },
+  },
   images: {
     domains: ['example.com', 'images.unsplash.com'],
   },

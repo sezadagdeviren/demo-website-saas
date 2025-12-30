@@ -34,7 +34,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ formData, setFormData }) =
                     <label className="block text-sm font-medium text-gray-700 mb-2">SSL Sağlayıcı</label>
                     <select value={formData.sslProvider} onChange={(e) => setFormData({ ...formData, sslProvider: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
                         <option value="">Seçiniz</option>
-                        <option value="letsencrypt">Let's Encrypt</option>
+                        <option value="letsencrypt">Let&apos;s Encrypt</option>
                         <option value="cloudflare">Cloudflare</option>
                         <option value="custom">Özel</option>
                     </select>

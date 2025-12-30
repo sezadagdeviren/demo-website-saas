@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 
 // Block Content Editor Component
 export function BlockContentForm({ blockId, initialValues = {}, onSave, onCancel }: any) {
-    const [values, setValues] = useState(initialValues);
+    const [values, setValues] = useState(initialValues || {});
     const [isLoading, setIsLoading] = useState(false);
 
     const handleChange = (field: string, value: any) => {

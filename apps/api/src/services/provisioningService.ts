@@ -24,8 +24,7 @@ export class ProvisioningService {
                     slug: slug,
                     status: 'ACTIVE',
                     deploymentStatus: 'BUILDING',
-                    environment: 'PRODUCTION',
-                    hostingProvider: 'PLATFORM'
+                    environment: 'PRODUCTION'
                 }
             });
 

@@ -3,7 +3,7 @@
 # superadmin_test.sh
 # Kapsamlı Super Admin API test scripti
 
-API_URL="http://localhost:4000/api/v1"
+API_URL="https://api.digitalcrossmarketing.com/api/v1"
 ADMIN_EMAIL="admin@example.com"
 ADMIN_PASSWORD="SuperAdmin123!"
 

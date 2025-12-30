@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { HexColorPicker } from 'react-colorful';
 
 interface BrandSettingsFormProps {
@@ -14,10 +15,10 @@ interface BrandSettingsFormProps {
 }
 
 export function BrandSettingsForm({ initialValues = {}, onSave }: BrandSettingsFormProps) {
-    const [primaryColor, setPrimaryColor] = useState(initialValues.primaryColor || '#3b82f6');
-    const [secondaryColor, setSecondaryColor] = useState(initialValues.secondaryColor || '#10b981');
-    const [logo, setLogo] = useState(initialValues.logo || '');
-    const [favicon, setFavicon] = useState(initialValues.favicon || '');
+    const [primaryColor, setPrimaryColor] = useState(initialValues?.primaryColor || '#3b82f6');
+    const [secondaryColor, setSecondaryColor] = useState(initialValues?.secondaryColor || '#10b981');
+    const [logo, setLogo] = useState(initialValues?.logo || '');
+    const [favicon, setFavicon] = useState(initialValues?.favicon || '');
     const [showPrimaryPicker, setShowPrimaryPicker] = useState(false);
     const [showSecondaryPicker, setShowSecondaryPicker] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -122,7 +123,7 @@ export function BrandSettingsForm({ initialValues = {}, onSave }: BrandSettingsF
                     {logo && (
                         <div className="mt-3 p-4 bg-gray-50 rounded-lg">
                             <p className="text-sm text-gray-600 mb-2">Preview:</p>
-                            <img src={logo} alt="Logo preview" className="max-h-20 object-contain" />
+                            <Image src={logo} alt="Logo preview" width={200} height={60} className="max-h-20 object-contain" unoptimized />
                         </div>
                     )}
                     <p className="mt-2 text-sm text-gray-500">
@@ -145,7 +146,7 @@ export function BrandSettingsForm({ initialValues = {}, onSave }: BrandSettingsF
                     {favicon && (
                         <div className="mt-3 p-4 bg-gray-50 rounded-lg">
                             <p className="text-sm text-gray-600 mb-2">Preview:</p>
-                            <img src={favicon} alt="Favicon preview" className="w-8 h-8 object-contain" />
+                            <Image src={favicon} alt="Favicon preview" width={32} height={32} className="w-8 h-8 object-contain" unoptimized />
                         </div>
                     )}
                     <p className="mt-2 text-sm text-gray-500">

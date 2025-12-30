@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { Lock, Check, X, Eye, EyeOff } from 'lucide-react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.digitalcrossmarketing.com/api/v1';
 
 export default function ResetPasswordPage() {
     const router = useRouter();
@@ -30,26 +30,7 @@ export default function ResetPasswordPage() {
         passwordsMatch: false,
     });
 
-    useEffect(() => {
-        if (!token) {
-            router.push('/login');
-            return;
-        }
-
-        validateToken();
-    }, [token]);
-
-    useEffect(() => {
-        setValidations({
-            minLength: password.length >= 8,
-            hasUppercase: /[A-Z]/.test(password),
-            hasLowercase: /[a-z]/.test(password),
-            hasNumber: /[0-9]/.test(password),
-            passwordsMatch: password === confirmPassword && password.length > 0,
-        });
-    }, [password, confirmPassword]);
-
-    const validateToken = async () => {
+    const validateToken = useCallback(async () => {
         if (!token) return;
 
         try {
@@ -68,7 +49,16 @@ export default function ResetPasswordPage() {
         } finally {
             setIsValidating(false);
         }
-    };
+    }, [token]);
+
+    useEffect(() => {
+        if (!token) {
+            router.push('/login');
+            return;
+        }
+
+        validateToken();
+    }, [token, router, validateToken]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

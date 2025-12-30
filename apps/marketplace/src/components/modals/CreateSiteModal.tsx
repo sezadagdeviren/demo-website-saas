@@ -135,7 +135,7 @@ export function CreateSiteModal({
 
                         <div className="grid gap-2">
                             <Label htmlFor="slug">
-                                Site URL'i <span className="text-red-500">*</span>
+                                Site URL&apos;i <span className="text-red-500">*</span>
                             </Label>
                             <div className="flex items-center gap-2">
                                 <Input
@@ -152,7 +152,7 @@ export function CreateSiteModal({
                                     disabled={loading}
                                 />
                                 <span className="text-sm text-gray-500 whitespace-nowrap">
-                                    .{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
+                                    .{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'digitalcrossmarketing.com'}
                                 </span>
                             </div>
                             <p className="text-xs text-gray-500">
@@ -161,9 +161,9 @@ export function CreateSiteModal({
                         </div>
 
                         <div className="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-md text-sm">
-                            <p className="font-medium mb-1">📍 Site URL'iniz:</p>
+                            <p className="font-medium mb-1">📍 Site URL&apos;iniz:</p>
                             <p className="font-mono">
-                                http://{formData.slug || 'site-adiniz'}.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'demosaas.local'}
+                                http://{formData.slug || 'site-adiniz'}.{process.env.NEXT_PUBLIC_MAIN_DOMAIN || 'digitalcrossmarketing.com'}
                             </p>
                         </div>
                     </div>

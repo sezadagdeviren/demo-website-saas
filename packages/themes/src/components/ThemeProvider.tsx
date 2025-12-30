@@ -114,7 +114,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       const slug = process.env.NEXT_PUBLIC_SITE_SLUG || getSiteSlug();
       if (!slug) return;
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.digitalcrossmarketing.com/api/v1';
 
       // Fetch site data from the public endpoint (no auth required)
       const normalizedApiUrl = apiUrl.endsWith('/api/v1') ? apiUrl.slice(0, -7) : apiUrl;

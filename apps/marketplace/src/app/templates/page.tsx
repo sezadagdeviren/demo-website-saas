@@ -92,7 +92,7 @@ export default function TemplatesPage() {
 
               <div className="mt-24 p-8 bg-zinc-50 rounded-[2rem] border border-zinc-100 hidden lg:block">
                 <p className="font-serif italic text-zinc-500 text-sm leading-relaxed">
-                  "Sadeleşmek, en yüksek sofistike olma biçimidir."
+                  &quot;Sadeleşmek, en yüksek sofistike olma biçimidir.&quot;
                 </p>
                 <p className="mt-4 font-sans text-[10px] uppercase tracking-widest text-zinc-400 font-bold">
                   — Da Vinci
