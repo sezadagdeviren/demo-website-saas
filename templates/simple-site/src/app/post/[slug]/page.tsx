@@ -41,7 +41,14 @@ export default async function BlogPostPage({ params }: Props) {
     const post = config.content.posts.find(p => p.slug === slug);
     if (!post) return notFound();
 
-    const author = config.content.authors.find(a => a.id === post.authorId) || config.content.authors[0];
+    const author = config.content.authors.find(a => a.id === post.authorId) || config.content.authors[0] || {
+        id: 'admin',
+        name: 'Editorial Team',
+        photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
+        bio: 'Shared research and analysis from our professional editorial archive.',
+        social: {},
+        expertise: ['Editorial', 'Analysis']
+    };
 
     const breadcrumbs = [
         { name: post.category, item: `/category/${post.category.toLowerCase()}` },

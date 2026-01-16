@@ -1,13 +1,29 @@
 import { Router } from 'express';
 import { prisma } from '@demo-saas/database';
 import { success, error } from '../utils/response';
+import jwt from 'jsonwebtoken';
 
 const router = Router();
+const JWT_SECRET = process.env.JWT_SECRET as string;
+
+// Auth Middleware
+const authenticate = async (req: any, res: any, next: any) => {
+    try {
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) return res.status(401).json(error('Unauthorized'));
+
+        const decoded = jwt.verify(token, JWT_SECRET) as any;
+        req.user = decoded;
+        next();
+    } catch (err) {
+        return res.status(401).json(error('Unauthorized'));
+    }
+};
 
 /**
  * PayTR Mock Ödeme Oluşturma
  */
-router.post('/paytr-payments', async (req, res) => {
+router.post('/paytr-payments', authenticate, async (req, res) => {
     try {
         const { siteId, amount, currency, description, metadata, userEmail } = req.body;
 
@@ -24,7 +40,7 @@ router.post('/paytr-payments', async (req, res) => {
                 provider: 'PAYTR',
                 description,
                 metadata: metadata || {},
-                userId: (req as any).user?.id || 'anonymous' // Auth middleware should be used if possible
+                userId: (req as any).user.id
             }
         });
 
